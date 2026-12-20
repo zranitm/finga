@@ -13,8 +13,9 @@ import (
 
 // Connection is one connection's state from Open to Remove; its first join sets its identity.
 type Connection struct {
-	connID string
-	outbox *push.Outbox
+	connID   string
+	outbox   *push.Outbox
+	registry *Connections // where a detach has it rejoin
 	// ctx ends at Remove, so a rejoin in flight stops.
 	ctx       context.Context
 	cancel    context.CancelFunc
@@ -88,6 +89,9 @@ func (s *Connection) LoggedOut() bool { return s.loggedOut.Load() }
 
 // Outbox is where the connection's pushes are written.
 func (s *Connection) Outbox() *push.Outbox { return s.outbox }
+
+// Detached has the world join s again: it holds the character on no map any more.
+func (s *Connection) Detached() { s.registry.Rejoin(s) }
 
 var _ push.Endpoint = (*Connection)(nil)
 

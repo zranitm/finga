@@ -530,13 +530,11 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(fmt.Sprintf("%T", tt.event), func(t *testing.T) {
 			s := &socket{}
-			if err := push.World(
+			push.World(
 				push.NewOutbox(s, s, slog.New(slog.DiscardHandler)),
 				push.NewCache(),
 				model.Delivery{Tick: 9, Event: tt.event},
-			); err != nil {
-				t.Fatal(err)
-			}
+			)
 			s.mu.Lock()
 			defer s.mu.Unlock()
 			if len(s.sent) != 1 {

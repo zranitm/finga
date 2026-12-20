@@ -31,7 +31,21 @@ func (s *socket) ID() string              { return "c-1" }
 func (s *socket) MessageOut(string)       {}
 func (s *socket) WelcomeSent(string, int) {}
 
+// Send keeps m as the connection's writer would make it: a deferred message is resolved, or skipped when it cannot be made.
 func (s *socket) Send(m wsconn.Message) error {
+	if d, ok := m.Data.(wsconn.Deferred); ok {
+		data, ok := d.Resolve()
+		if !ok {
+			return nil
+		}
+		m.Data = data
+		switch msg := data.(type) {
+		case proto.Message:
+			m.Type = string(msg.ProtoReflect().Descriptor().Name())
+		case wsconn.Spliced:
+			m.Type = string(msg.Own.ProtoReflect().Descriptor().Name())
+		}
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.sent = append(s.sent, m)

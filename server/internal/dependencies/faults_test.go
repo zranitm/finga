@@ -131,6 +131,7 @@ func (f *flakyItems) build(
 		return jobs.Modules{}, err
 	}
 	game, err := world.New(p.Logger("world"), rec, meters, p.Traces(), cfg.World, data, world.Ports{
+		Push:       router.World(),
 		Social:     adapter.NewSocial(parties, rec),
 		Equipment:  adapter.NewEquipment(f),
 		Loot:       adapter.NewLoot(f),

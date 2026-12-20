@@ -63,7 +63,7 @@ func BenchmarkACrowdedRegionsFrames(b *testing.B) {
 				o, parts, frames := newOutbox(conn), facadeFrame(frame), push.NewCache()
 				bytes = 0
 				for _, r := range to {
-					err := push.World(
+					push.World(
 						o,
 						frames,
 						gwmodel.Delivery{
@@ -71,10 +71,13 @@ func BenchmarkACrowdedRegionsFrames(b *testing.B) {
 							Event: world.Framed{Frame: parts, To: facadeRecipient(r)},
 						},
 					)
-					if err != nil {
-						b.Fatal(err)
+					msg := conn.last
+					if d, ok := msg.Data.(wsconn.Deferred); ok { // the connection's writer makes it
+						if msg.Data, ok = d.Resolve(); !ok {
+							b.Fatal("a frame made no message")
+						}
 					}
-					wire, err := codec.Encode(conn.last)
+					wire, err := codec.Encode(msg)
 					if err != nil {
 						b.Fatal(err)
 					}
@@ -227,9 +230,9 @@ type sent struct {
 	event any
 }
 
-func (s *stream) SendFrame(f *model.Frame, to []model.Recipient) bool {
+func (s *stream) SendFrame(f *model.Frame, to []model.Recipient) []kernel.CharacterID {
 	s.frame, s.to = f, slices.Clone(to)
-	return true
+	return nil
 }
 
 type sink struct{ s *stream }
@@ -434,14 +437,14 @@ func wireSizer(b testing.TB, tick uint64) func(f *world.Frame, r model.Recipient
 		if !withOwn {
 			fr.Own = nil
 		}
-		if err := push.World(
-			o,
-			frames,
-			gwmodel.Delivery{Tick: tick, Event: world.Framed{Frame: f, To: fr}},
-		); err != nil {
-			b.Fatal(err)
+		push.World(o, frames, gwmodel.Delivery{Tick: tick, Event: world.Framed{Frame: f, To: fr}})
+		msg := conn.last
+		if d, ok := msg.Data.(wsconn.Deferred); ok { // the connection's writer makes it
+			if msg.Data, ok = d.Resolve(); !ok {
+				b.Fatal("a frame made no message")
+			}
 		}
-		wire, err := codec.Encode(conn.last)
+		wire, err := codec.Encode(msg)
 		if err != nil {
 			b.Fatal(err)
 		}
@@ -578,14 +581,15 @@ func BenchmarkAClumpWalking(b *testing.B) {
 	b.ReportMetric(busy.wholeViews/second, "whole/tick")
 }
 
-// A tick of 150 players clumped among camps, a tenth of them swinging each tick: what the map spends on the tick alone, and with every event it sent each player turned into their message and handed to their outbox, as the stream's follower does; the events and the messages sent a tick are reported.
+// A tick of 150 players clumped among camps, a tenth of them swinging each tick: what the map spends on the tick alone, and with every event it sent each player turned into their message and handed to their outbox, as the connection's writer does; the events and the messages sent a tick are reported.
 func BenchmarkACrowdedRegionsEvents(b *testing.B) {
 	data := interestData(b, 1, 3, 3)
 	s := newClumpedScene(b, data, crowd, 15)
 	s.fight = true
 	s.run(200) // the crowd moves about and the camps wake
 	s.out.record = true
-	o := newOutbox(&discard{})
+	conn := &discard{}
+	o := newOutbox(conn)
 	frames := push.NewCache()
 	b.Run("tick", func(b *testing.B) {
 		b.ReportAllocs()
@@ -601,8 +605,9 @@ func BenchmarkACrowdedRegionsEvents(b *testing.B) {
 			s.out.events = s.out.events[:0]
 			s.step()
 			for _, e := range s.out.events {
-				if err := push.World(o, frames, gwmodel.Delivery{Tick: e.tick, Event: e.event}); err != nil {
-					b.Fatal(err)
+				push.World(o, frames, gwmodel.Delivery{Tick: e.tick, Event: e.event})
+				if d, ok := conn.last.Data.(wsconn.Deferred); ok { // the connection's writer makes it, off the tick
+					d.Resolve()
 				}
 			}
 		}

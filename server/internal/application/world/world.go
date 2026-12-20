@@ -24,7 +24,6 @@ import (
 	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/pkg/hub"
 	"finga/pkg/panics"
 	"finga/pkg/uuidv7"
 )
@@ -34,7 +33,7 @@ type Module struct {
 	svc       service
 	parties   *party.Copy
 	itemCalls *itemcalls.Pool
-	deliver   *hub.Hub[Delivery]
+	push      Push
 	results   *results
 	tickRate  int
 	holds     *holds.Holds
@@ -69,6 +68,7 @@ type service interface {
 
 // Ports are the other modules as the world's application calls them, each behind the interface of the one who calls it.
 type Ports struct {
+	Push      Push // how a map tells a connection what happens to its player
 	Social    party.Social
 	Equipment interface {
 		instance.Equipment
@@ -169,7 +169,7 @@ func New(
 		svc:       maps,
 		parties:   parties,
 		itemCalls: itemCalls,
-		deliver:   hub.New[Delivery](deliverQueue),
+		push:      ports.Push,
 		results:   outcomes,
 		tickRate:  cfg.TickRateHz,
 		holds:     held,
@@ -241,13 +241,9 @@ func newRoll() model.Roll {
 	return rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())) //nolint:gosec // game randomness
 }
 
-// Join joins the character to its map through the server's stream, which must be open; the Snapshot follows on it.
+// Join joins the character to its map; the Snapshot follows on the connection's pushes.
 func (m *Module) Join(ctx context.Context, account kernel.AccountID, p Presence) (View, error) {
-	sub, ok := m.deliver.Get(hub.Sole)
-	if !ok {
-		return View{}, kernel.ErrNotSubscribed
-	}
-	v, err := m.svc.Join(ctx, account, p.Character, p.Conn, sink{sub: sub, character: p.Character, conn: p.Conn})
+	v, err := m.svc.Join(ctx, account, p.Character, p.Conn, sink{push: m.push, character: p.Character, conn: p.Conn})
 	if err != nil {
 		return View{}, err
 	}

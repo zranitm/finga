@@ -57,6 +57,9 @@ func newServerOver(w *flowWorld, g *guard, checkEvery time.Duration, items playe
 		logins = c
 	}
 	router := push.NewRouter(log, panics.NewRecorder(log, nil))
+	w.mu.Lock()
+	w.router = router
+	w.mu.Unlock()
 	sessions := players.NewConnections(
 		players.ConnectionsDeps{
 			World:    w,
@@ -88,7 +91,6 @@ func newServerOver(w *flowWorld, g *guard, checkEvery time.Duration, items playe
 			players.StreamsDeps{
 				Sessions: g,
 				Registry: sessions,
-				World:    w,
 				Logger:   log,
 				Panics:   panics.NewRecorder(log, nil),
 				Traces:   noop.NewTracerProvider(),
@@ -283,10 +285,9 @@ func TestAClosedConnectionDropsAndALogoutLeaves(t *testing.T) {
 func TestTheSessionCheckKicksOnlyEndedSessions(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		auth := &guard{check: unavailable}
-		w := &flowWorld{following: make(chan struct{})}
+		w := &flowWorld{}
 		g := newServerWith(w, auth, time.Minute)
 		go func() { _ = g.pushes.Run(t.Context()) }()
-		<-w.following
 		o := pushtest.New(true)
 		if err := g.Hello(t.Context(), g.Open("c-1", o.Out), token, ayla); err != nil {
 			t.Fatal(err)
@@ -374,14 +375,13 @@ func (g *guard) Check(ctx context.Context, _ kernel.SessionID) error {
 
 // flowWorld joins every character on the town, or fails with joinErr; a join delivers flood deliveries, Snapshot first.
 type flowWorld struct {
-	mu          sync.Mutex
-	joinErr     error
-	flood       int
-	followPanic string
-	deliver     func(model.WorldEvent)
-	following   chan struct{} // closed once the server follows the stream
-	leaves      int
-	drops       int // the leaves that were drops
+	mu       sync.Mutex
+	joinErr  error
+	flood    int
+	router   *push.Router // where the maps push, as the server wires it
+	leaves   int
+	drops    int           // the leaves that were drops
+	dropGate chan struct{} // set: a Drop waits for it to close
 }
 
 func (w *flowWorld) left() int {
@@ -403,15 +403,16 @@ func (w *flowWorld) Join(
 	c kernel.CharacterID,
 ) (model.Joined, error) {
 	w.mu.Lock()
-	err, flood, deliver := w.joinErr, w.flood, w.deliver
+	err, flood, router := w.joinErr, w.flood, w.router
 	w.mu.Unlock()
 	if err != nil {
 		return model.Joined{}, err
 	}
 	for i := range flood {
-		d := model.Delivery{Event: appworld.Damage{}}
-		d.Starts = i == 0
-		deliver(model.WorldDelivery{Connection: conn, Delivery: d})
+		router.World().Push(
+			kernel.ToConnection(conn),
+			appworld.Delivery{Conn: conn, Character: c, Starts: i == 0, Event: appworld.Damage{}},
+		)
 	}
 	return model.Joined{
 		Player: model.Player{ID: c, Name: "Ayla", Level: 1},
@@ -426,12 +427,12 @@ func (w *flowWorld) failJoins(err error) {
 	w.joinErr = err
 }
 
-// reconnect is the stream breaking and opening again.
+// reconnect is the world detaching the player on c-1 from its map: the server joins it again.
 func (w *flowWorld) reconnect() {
 	w.mu.Lock()
-	deliver := w.deliver
+	router := w.router
 	w.mu.Unlock()
-	deliver(model.WorldSubscribed{})
+	router.World().Push(kernel.ToConnection("c-1"), appworld.Delivery{Conn: "c-1", Event: appworld.Detached{}})
 }
 
 func (w *flowWorld) Leave(context.Context, model.Presence) error {
@@ -445,20 +446,12 @@ func (w *flowWorld) Leave(context.Context, model.Presence) error {
 func (w *flowWorld) Drop(ctx context.Context, p model.Presence) error {
 	w.mu.Lock()
 	w.drops++
+	gate := w.dropGate
 	w.mu.Unlock()
-	return w.Leave(ctx, p)
-}
-
-func (w *flowWorld) FollowDeliveries(ctx context.Context, deliver func(model.WorldEvent)) {
-	if w.followPanic != "" {
-		panic(w.followPanic)
+	if gate != nil {
+		<-gate
 	}
-	w.mu.Lock()
-	w.deliver = deliver
-	w.mu.Unlock()
-	deliver(model.WorldSubscribed{})
-	close(w.following)
-	<-ctx.Done()
+	return w.Leave(ctx, p)
 }
 
 // running runs a node's push flow on w until the test ends.
@@ -470,14 +463,8 @@ func running(t *testing.T, w *flowWorld) node {
 // runningOver is running over items.
 func runningOver(t *testing.T, w *flowWorld, items players.ConnectionsItems) node {
 	t.Helper()
-	w.following = make(chan struct{})
 	g := newServerOver(w, &guard{}, time.Hour, items)
 	go func() { _ = g.pushes.Run(t.Context()) }()
-	select {
-	case <-w.following:
-	case <-time.After(5 * time.Second):
-		t.Fatal("the server never followed the flowWorld")
-	}
 	return g
 }
 
@@ -612,20 +599,6 @@ func (i *inventories) fail(err error) {
 	i.err = err
 }
 
-func TestAPanickingFollowerStopsRun(t *testing.T) {
-	g := newServer(&flowWorld{followPanic: "bad stream"})
-	done := make(chan error, 1)
-	go func() { done <- g.pushes.Run(context.Background()) }()
-	select {
-	case err := <-done:
-		if e, ok := errors.AsType[*panics.Error](err); !ok || e.Value != "bad stream" {
-			t.Fatalf("Run returned %v", err)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("Run kept going after a follower panicked")
-	}
-}
-
 // What a character sold to a shop may be bought back until it logs in again: a login ends the list, a rejoin of a player still logged in keeps it, and a list that can't be cleared fails no login.
 func TestALoginEndsTheBuyBackListAndARejoinKeepsIt(t *testing.T) {
 	w, items := &flowWorld{}, &inventories{}
@@ -706,5 +679,31 @@ func TestTheRegistryAndTheRouterAgree(t *testing.T) {
 	g.Closed(two)
 	if g.registry.ByCharacter(ayla) != nil || g.registry.ByAccount(acct) != nil || reached() || endAccount() {
 		t.Fatal("after the leave, the registry or the router still holds the connection")
+	}
+}
+
+// A closed connection stays in the router until its drop has reached the world, so a map's push in between is heard, not refused: a refusal would take the player off the map as a leave, and a match would forfeit.
+func TestADropIsNeverBeatenByARefusedPush(t *testing.T) {
+	gate := make(chan struct{})
+	w := &flowWorld{dropGate: gate}
+	g := newServer(w)
+	o := pushtest.New(true)
+	one := g.Open("c-1", o.Out)
+	if err := g.Hello(t.Context(), one, token, ayla); err != nil {
+		t.Fatal(err)
+	}
+	closed := make(chan struct{})
+	go func() { defer close(closed); g.Closed(one) }()
+	deadline := time.Now().Add(5 * time.Second)
+	for w.dropped() == 0 && time.Now().Before(deadline) {
+		time.Sleep(time.Millisecond)
+	}
+	if !g.router.World().Push(kernel.ToConnection("c-1"), appworld.Delivery{Conn: "c-1", Event: appworld.Damage{}}) {
+		t.Fatal("a push while the drop was on its way to the world was refused")
+	}
+	close(gate)
+	<-closed
+	if w.dropped() != 1 || g.router.World().Push(kernel.ToConnection("c-1"), appworld.Delivery{Conn: "c-1"}) {
+		t.Fatalf("%d drops, or the connection is still held after its close", w.dropped())
 	}
 }

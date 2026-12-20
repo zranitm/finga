@@ -132,12 +132,12 @@ type deps struct {
 func (d deps) build() (*players.Streams, http.Handler) {
 	recorder := panics.NewRecorder(d.Logger, nil)
 	router := push.NewRouter(d.Logger, recorder)
-	for _, m := range []any{d.Account, d.Items, d.Social, d.Pvp} {
+	for _, m := range []any{d.Account, d.Items, d.Social, d.Pvp, d.World} {
 		if r, ok := m.(interface{ useRouter(*push.Router) }); ok {
 			r.useRouter(router)
 		}
 	}
-	worldPort := adapter.NewWorld(d.World, d.Logger, nil)
+	worldPort := adapter.NewWorld(d.World)
 	socialPort := adapter.NewSocial(d.Social)
 	pvpPort := adapter.NewPvp(d.Pvp)
 	items := adapter.NewItems(d.Items)
@@ -166,7 +166,6 @@ func (d deps) build() (*players.Streams, http.Handler) {
 	pushes := players.StreamsDeps{
 		Sessions: guard,
 		Registry: sessions,
-		World:    worldPort,
 		Logger:   d.Logger,
 		Panics:   recorder,
 		Traces:   d.Traces,
@@ -225,11 +224,6 @@ func newHarnessOn(t *testing.T, fw *fakeWorld, opts ...func(*deps)) *harness {
 	done := make(chan struct{})
 	go func() { defer close(done); _ = streams.Run(ctx) }()
 	t.Cleanup(func() { cancel(); <-done })
-	select {
-	case <-fw.deliveries.subscribed:
-	case <-time.After(5 * time.Second):
-		t.Fatal("the server never subscribed to the world")
-	}
 	return &harness{http: client, world: fw, account: acc, obs: obs, streams: streams}
 }
 
@@ -1966,6 +1960,11 @@ type panicsOnceJoining struct {
 	done *atomic.Bool
 }
 
+// useRouter hands the router on to the world the wrapper holds.
+func (w panicsOnceJoining) useRouter(r *push.Router) {
+	w.worldModule.(interface{ useRouter(*push.Router) }).useRouter(r)
+}
+
 func (w panicsOnceJoining) Join(
 	ctx context.Context,
 	acc kernel.AccountID,
@@ -2111,6 +2110,11 @@ func TestOnlyAnUntracedRouteOpensNoSpan(t *testing.T) {
 
 // failingPortals is a world whose Input fails in a way the server cannot name, and whose Attack finds it out of reach.
 type failingPortals struct{ worldModule }
+
+// useRouter hands the router on to the world the wrapper holds.
+func (w failingPortals) useRouter(r *push.Router) {
+	w.worldModule.(interface{ useRouter(*push.Router) }).useRouter(r)
+}
 
 func (failingPortals) Input(context.Context, world.Presence, uint32, sim.Input, uint32) error {
 	return errors.New("world bug")
@@ -2273,21 +2277,19 @@ func TestADetachedConnectionJoinsAgain(t *testing.T) {
 	})
 }
 
-// Deliveries for a connection the server does not have mean a stray presence: the server takes it off its map, once, as a drop, since no logout came through it.
-func TestAPresenceWithoutAConnectionIsTakenOffItsMap(t *testing.T) {
+// A push to a connection the server does not hold is refused, which is how the map learns to drop the player; the server takes no one off a map itself.
+func TestAPushToAConnectionTheServerLacksIsRefused(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		h := newHarness(t)
 		c := h.dial(t)
 		c.hello(tokenAlice, aylaID)
 		c.expect("Snapshot")
-		for range 5 {
-			h.world.deliveries.send(frameTo(brunoID, "c-ghost", 9, 0))
+		if h.world.deliveries.send(frameTo(brunoID, "c-ghost", 9, 0)) {
+			t.Fatal("a push to a connection the server lacks was taken")
 		}
 		time.Sleep(time.Second)
-		left := waitFor(t, "the ghost's leave", h.world.leaves, 1)
-		if p := left[0]; len(left) != 1 || p.Conn != "c-ghost" || p.Character != brunoID ||
-			len(h.world.dropList()) != 1 {
-			t.Fatalf("leaves %v, drops %v; want one for the ghost, a drop", left, h.world.dropList())
+		if left := h.world.leaves(); len(left) != 0 {
+			t.Fatalf("leaves %v; the map drops a refused player, the server takes none off it", left)
 		}
 	})
 }
@@ -2317,7 +2319,6 @@ func TestABackgroundLeaveRunsInOneTrace(t *testing.T) {
 		leave func(h *harness, c *client)
 	}{
 		{"a close's", func(_ *harness, c *client) { _ = c.c.Close(websocket.StatusNormalClosure, "bye") }},
-		{"a ghost's", func(h *harness, _ *client) { h.world.deliveries.send(frameTo(brunoID, "c-ghost", 9, 0)) }},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
@@ -2355,7 +2356,7 @@ func TestAFailedRejoinLogsUnderItsCallsTrace(t *testing.T) {
 		h.world.mu.Lock()
 		h.world.joinErr = errors.New("world bug")
 		h.world.mu.Unlock()
-		h.world.deliveries.cut(t)
+		h.world.push(aylaID, 0, world.Detached{})
 		_, _ = c.read()
 		ids := waitFor(t, "the rejoin", h.world.traceIDList, 2)
 		var line struct {
@@ -3032,7 +3033,8 @@ func TestAfterTheWorldsStreamBreaksEveryPlayerIsJoinedAgain(t *testing.T) {
 		items.mu.Lock()
 		items.revision = 8 // a pickup's push lost in the break
 		items.mu.Unlock()
-		h.world.deliveries.cut(t)
+		h.world.push(aylaID, 0, world.Detached{})
+		h.world.push(brunoID, 0, world.Detached{})
 
 		// Each gets the whole screen again, as the modules have it, with no token: pushes in the break may be lost.
 		wantQuests := []*clientv1.QuestState{
@@ -3085,17 +3087,6 @@ func TestAfterTheWorldsStreamBreaksEveryPlayerIsJoinedAgain(t *testing.T) {
 		if online := h.obs.onlineAfter(t, 2); online != 2 {
 			t.Fatalf("players online %d; a rejoin is not a new player", online)
 		}
-	})
-}
-
-func TestAHelloWhileTheWorldsStreamIsDownWaitsForIt(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		h := newHarness(t)
-		h.world.deliveries.cut(t) // the stream is down until the server subscribes again
-		c := h.dial(t)
-		c.hello(tokenAlice, aylaID)
-		c.expect("Welcome")
-		c.expect("Snapshot")
 	})
 }
 
@@ -3376,56 +3367,6 @@ func TestDrainWaitsForEachClosesLeave(t *testing.T) {
 		case <-drained:
 		case <-time.After(5 * time.Second):
 			t.Fatal("Drain did not return once the Leave was in")
-		}
-	})
-}
-
-// Drain waits too for a ghost's Leave still on its way, so the exit cuts no background job short.
-func TestDrainWaitsForAGhostsLeave(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		h := newHarness(t)
-		gate := make(chan struct{})
-		h.world.mu.Lock()
-		h.world.leaveGate = gate
-		h.world.mu.Unlock()
-		h.world.deliveries.send(frameTo(brunoID, "c-ghost", 9, 0))
-		synctest.Wait()
-		drained := make(chan struct{})
-		go func() { defer close(drained); h.streams.Drain(context.Background()) }()
-		time.Sleep(time.Second)
-		select {
-		case <-drained:
-			t.Fatal("Drain returned while a ghost's Leave was still on its way")
-		default:
-		}
-		close(gate)
-		select {
-		case <-drained:
-		case <-time.After(5 * time.Second):
-			t.Fatal("Drain did not return once the ghost's Leave was in")
-		}
-		if left := waitFor(t, "the ghost's leave", h.world.leaves, 1); len(left) != 1 {
-			t.Fatalf("leaves %v, want the ghost's", left)
-		}
-	})
-}
-
-func TestTheFirstSubscriptionIsNotABreak(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		// Subscribed arrives while the first join is in flight: one join, one Snapshot.
-		fw := newFakeWorld()
-		fw.hold = make(chan struct{})
-		h := newHarnessOn(t, fw)
-		c := h.dial(t)
-		c.hello(tokenAlice, aylaID)
-		c.expect("Welcome")
-		c.expect("Snapshot")
-		c.send(wsconn.Message{Data: &clientv1.Ping{ClientTime: 1}})
-		c.expect("Pong")
-		time.Sleep(time.Second) // a rejoin, at once or after a backoff, would be in by now
-		synctest.Wait()
-		if n := len(h.world.joins()); n != 1 {
-			t.Fatalf("%d joins: the first subscription was taken for a break", n)
 		}
 	})
 }

@@ -27,7 +27,6 @@ import (
 	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
 	"finga/internal/push"
-	"finga/pkg/hub"
 	"finga/pkg/observability/operation"
 	"finga/pkg/observability/tracing"
 	"finga/pkg/transient"
@@ -66,48 +65,36 @@ func copied[T any](mu *sync.Mutex, s *[]T) []T {
 	return slices.Clone(*s)
 }
 
-// stream is a module's stream to the server, on a hub the fake owns as the module does.
-type stream[T any] struct {
-	hub        *hub.Hub[T]
-	subscribed chan struct{} // receives once per subscription, while it has room
-	mu         sync.Mutex
-	count      int // how many subscriptions were opened
+// pusher is the maps' push as the fake world makes it: through the server's router, a frame to each of its recipients' connections as the maps cut it.
+type pusher struct {
+	mu     sync.Mutex
+	router *push.Router
 }
 
-func newStream[T any]() *stream[T] {
-	return &stream[T]{hub: hub.New[T](1024), subscribed: make(chan struct{}, 8)}
+func (p *pusher) use(r *push.Router) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.router = r
 }
 
-// subscribe opens the server's subscription, closing an older one, as the module's Subscribe does.
-func (s *stream[T]) subscribe() *hub.Sub[T] {
-	sub := s.hub.Subscribe(hub.Sole)
-	s.mu.Lock()
-	s.count++
-	s.mu.Unlock()
-	select {
-	case s.subscribed <- struct{}{}:
-	default:
-	}
-	return sub
-}
-
-// open reports whether the server holds a subscription.
-func (s *stream[T]) open() bool {
-	_, ok := s.hub.Get(hub.Sole)
-	return ok
-}
-
-// send queues v on the server's subscription; with none open, it is lost, as the module's would be.
-func (s *stream[T]) send(v T) { s.hub.Broadcast(v) }
-
-// cut closes the server's subscription, as a full queue does: the adapter subscribes again and hands over its Subscribed.
-func (s *stream[T]) cut(t testing.TB) {
-	t.Helper()
-	sub, ok := s.hub.Get(hub.Sole)
+// send pushes d and reports whether the server held every connection it was for.
+func (p *pusher) send(d world.Delivery) bool {
+	p.mu.Lock()
+	port := p.router.World()
+	p.mu.Unlock()
+	fr, ok := d.Event.(world.Frame)
 	if !ok {
-		t.Fatal("cut a stream the server holds no subscription to")
+		return port.Push(kernel.ToConnection(d.Conn), d)
 	}
-	sub.Close()
+	held := true
+	for _, r := range fr.Recipients {
+		held = port.Push(
+			kernel.ToConnection(r.Connection),
+			world.Delivery{Tick: d.Tick, Event: world.Framed{Frame: &fr, To: r}},
+		) &&
+			held
+	}
+	return held
 }
 
 // fakeAccount is the account module: the tokens it knows, the sessions it ended, and its stream of session ends.
@@ -172,7 +159,7 @@ func (f *fakeAccount) useRouter(r *push.Router) { f.out = r.Account() }
 
 // fakeWorld is the world module; Join sends what came before and a Snapshot on the stream before answering.
 type fakeWorld struct {
-	deliveries *stream[world.Delivery]
+	deliveries *pusher
 	forfeits   []world.Presence
 	forfeitErr error
 	mu         sync.Mutex
@@ -226,7 +213,6 @@ type fakeWorld struct {
 	mine       world.MarketMine // what MarketMine answers with
 	calls      []string         // commands in arrival order
 	traceIDs   []string         // each Join's and SwitchChannel's, in arrival order
-	hold       chan struct{}    // set: the first Subscribe returns only during the first join
 	joinGate   chan struct{}    // set: a join reports on joining, then waits for the gate to close
 	joining    chan struct{}
 	block      chan struct{} // when set, Attack and TakeLoot wait for it (or their context)
@@ -234,7 +220,7 @@ type fakeWorld struct {
 	tick       uint64
 	tickRate   int          // what Join reports; 30 when unset
 	leaveErr   error        // every Leave fails with it, as a module refusing for good
-	ops        atomic.Int64 // every call the server made but Subscribe, which it may make at any time
+	ops        atomic.Int64 // every call the server made
 }
 
 type fakeCharacter struct {
@@ -349,7 +335,7 @@ type skillTimer struct {
 
 func newFakeWorld() *fakeWorld {
 	return &fakeWorld{
-		deliveries: newStream[world.Delivery](),
+		deliveries: &pusher{},
 		chars: map[kernel.CharacterID]fakeCharacter{
 			aylaID: {
 				alice,
@@ -383,16 +369,8 @@ func newFakeWorld() *fakeWorld {
 	}
 }
 
-func (f *fakeWorld) Subscribe() *hub.Sub[world.Delivery] {
-	f.mu.Lock()
-	hold := f.hold
-	f.mu.Unlock()
-	sub := f.deliveries.subscribe()
-	if hold != nil {
-		<-hold // joins work already; the adapter has not handed over WorldSubscribed yet
-	}
-	return sub
-}
+// useRouter has the fake push through the server's router.
+func (f *fakeWorld) useRouter(r *push.Router) { f.deliveries.use(r) }
 
 func (f *fakeWorld) Join(
 	ctx context.Context,
@@ -402,15 +380,6 @@ func (f *fakeWorld) Join(
 	f.ops.Add(1)
 	f.mu.Lock()
 	f.traceIDs = append(f.traceIDs, traceID(ctx))
-	hold := f.hold
-	f.hold = nil
-	f.mu.Unlock()
-	if hold != nil {
-		// WorldSubscribed goes out now, handed over while this join is still in flight.
-		close(hold)
-		time.Sleep(100 * time.Millisecond)
-	}
-	f.mu.Lock()
 	gate, joining := f.joinGate, f.joining
 	f.mu.Unlock()
 	if gate != nil {
@@ -434,9 +403,6 @@ func (f *fakeWorld) land(acc kernel.AccountID, p world.Presence) (world.View, er
 	defer f.mu.Unlock()
 	if f.joinErr != nil {
 		return world.View{}, f.joinErr
-	}
-	if !f.deliveries.open() {
-		return world.View{}, kernel.ErrNotSubscribed
 	}
 	c, ok := f.chars[p.Character]
 	if !ok || c.account != acc {

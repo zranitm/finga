@@ -9,6 +9,7 @@ import (
 	"finga/internal/application/item"
 	"finga/internal/application/pvp"
 	"finga/internal/application/social"
+	"finga/internal/application/world"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
 	"finga/pkg/panics"
@@ -19,12 +20,15 @@ type Endpoint interface {
 	Outbox() *Outbox
 	// End ends the player's session for reason; the router never waits for it.
 	End(reason model.EndReason)
+	// Detached says the world holds the connection's character on no map any more: the server joins it again. It never waits for the join.
+	Detached()
 }
 
 // Router is the address book of the connections on this server and the way out to them: a module's Push names a character, a connection, an account or a login session, and the router finds the connection and writes the event's message on its outbox. The players are the only writers of the book: they open a connection, claim a character and a login for it, and close it.
 type Router struct {
 	log    *slog.Logger
 	panics *panics.Recorder
+	cache  *Cache // what the world's events share between the connections they reach
 
 	mu          sync.Mutex
 	conns       map[string]Endpoint
@@ -38,6 +42,7 @@ func NewRouter(log *slog.Logger, rec *panics.Recorder) *Router {
 	return &Router{
 		log:         log,
 		panics:      rec,
+		cache:       NewCache(),
 		conns:       map[string]Endpoint{},
 		byCharacter: map[kernel.CharacterID]string{},
 		byAccount:   map[kernel.AccountID]string{},
@@ -186,3 +191,23 @@ func (p AccountPort) Push(to kernel.Address, e account.Event) bool {
 
 // Account is the account module's Push port over the router.
 func (r *Router) Account() AccountPort { return AccountPort{r} }
+
+// WorldPort is the world module's way to tell a connection.
+type WorldPort struct{ r *Router }
+
+// Push tells the connection a world delivery, or for a Detached says so to the player's session; it reports whether the book held the connection, and the map drops a player it did not. The delivery's event must not change after this call: the connection's writer reads it later.
+func (p WorldPort) Push(to kernel.Address, d world.Delivery) bool {
+	e, ok := p.r.endpoint(to)
+	if !ok {
+		return false
+	}
+	if _, detached := d.Event.(world.Detached); detached {
+		e.Detached()
+		return true
+	}
+	World(e.Outbox(), p.r.cache, model.Delivery{Tick: d.Tick, Event: d.Event, Starts: d.Starts, MapID: d.MapID})
+	return true
+}
+
+// World is the world module's Push port over the router.
+func (r *Router) World() WorldPort { return WorldPort{r} }

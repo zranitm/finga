@@ -21,6 +21,9 @@ type endpoint struct {
 	hold  chan struct{} // when set, End waits for it to close
 }
 
+// Detached has nothing to join again.
+func (*endpoint) Detached() {}
+
 func newEndpoint(hold chan struct{}) *endpoint {
 	s := &socket{}
 	return &endpoint{

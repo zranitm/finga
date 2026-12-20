@@ -40,7 +40,7 @@ func build(ctx context.Context, p *process.Process, cfg config.Config, data *gam
 		return jobs.Modules{}, err
 	}
 	parties := buildSocial(data, router.Social())
-	maps, err := buildWorld(ctx, p, cfg, data, characters, items, parties)
+	maps, err := buildWorld(ctx, p, cfg, data, characters, items, parties, router.World())
 	if err != nil {
 		return jobs.Modules{}, err
 	}

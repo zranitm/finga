@@ -139,7 +139,7 @@ func (o *Outbox) emit(h held) {
 // push sends a delivery as its message: the module made it, so it goes out as it is. Anything else is no message, which is a bug in the module's Push: nothing is sent, and the push's type is logged.
 func (o *Outbox) push(d model.Delivery) {
 	switch m := d.Event.(type) {
-	case proto.Message, wsconn.Spliced:
+	case proto.Message, wsconn.Spliced, wsconn.Deferred:
 		o.send(wsconn.Message{Tick: d.Tick, Data: m})
 	default:
 		o.log.Error("a push is no message", "conn", o.ws.ID(), "push", fmt.Sprintf("%T", d.Event))
@@ -201,6 +201,10 @@ func (o *Outbox) send(m wsconn.Message) {
 
 // write enqueues a message, typed by its data's name when unset; a full queue closes the connection. Called with mu held.
 func (o *Outbox) write(m wsconn.Message) {
+	if _, later := m.Data.(wsconn.Deferred); later {
+		_ = o.ws.Send(m) // its message is counted when the writer makes it
+		return
+	}
 	if m.Type == "" {
 		switch data := m.Data.(type) {
 		case proto.Message:
@@ -211,4 +215,31 @@ func (o *Outbox) write(m wsconn.Message) {
 	}
 	o.obs.MessageOut(m.Type)
 	_ = o.ws.Send(m) // a full queue or a closed connection ends in OnClose, which reports it
+}
+
+// later is a delivery's message made when the connection's writer reaches it, so the map's tick, which pushes it, never makes or encodes it: make is called once, on the writer's goroutine, and the event it reads must not change after the push. A message it cannot make is logged and skipped, and the messages around it keep their order.
+func (o *Outbox) later(make func() (any, error)) wsconn.Deferred { return deferred{o: o, make: make} }
+
+type deferred struct {
+	o    *Outbox
+	make func() (any, error)
+}
+
+// Resolve makes the message and counts it; false when it is no message.
+func (d deferred) Resolve() (any, bool) {
+	data, err := d.make()
+	if err != nil {
+		d.o.log.Error("a push is no message", "conn", d.o.ws.ID(), "err", err)
+		return nil, false
+	}
+	switch m := data.(type) {
+	case proto.Message:
+		d.o.obs.MessageOut(string(m.ProtoReflect().Descriptor().Name()))
+	case wsconn.Spliced:
+		d.o.obs.MessageOut(string(m.Own.ProtoReflect().Descriptor().Name()))
+	default:
+		d.o.log.Error("a push is no message", "conn", d.o.ws.ID(), "push", fmt.Sprintf("%T", data))
+		return nil, false
+	}
+	return data, true
 }

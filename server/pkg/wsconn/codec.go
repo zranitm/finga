@@ -13,6 +13,11 @@ type Message struct {
 	Written func() // run on the writer once the frame is written, never if it isn't: it must not block
 }
 
+// Deferred is a message made when the connection's writer reaches it, on the writer's goroutine, in the order of the messages around it: Resolve gives the message, a proto message or a Spliced one, or false to skip it, which it has logged.
+type Deferred interface {
+	Resolve() (data any, ok bool)
+}
+
 // Codec encodes and decodes frames.
 type Codec interface {
 	Encode(Message) ([]byte, error)

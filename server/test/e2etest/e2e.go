@@ -255,6 +255,7 @@ func itemsOn(t *testing.T, cfg config.Config, data *gamedata.Data) *item.Module 
 // unheard is the push of an item module no player is connected to.
 type unheard struct{}
 
+// Push hears nothing.
 func (unheard) Push(kernel.Address, item.Delivery) bool { return false }
 
 // FreeAddrs are n loopback addresses outside the kernel's ephemeral range, so a restart can bind them again.

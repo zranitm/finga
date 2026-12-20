@@ -85,14 +85,12 @@ type Connections struct {
 	byAccount   map[kernel.AccountID]*Connection
 	byCharacter map[kernel.CharacterID]*Connection
 	bySession   map[kernel.SessionID]*Connection
-	worldSubs   uint64 // more than one means the world's stream broke
 	draining    atomic.Bool
 	unclosed    int // under mu: sessions from Open until their Close returns
 	jobs        int // under mu: background jobs not yet returned
 
 	joining *keylock.Locks[kernel.CharacterID] // each character's joins, one at a time
 	rejoins chan struct{}                      // a slot per rejoin running
-	ghosts  map[string]time.Time               // under mu: until when a ghost connection gets no other Leave
 }
 
 // NewConnections builds an empty registry.
@@ -107,13 +105,12 @@ func NewConnections(deps ConnectionsDeps, opts ConnectionsOptions) *Connections 
 		bySession:   map[kernel.SessionID]*Connection{},
 		joining:     keylock.New[kernel.CharacterID](),
 		rejoins:     make(chan struct{}, rejoinsAtOnce),
-		ghosts:      map[string]time.Time{},
 	}
 }
 
 // Open starts the session of the connection named connID; once draining, it ends at once with server_restart.
 func (r *Connections) Open(connID string, o *push.Outbox) *Connection {
-	s := &Connection{connID: connID, outbox: o, social: semaphore.NewWeighted(1)}
+	s := &Connection{connID: connID, outbox: o, registry: r, social: semaphore.NewWeighted(1)}
 	s.ctx, s.cancel = context.WithCancel(context.Background())
 	r.mu.Lock()
 	r.byConn[connID] = s
@@ -162,9 +159,6 @@ func (r *Connections) remove(s *Connection) (joined, current bool) {
 	delete(r.byConn, s.connID)
 	s.closed = true
 	who := s.who()
-	if !who.character.ID.IsZero() {
-		r.quiet(s.connID, time.Now()) // the deliveries on their way are not a ghost's: the caller leaves
-	}
 	if r.byAccount[who.account] == s {
 		delete(r.byAccount, who.account)
 	}
@@ -226,23 +220,6 @@ func (r *Connections) LoggedIn() []*Connection {
 		out = append(out, s)
 	}
 	return out
-}
-
-// WorldSubscribed reports whether the world's stream broke, past its first subscription, and the sessions to rejoin.
-func (r *Connections) WorldSubscribed() (broke bool, active []*Connection) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	broke = r.worldSubs > 0
-	r.worldSubs++
-	if !broke {
-		return false, nil
-	}
-	for _, s := range r.byCharacter {
-		if s.Active() {
-			active = append(active, s)
-		}
-	}
-	return true, active
 }
 
 // Draining reports whether Drain has begun; new connections are refused from then on.

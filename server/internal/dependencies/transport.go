@@ -77,7 +77,7 @@ func buildTransport(
 		return nil, fmt.Errorf("metrics: %w", err)
 	}
 	guard := adapter.NewGuard(mods.Account)
-	world := adapter.NewWorld(mods.World, playersLog, playersRec)
+	world := adapter.NewWorld(mods.World)
 	social := adapter.NewSocial(mods.Social)
 	items := adapter.NewItems(mods.Item)
 	matches := adapter.NewPvp(mods.Pvp)
@@ -105,7 +105,6 @@ func buildTransport(
 	pushFlow := players.NewStreams(players.StreamsDeps{
 		Sessions: guard,
 		Registry: sessions,
-		World:    world,
 		Logger:   playersLog,
 		Panics:   playersRec,
 		Traces:   p.Traces(),

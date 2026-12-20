@@ -2,18 +2,14 @@ package players
 
 import (
 	"context"
-	"log/slog"
 
 	"finga/internal/application/world"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
-	"finga/pkg/hub"
-	"finga/pkg/panics"
 )
 
 // WorldModule is the world module as the server calls it.
 type WorldModule interface {
-	Subscribe() *hub.Sub[world.Delivery]
 	Join(ctx context.Context, account kernel.AccountID, p world.Presence) (world.View, error)
 	Leave(ctx context.Context, p world.Presence) error
 	Drop(ctx context.Context, p world.Presence) error
@@ -21,15 +17,11 @@ type WorldModule interface {
 
 // World is the application's World over the world module.
 type World struct {
-	w      WorldModule
-	log    *slog.Logger
-	panics *panics.Recorder
+	w WorldModule
 }
 
-// NewWorld adapts the world module; log hears the stream's breaks and rec a panic handling it.
-func NewWorld(w WorldModule, log *slog.Logger, rec *panics.Recorder) World {
-	return World{w: w, log: log, panics: rec}
-}
+// NewWorld adapts the world module.
+func NewWorld(w WorldModule) World { return World{w: w} }
 
 // Join joins a character through one of its connections.
 func (w World) Join(
@@ -67,16 +59,6 @@ func (w World) Leave(ctx context.Context, p model.Presence) error {
 // Drop is the presence's connection lost: a match holds the player's place a while; elsewhere it's a Leave.
 func (w World) Drop(ctx context.Context, p model.Presence) error {
 	return wrap(w.w.Drop(ctx, presence(p)))
-}
-
-// FollowDeliveries follows the delivery stream until ctx ends; each subscription starts with WorldSubscribed, as the world dropped the players of a closed one.
-func (w World) FollowDeliveries(ctx context.Context, deliver func(model.WorldEvent)) {
-	hub.Follow(ctx, func() *hub.Sub[world.Delivery] { return w.w.Subscribe() }, func(context.Context) error {
-		deliver(model.WorldSubscribed{})
-		return nil
-	}, func(d world.Delivery) { delivered(d, deliver) }, hub.FollowOptions{Panics: w.panics, OnBreak: func(err error) {
-		w.log.WarnContext(ctx, "world stream broke; subscribing again", "err", err)
-	}})
 }
 
 func presence(p model.Presence) world.Presence {

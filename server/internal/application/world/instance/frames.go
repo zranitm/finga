@@ -105,10 +105,8 @@ func (i *Instance) sendFrame(
 	}
 	refused := map[kernel.CharacterID]bool{}
 	for _, g := range groups {
-		if !g.stream.SendFrame(frame, g.to) {
-			for _, r := range g.to {
-				refused[r.Character] = true
-			}
+		for _, id := range g.stream.SendFrame(frame, g.to) {
+			refused[id] = true
 		}
 	}
 	return refused

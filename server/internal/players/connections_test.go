@@ -362,13 +362,9 @@ func TestARegistrationCarriesItsJoinsSequence(t *testing.T) {
 			),
 			players.ConnectionsOptions{JoinTimeout: time.Minute},
 		)
-		r.WorldSubscribed()
 		s := play(t, r, "c-1", kernel.NewCharacterID())
 		r.Online(t.Context(), s)
-		_, active := r.WorldSubscribed()
-		for _, a := range active {
-			r.Rejoin(a)
-		}
+		r.Rejoin(s)
 		time.Sleep(time.Minute)
 		synctest.Wait()
 		if calls := soc.list(); !slices.Equal(calls, []string{"online c-1 #1", "online c-1 #2"}) {
@@ -394,12 +390,11 @@ func TestRejoinsRunAFewAtATime(t *testing.T) {
 			),
 			players.ConnectionsOptions{JoinTimeout: time.Minute},
 		)
-		r.WorldSubscribed()
+		var all []*players.Connection
 		for i := range 100 {
-			play(t, r, fmt.Sprint("c-", i), kernel.NewCharacterID())
+			all = append(all, play(t, r, fmt.Sprint("c-", i), kernel.NewCharacterID()))
 		}
-		_, active := r.WorldSubscribed()
-		for _, s := range active {
+		for _, s := range all {
 			r.Rejoin(s)
 		}
 		time.Sleep(time.Minute)
@@ -424,19 +419,17 @@ func TestANewerJoinOutlastsAStaleRejoin(t *testing.T) {
 			),
 			players.ConnectionsOptions{JoinTimeout: time.Minute},
 		)
-		r.WorldSubscribed()
 		ayla := kernel.NewCharacterID()
 		old := play(t, r, "c-old", ayla)
 		release := w.hold("c-old")
-		_, active := r.WorldSubscribed()
-		r.Rejoin(active[0])
+		r.Rejoin(old)
 		time.Sleep(time.Second) // the rejoin is in the world, held there
 		joined := make(chan struct{})
 		go func() { defer close(joined); play(t, r, "c-new", ayla) }()
 		synctest.Wait()
 		close(release)
 		<-joined
-		r.Rejoin(old) // a rejoin the old connection's last break asked for
+		r.Rejoin(old) // a rejoin the old connection's detach asked for
 		time.Sleep(time.Second)
 		synctest.Wait()
 		if conns, _ := w.joined(); !slices.Equal(conns, []string{"c-old", "c-old", "c-new"}) {
@@ -502,7 +495,6 @@ func TestRejoinsAskedForTogetherJoinOnce(t *testing.T) {
 			),
 			players.ConnectionsOptions{JoinTimeout: time.Minute},
 		)
-		r.WorldSubscribed()
 		s := play(t, r, "c-1", kernel.NewCharacterID())
 		r.Rejoin(s)
 		r.Rejoin(s)

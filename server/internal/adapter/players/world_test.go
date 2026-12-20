@@ -2,7 +2,6 @@ package players
 
 import (
 	"context"
-	"log/slog"
 	"reflect"
 	"testing"
 
@@ -49,7 +48,7 @@ func (w *worldModule) Drop(_ context.Context, p world.Presence) error { return w
 // Leave and Drop reach the module with the player's presence, the connection included.
 func TestLeaveAndDropKeepTheirFields(t *testing.T) {
 	w := &worldModule{}
-	a := NewWorld(w, slog.New(slog.DiscardHandler), nil)
+	a := NewWorld(w)
 	match := copytest.Match{
 		Renames:  map[string]string{"Connection": "Conn"},
 		Computed: map[string]string{"Seq": seqWhy},
@@ -77,7 +76,7 @@ type atWorld[Args any] struct {
 // A join reaches the module with every argument, and the view it answers reaches the use cases with every field.
 func TestAJoinKeepsItsFields(t *testing.T) {
 	w := &worldModule{}
-	a := NewWorld(w, slog.New(slog.DiscardHandler), nil)
+	a := NewWorld(w)
 	type join struct {
 		Conn      string
 		Account   kernel.AccountID

@@ -2,31 +2,6 @@ package players
 
 import "finga/internal/model/kernel"
 
-// WorldEvent is what the world's delivery stream brings.
-//
-//sumtype:decl
-type WorldEvent interface{ worldEvent() }
-
-// WorldSubscribed is the stream opening, perhaps after a break.
-type WorldSubscribed struct{}
-
-// WorldDelivery is a push for the player joined through Connection.
-type WorldDelivery struct {
-	Connection string
-	Character  kernel.CharacterID
-	Delivery   Delivery
-}
-
-// Detached is the world having the character on no map through Connection any more; it must join again.
-type Detached struct {
-	Connection string
-	Character  kernel.CharacterID
-}
-
-func (WorldSubscribed) worldEvent() {}
-func (WorldDelivery) worldEvent()   {}
-func (Detached) worldEvent()        {}
-
 // SocialEvent is what the social module's delivery stream brings.
 //
 //sumtype:decl
