@@ -15,13 +15,12 @@ import (
 )
 
 // misnamed lists each context.Context variable, parameter, result or field whose name holds no ctx, in pkgs, loaded with their tests from dir.
-func misnamed(dir string, pkgs []*packages.Package) ([]string, error) {
+func misnamed(dir string, pkgs []*packages.Package) (out []string, contexts int, err error) {
 	root, err := filepath.Abs(dir)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	seen := map[string]bool{} // a package's files come again in its test variant
-	var out []string
 	for _, p := range pkgs {
 		generated := map[string]bool{}
 		for _, f := range p.Syntax {
@@ -31,7 +30,11 @@ func misnamed(dir string, pkgs []*packages.Package) ([]string, error) {
 		}
 		for id, obj := range p.TypesInfo.Defs {
 			v, ok := obj.(*types.Var)
-			if !ok || v.Name() == "_" || !isContext(v.Type()) || strings.Contains(strings.ToLower(v.Name()), "ctx") {
+			if !ok || v.Name() == "_" || !isContext(v.Type()) {
+				continue
+			}
+			contexts++
+			if strings.Contains(strings.ToLower(v.Name()), "ctx") {
 				continue
 			}
 			pos := p.Fset.Position(id.Pos())
@@ -50,7 +53,7 @@ func misnamed(dir string, pkgs []*packages.Package) ([]string, error) {
 		}
 	}
 	slices.Sort(out)
-	return out, nil
+	return out, contexts, nil
 }
 
 func isContext(t types.Type) bool {
@@ -64,7 +67,7 @@ func TestTheCheckFindsEveryMisnamedContext(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := misnamed("testdata/ctxnames", pkgs)
+	got, _, err := misnamed("testdata/ctxnames", pkgs)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,9 +84,12 @@ func TestEveryContextIsNamedCtx(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := misnamed("../..", pkgs)
+	got, contexts, err := misnamed("../..", pkgs)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if contexts == 0 {
+		t.Fatal("found no context.Context: is the check broken?")
 	}
 	for _, at := range got {
 		t.Errorf("%s: a context.Context's name holds no ctx", at)
