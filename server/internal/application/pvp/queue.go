@@ -726,7 +726,39 @@ func count(of []kernel.Class, c kernel.Class) int {
 	return n
 }
 
-// Record stores a match's outcome and its ratings once, then tells each of its players how it went; a store that keeps failing leaves it unrated.
+// recordIn rates a match over the characters' locked ratings and stores it once: a match stored before stores nothing, and gives back what the first stored.
+func (s *Module) recordIn(
+	ctx context.Context,
+	tx Tx,
+	r model.Result,
+	match model.Match,
+	rated bool,
+	characters []kernel.CharacterID,
+) ([]model.Fighter, error) {
+	had, err := tx.LockRatings(ctx, match.Mode, characters)
+	if err != nil {
+		return nil, err
+	}
+	before := map[kernel.CharacterID]model.Rating{}
+	for _, c := range characters {
+		if rt, ok := had[c]; ok {
+			before[c] = rt
+		} else {
+			before[c] = s.fresh()
+		}
+	}
+	outcome := s.rate(r, rated, before)
+	stored, inserted, err := tx.InsertMatch(ctx, match, outcome.Fighters)
+	if err != nil || !inserted {
+		return stored, err
+	}
+	if err := tx.PutRatings(ctx, match.Mode, outcome.After); err != nil {
+		return nil, err
+	}
+	return outcome.Fighters, nil
+}
+
+// Record stores a match's outcome and its ratings once, in one transaction, then tells each of its players how it went; a store that keeps failing leaves it unrated.
 func (s *Module) Record(ctx context.Context, r model.Result) {
 	mode, ok := s.data.PvpMode(r.Mode)
 	if !ok {
@@ -741,20 +773,13 @@ func (s *Module) Record(ctx context.Context, r model.Result) {
 			}
 		}
 	}
-	rate := func(had map[kernel.CharacterID]model.Rating) model.Rated {
-		before := map[kernel.CharacterID]model.Rating{}
-		for _, c := range characters {
-			if rt, ok := had[c]; ok {
-				before[c] = rt
-			} else {
-				before[c] = s.fresh()
-			}
-		}
-		return s.rate(r, mode.Rated, before)
-	}
 	match := model.Match{ID: r.Match, Mode: mode.ID, Started: r.Started, Ended: r.Ended, Winner: r.Winner}
 	fighters, err := backoff.Retry(ctx, func() ([]model.Fighter, error) {
-		fighters, err := s.store.Record(ctx, match, characters, rate)
+		var fighters []model.Fighter
+		err := s.store.InTx(ctx, func(tx Tx) (err error) {
+			fighters, err = s.recordIn(ctx, tx, r, match, mode.Rated, characters)
+			return err
+		})
 		if err != nil && !errors.Is(err, transient.ErrUnavailable) {
 			return nil, backoff.Permanent(err)
 		}

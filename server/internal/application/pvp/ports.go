@@ -52,13 +52,8 @@ type Social interface {
 type Store interface {
 	// Rating is the character's rating in mode, false when they have none yet.
 	Rating(ctx context.Context, id kernel.CharacterID, mode string) (model.Rating, bool, error)
-	// Record stores match once, giving back each fighter's rating before and after: rate gets the rows of the characters that have one, locked, and gives what the outcome does to them. A repeat stores nothing, and gives back what the first stored, the characters' records as they are now. rate may run more than once.
-	Record(
-		ctx context.Context,
-		match model.Match,
-		characters []kernel.CharacterID,
-		rate func(before map[kernel.CharacterID]model.Rating) model.Rated,
-	) ([]model.Fighter, error)
+	// InTx runs fn in one transaction: its writes land together or not at all, and the ratings it locked stay locked until it ends. A store failure is returned by InTx; fn may run more than once, so it must have no effect outside the Tx.
+	InTx(ctx context.Context, fn func(tx Tx) error) error
 	// Ratings are the character's ratings by mode, those they have.
 	Ratings(ctx context.Context, id kernel.CharacterID) (map[string]model.Rating, error)
 	// Board is the most placed ratings of mode, highest first.
@@ -73,6 +68,24 @@ type Store interface {
 	MarkTold(ctx context.Context, id kernel.CharacterID, matches []kernel.MatchID) error
 	// PutBuild saves the character's arena build, giving back its revision.
 	PutBuild(ctx context.Context, id kernel.CharacterID, b model.Build) (int, error)
+}
+
+// Tx is a match's outcome written inside one InTx.
+type Tx interface {
+	// LockRatings gives each character a rating row of mode, and locks them until the transaction ends, so two matches over one character rate one after the other. It gives back the ratings of the characters that have one.
+	LockRatings(
+		ctx context.Context,
+		mode string,
+		characters []kernel.CharacterID,
+	) (map[kernel.CharacterID]model.Rating, error)
+	// InsertMatch stores the match and its fighters once. A match stored before stores nothing: inserted is false, and stored is what the first stored, each character's record as it is now.
+	InsertMatch(
+		ctx context.Context,
+		match model.Match,
+		fighters []model.Fighter,
+	) (stored []model.Fighter, inserted bool, err error)
+	// PutRatings writes each character's rating of mode.
+	PutRatings(ctx context.Context, mode string, ratings map[kernel.CharacterID]model.Rating) error
 }
 
 // Items is the item module as pvp grants through it.

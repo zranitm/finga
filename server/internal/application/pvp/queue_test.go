@@ -98,7 +98,7 @@ type store struct {
 	stored   map[kernel.MatchID]model.Match
 	told     map[kernel.MatchID]map[kernel.CharacterID]bool // the untold fighters since told
 	lost     int
-	hold     map[kernel.MatchID]chan struct{}
+	lock     sync.Mutex // the ratings' lock, held by a transaction until it ends
 	modes    map[string]map[kernel.CharacterID]model.Rating
 	builds   map[kernel.CharacterID]model.Build
 	buildErr error
@@ -115,7 +115,6 @@ func newStore() *store {
 		recorded: map[kernel.MatchID]string{},
 		stored:   map[kernel.MatchID]model.Match{},
 		told:     map[kernel.MatchID]map[kernel.CharacterID]bool{},
-		hold:     map[kernel.MatchID]chan struct{}{},
 		modes:    map[string]map[kernel.CharacterID]model.Rating{},
 		builds:   map[kernel.CharacterID]model.Build{},
 		stall:    map[kernel.CharacterID]bool{},
@@ -247,25 +246,81 @@ func (s *store) Rating(_ context.Context, id kernel.CharacterID, _ string) (mode
 	return r, ok, nil
 }
 
-func (s *store) Record(
-	_ context.Context,
-	m model.Match,
-	characters []kernel.CharacterID,
-	rate func(map[kernel.CharacterID]model.Rating) model.Rated,
-) ([]model.Fighter, error) {
-	s.mu.Lock()
-	hold := s.hold[m.ID]
-	s.mu.Unlock()
-	if hold != nil {
-		<-hold
+// InTx runs fn over staged writes, which land only if fn returns nil; the ratings it locks stay locked until it returns, so two matches over one character run one after the other, and a write without the lock is an error. A lost commit lands and then fails, as a commit whose answer was lost does.
+func (s *store) InTx(_ context.Context, fn func(pvp.Tx) error) error {
+	tx := &fakeTx{s: s}
+	defer tx.unlock()
+	if err := fn(tx); err != nil {
+		return err
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if done, ok := s.matches[m.ID]; ok {
+	if tx.match != nil {
+		s.matches[tx.match.ID] = model.Rated{Fighters: tx.fighters, After: tx.after}
+		s.recorded[tx.match.ID], s.stored[tx.match.ID] = tx.match.Mode, *tx.match
+	}
+	maps.Copy(s.ratings, tx.after)
+	if tx.match != nil {
+		if s.modes[tx.match.Mode] == nil {
+			s.modes[tx.match.Mode] = map[kernel.CharacterID]model.Rating{}
+		}
+		maps.Copy(s.modes[tx.match.Mode], tx.after)
+	}
+	if s.lost > 0 {
+		s.lost--
+		return fmt.Errorf("%w: the commit's answer was lost", transient.ErrUnavailable)
+	}
+	return nil
+}
+
+// fakeTx is one transaction of the store.
+type fakeTx struct {
+	s        *store
+	locked   bool
+	match    *model.Match
+	fighters []model.Fighter
+	after    map[kernel.CharacterID]model.Rating
+}
+
+func (t *fakeTx) unlock() {
+	if t.locked {
+		t.s.lock.Unlock()
+	}
+}
+
+func (t *fakeTx) LockRatings(
+	_ context.Context,
+	_ string,
+	characters []kernel.CharacterID,
+) (map[kernel.CharacterID]model.Rating, error) {
+	t.s.lock.Lock()
+	t.locked = true
+	t.s.mu.Lock()
+	defer t.s.mu.Unlock()
+	had := map[kernel.CharacterID]model.Rating{}
+	for _, c := range characters {
+		if r, ok := t.s.ratings[c]; ok {
+			had[c] = r
+		}
+	}
+	return had, nil
+}
+
+func (t *fakeTx) InsertMatch(
+	_ context.Context,
+	m model.Match,
+	fighters []model.Fighter,
+) ([]model.Fighter, bool, error) {
+	if !t.locked {
+		return nil, false, errors.New("a match stored without the ratings locked")
+	}
+	t.s.mu.Lock()
+	defer t.s.mu.Unlock()
+	if done, ok := t.s.matches[m.ID]; ok {
 		var out []model.Fighter
 		for _, f := range done.Fighters {
 			if !f.Character.IsZero() {
-				r := s.ratings[f.Character]
+				r := t.s.ratings[f.Character]
 				f.After = model.Rating{
 					Mu:      f.After.Mu,
 					Sigma:   f.After.Sigma,
@@ -278,26 +333,18 @@ func (s *store) Record(
 				out = append(out, f)
 			}
 		}
-		return out, nil
+		return out, false, nil
 	}
-	had := map[kernel.CharacterID]model.Rating{}
-	for _, c := range characters {
-		if r, ok := s.ratings[c]; ok {
-			had[c] = r
-		}
+	t.match, t.fighters = &m, fighters
+	return fighters, true, nil
+}
+
+func (t *fakeTx) PutRatings(_ context.Context, _ string, ratings map[kernel.CharacterID]model.Rating) error {
+	if !t.locked {
+		return errors.New("ratings written without them locked")
 	}
-	rated := rate(had)
-	s.matches[m.ID], s.recorded[m.ID], s.stored[m.ID] = rated, m.Mode, m
-	maps.Copy(s.ratings, rated.After)
-	if s.modes[m.Mode] == nil {
-		s.modes[m.Mode] = map[kernel.CharacterID]model.Rating{}
-	}
-	maps.Copy(s.modes[m.Mode], rated.After)
-	if s.lost > 0 {
-		s.lost--
-		return nil, fmt.Errorf("%w: the commit's answer was lost", transient.ErrUnavailable)
-	}
-	return rated.Fighters, nil
+	t.after = ratings
+	return nil
 }
 
 func (s *store) Untold(_ context.Context, id kernel.CharacterID) ([]model.Untold, error) {
@@ -737,6 +784,27 @@ func TestABattleCountsTheRecordAndMovesNoRating(t *testing.T) {
 			if !ok || e.Outcome != pvp.Win || !e.Battle || e.Score != r.Score || e.Rating != nil {
 				t.Fatalf("Ayla heard %+v; want her win with the score and no rating", e)
 			}
+		}
+	})
+}
+
+// Two matches over one character, ended at once, rate one after the other under the ratings' lock: the second starts from what the first left, so both land in the character's row.
+func TestTwoMatchesOverOneCharacterRateOneAfterTheOther(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		f := newFixture(t)
+		ayla := kernel.NewCharacterID()
+		var done sync.WaitGroup
+		for range 2 {
+			done.Go(func() {
+				f.svc.Record(context.Background(), model.Result{
+					Match: kernel.NewMatchID(), Mode: "duel", Winner: 1,
+					Sides: [2][]model.Outcome{{{Character: ayla}}, {{Tier: "novice"}}},
+				})
+			})
+		}
+		done.Wait()
+		if rt := f.store.ratings[ayla]; rt.Matches != 2 || rt.Wins != 2 {
+			t.Fatalf("Ayla's row %+v, want both wins counted", rt)
 		}
 	})
 }
