@@ -2,7 +2,6 @@ package item
 
 import (
 	"context"
-	"log/slog"
 	"math"
 	"slices"
 	"strconv"
@@ -51,8 +50,11 @@ func (in CollectRequest) fingerprint(c kernel.CharacterID) []byte {
 	return idempotency.Fingerprint("item.market-collect/1", c.String())
 }
 
-// List takes an item, or part of a stack, out of the inventory and offers it for price, for the market's life: the character's open listings are at most the market's limit. A worn item is refused.
-func (s *market) List(ctx context.Context, actor model.Actor, in ListRequest) (Changes, error) {
+// MarketList offers a quantity of an inventory item on the marketplace for a price, the whole listing's.
+func (m *Module) MarketList(ctx context.Context, actor Actor, in ListRequest) (Result, error) {
+	if err := checkKey(in.Key); err != nil {
+		return Result{}, err
+	}
 	switch {
 	case in.Price < 1 || in.Price > model.MaxListingPrice:
 		return Changes{}, kernel.ErrBadAmount
@@ -60,11 +62,11 @@ func (s *market) List(ctx context.Context, actor model.Actor, in ListRequest) (C
 		return Changes{}, kernel.ErrBadQuantity
 	}
 	var res Changes
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
 		res, err = uow.Idempotency().
 			Run(ctx, actor.Account, scopeList, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-				res, err := s.list(ctx, uow, actor.Character, in)
+				res, err := m.list(ctx, uow, actor.Character, in)
 				return revised(ctx, uow, actor.Character, res, err)
 			})
 		return err
@@ -72,8 +74,8 @@ func (s *market) List(ctx context.Context, actor model.Actor, in ListRequest) (C
 	return res, err
 }
 
-func (s *market) list(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in ListRequest) (Changes, error) {
-	if _, err := s.lockInventory(
+func (m *Module) list(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in ListRequest) (Changes, error) {
+	if _, err := m.lockInventory(
 		ctx,
 		uow,
 		owner,
@@ -89,11 +91,11 @@ func (s *market) list(ctx context.Context, uow UnitOfWork, owner kernel.Characte
 	if in.Quantity > it.Quantity {
 		return Changes{}, kernel.ErrBadQuantity
 	}
-	tmpl, ok := s.content.Item(it.TemplateID)
+	tmpl, ok := m.content.Item(it.TemplateID)
 	if !ok {
 		return Changes{}, kernel.ErrUnknownItem
 	}
-	market := s.content.Economy().Market
+	market := m.content.Economy().Market
 	open, err := uow.Market().CountOpen(ctx, owner)
 	if err != nil {
 		return Changes{}, err
@@ -128,7 +130,7 @@ func (s *market) list(ctx context.Context, uow UnitOfWork, owner kernel.Characte
 		kept.Quantity = rest
 		res.Changed = append(res.Changed, model.SlotOf(kept))
 	}
-	_, isPiece := s.content.PieceIn(it.TemplateID)
+	_, isPiece := m.content.PieceIn(it.TemplateID)
 	l := model.Listing{
 		ID:       id,
 		Seller:   owner,
@@ -159,14 +161,17 @@ func (s *market) list(ctx context.Context, uow UnitOfWork, owner kernel.Characte
 	return res, nil
 }
 
-// Unlist takes a listing back before it sells: the item returns to the seller's inventory, or to Collect when there's no room.
-func (s *market) Unlist(ctx context.Context, actor model.Actor, in UnlistRequest) (Changes, error) {
+// MarketUnlist takes a listing back, to the inventory or to Collect.
+func (m *Module) MarketUnlist(ctx context.Context, actor Actor, in UnlistRequest) (Result, error) {
+	if err := checkKey(in.Key); err != nil {
+		return Result{}, err
+	}
 	var res Changes
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
 		res, err = uow.Idempotency().
 			Run(ctx, actor.Account, scopeUnlist, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-				res, err := s.unlist(ctx, uow, actor.Character, in.Listing)
+				res, err := m.unlist(ctx, uow, actor.Character, in.Listing)
 				return revised(ctx, uow, actor.Character, res, err)
 			})
 		return err
@@ -174,8 +179,8 @@ func (s *market) Unlist(ctx context.Context, actor model.Actor, in UnlistRequest
 	return res, err
 }
 
-func (s *market) unlist(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, id uuid.UUID) (Changes, error) {
-	inv, err := s.lockInventory(ctx, uow, owner)
+func (m *Module) unlist(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, id uuid.UUID) (Changes, error) {
+	inv, err := m.lockInventory(ctx, uow, owner)
 	if err != nil {
 		return Changes{}, err
 	}
@@ -189,11 +194,11 @@ func (s *market) unlist(ctx context.Context, uow UnitOfWork, owner kernel.Charac
 	if err := uow.Market().Close(ctx, l.ID, model.ListingCancelled); err != nil {
 		return Changes{}, err
 	}
-	return s.giveBack(ctx, uow, inv, l, time.Now(), true)
+	return m.giveBack(ctx, uow, inv, l, time.Now(), true)
 }
 
 // giveBack returns the item of a closed listing: to its seller's inventory when toBag and its tab has a free slot, else to Collect.
-func (s *market) giveBack(
+func (m *Module) giveBack(
 	ctx context.Context,
 	uow UnitOfWork,
 	inv []model.Item,
@@ -205,7 +210,7 @@ func (s *market) giveBack(
 	if err != nil {
 		return Changes{}, err
 	}
-	tmpl, ok := s.content.Item(it.TemplateID)
+	tmpl, ok := m.content.Item(it.TemplateID)
 	if !ok {
 		return Changes{}, kernel.ErrUnknownItem
 	}
@@ -225,16 +230,19 @@ func (s *market) giveBack(
 	return res, err
 }
 
-// MarketBuy buys a whole listing, in one transaction: the row is locked, so two buyers take turns and the second finds it gone. The buyer pays the price; the seller is credited it, offline or not, less the fee, which is destroyed.
-func (s *market) MarketBuy(ctx context.Context, actor model.Actor, in MarketBuyRequest) (Changes, error) {
+// MarketBuy buys a whole listing; one buyer to a listing, the other told it's gone.
+func (m *Module) MarketBuy(ctx context.Context, actor Actor, in MarketBuyRequest) (Result, error) {
+	if err := checkKey(in.Key); err != nil {
+		return Result{}, err
+	}
 	var res Changes
 	var sold *model.SoldNotice // what the seller is told comes from the run itself, never the stored reply, so a replayed buy tells no one twice
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
 		sold = nil
 		res, err = uow.Idempotency().
 			Run(ctx, actor.Account, scopeMarketBuy, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-				res, err := s.marketBuy(ctx, uow, actor.Character, in.Listing)
+				res, err := m.marketBuy(ctx, uow, actor.Character, in.Listing)
 				sold = res.Sold
 				return revised(ctx, uow, actor.Character, res, err)
 			})
@@ -244,13 +252,13 @@ func (s *market) MarketBuy(ctx context.Context, actor model.Actor, in MarketBuyR
 	return res, err
 }
 
-func (s *market) marketBuy(
+func (m *Module) marketBuy(
 	ctx context.Context,
 	uow UnitOfWork,
 	buyer kernel.CharacterID,
 	id uuid.UUID,
 ) (Changes, error) {
-	inv, err := s.lockInventory(ctx, uow, buyer)
+	inv, err := m.lockInventory(ctx, uow, buyer)
 	if err != nil {
 		return Changes{}, err
 	}
@@ -269,7 +277,7 @@ func (s *market) marketBuy(
 	if err != nil {
 		return Changes{}, err
 	}
-	tmpl, ok := s.content.Item(it.TemplateID)
+	tmpl, ok := m.content.Item(it.TemplateID)
 	if !ok {
 		return Changes{}, kernel.ErrUnknownItem
 	}
@@ -277,13 +285,13 @@ func (s *market) marketBuy(
 	if !free {
 		return Changes{}, model.TabFull(tmpl.Tab) // refused before any gold moves
 	}
-	fee := s.content.Economy().Market.Fee(l.Price)
+	fee := m.content.Economy().Market.Fee(l.Price)
 	pay := func() (Changes, error) {
-		return s.debit(ctx, uow, buyer, GoldRequest{Amount: l.Price, Cause: model.GoldMarket, CauseID: l.ID})
+		return m.debit(ctx, uow, buyer, GoldRequest{Amount: l.Price, Cause: model.GoldMarket, CauseID: l.ID})
 	}
 	var sellerBalance, sellerRevision int64
 	earn := func() error {
-		got, err := s.credit(ctx, uow, l.Seller, GoldRequest{Amount: l.Price, Cause: model.GoldMarket, CauseID: l.ID})
+		got, err := m.credit(ctx, uow, l.Seller, GoldRequest{Amount: l.Price, Cause: model.GoldMarket, CauseID: l.ID})
 		if err != nil {
 			return err
 		}
@@ -291,7 +299,7 @@ func (s *market) marketBuy(
 		if fee == 0 {
 			return nil
 		}
-		got, err = s.debit(ctx, uow, l.Seller, GoldRequest{Amount: fee, Cause: model.GoldFee, CauseID: l.ID})
+		got, err = m.debit(ctx, uow, l.Seller, GoldRequest{Amount: fee, Cause: model.GoldFee, CauseID: l.ID})
 		if err != nil {
 			return err
 		}
@@ -349,14 +357,17 @@ func (s *market) marketBuy(
 	}, nil
 }
 
-// CollectItems moves what waits at Collect into the inventory, each item in the first free slot of its tab; what doesn't fit stays.
-func (s *market) CollectItems(ctx context.Context, actor model.Actor, in CollectRequest) (Changes, error) {
+// MarketCollect moves what waits at Collect into the inventory, what fits.
+func (m *Module) MarketCollect(ctx context.Context, actor Actor, in CollectRequest) (Result, error) {
+	if err := checkKey(in.Key); err != nil {
+		return Result{}, err
+	}
 	var res Changes
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
 		res, err = uow.Idempotency().
 			Run(ctx, actor.Account, scopeCollect, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-				res, err := s.collect(ctx, uow, actor.Character)
+				res, err := m.collect(ctx, uow, actor.Character)
 				return revised(ctx, uow, actor.Character, res, err)
 			})
 		return err
@@ -364,8 +375,8 @@ func (s *market) CollectItems(ctx context.Context, actor model.Actor, in Collect
 	return res, err
 }
 
-func (s *market) collect(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID) (Changes, error) {
-	inv, err := s.lockInventory(ctx, uow, owner)
+func (m *Module) collect(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID) (Changes, error) {
+	inv, err := m.lockInventory(ctx, uow, owner)
 	if err != nil {
 		return Changes{}, err
 	}
@@ -376,9 +387,9 @@ func (s *market) collect(ctx context.Context, uow UnitOfWork, owner kernel.Chara
 	var res Changes
 	now := time.Now()
 	for _, it := range waiting {
-		tmpl, ok := s.content.Item(it.TemplateID)
+		tmpl, ok := m.content.Item(it.TemplateID)
 		if !ok {
-			s.log.WarnContext(
+			m.log.WarnContext(
 				ctx,
 				"an item waiting at Collect has a template the game no longer has; it stays",
 				"item_id",
@@ -407,16 +418,16 @@ func (s *market) collect(ctx context.Context, uow UnitOfWork, owner kernel.Chara
 }
 
 // ExpireDue ends the listings past their life, at most limit: each item goes to Collect, whatever room the seller's bags have (economy.md section 5), and one a buyer got first is left alone. It counts those it expired; one that fails is logged and left for the next sweep, so it stalls none of the others.
-func (s *market) ExpireDue(ctx context.Context, now time.Time, limit int) (int, error) {
-	due, err := s.store.ExpiredListings(ctx, now, limit)
+func (m *Module) ExpireDue(ctx context.Context, now time.Time, limit int) (int, error) {
+	due, err := m.store.ExpiredListings(ctx, now, limit)
 	if err != nil {
 		return 0, err
 	}
 	expired := 0
 	for _, d := range due {
 		done := false
-		err := s.store.InTx(ctx, func(uow UnitOfWork) error {
-			inv, err := s.lockInventory(
+		err := m.store.InTx(ctx, func(uow UnitOfWork) error {
+			inv, err := m.lockInventory(
 				ctx,
 				uow,
 				d.Seller,
@@ -431,7 +442,7 @@ func (s *market) ExpireDue(ctx context.Context, now time.Time, limit int) (int, 
 			if err := uow.Market().Close(ctx, l.ID, model.ListingExpired); err != nil {
 				return err
 			}
-			res, err := s.giveBack(ctx, uow, inv, l, now, false)
+			res, err := m.giveBack(ctx, uow, inv, l, now, false)
 			if err != nil {
 				return err
 			}
@@ -445,7 +456,7 @@ func (s *market) ExpireDue(ctx context.Context, now time.Time, limit int) (int, 
 			return expired, ctx.Err()
 		}
 		if err != nil {
-			s.log.ErrorContext(
+			m.log.ErrorContext(
 				ctx,
 				"a listing past its life could not be expired; the others go on",
 				"listing_id",
@@ -470,9 +481,9 @@ type browsable struct {
 	maxName int
 }
 
-func (s *market) browsable() browsable {
+func (m *Module) browsable() browsable {
 	b := browsable{kinds: map[model.Kind]bool{model.KindPotion: true, model.KindMaterial: true, model.KindPiece: true}}
-	for _, it := range s.content.Items() {
+	for _, it := range m.content.Items() {
 		if it.Tab == gamedata.Equip {
 			b.kinds[model.Kind(it.Slot)] = true
 		}
@@ -481,9 +492,21 @@ func (s *market) browsable() browsable {
 	return b
 }
 
-// Listings is a browse of the marketplace, a page of the market's size. The kinds asked are each once, and one the game has none of, or a name longer than any item's, finds nothing without reaching the database.
-func (s *market) Listings(ctx context.Context, search model.Search) ([]model.Listing, error) {
-	b := s.browse()
+// MarketSearch is a page of the open listings that pass the filters of s.
+func (m *Module) MarketSearch(ctx context.Context, s SearchRequest) ([]Listing, error) {
+	found, err := m.listings(ctx, s.model())
+	return listingsOf(found), err
+}
+
+// MarketMine is the seller's open and sold listings, newest first.
+func (m *Module) MarketMine(ctx context.Context, seller kernel.CharacterID) ([]Listing, error) {
+	found, err := m.myListings(ctx, seller)
+	return listingsOf(found), err
+}
+
+// listings is a browse of the marketplace, a page of the market's size. The kinds asked are each once, and one the game has none of, or a name longer than any item's, finds nothing without reaching the database.
+func (m *Module) listings(ctx context.Context, search model.Search) ([]model.Listing, error) {
+	b := m.browse()
 	if len(search.Name) > b.maxName {
 		return []model.Listing{}, nil
 	}
@@ -495,43 +518,20 @@ func (s *market) Listings(ctx context.Context, search model.Search) ([]model.Lis
 			return []model.Listing{}, nil
 		}
 	}
-	search.PageSize = s.content.Economy().Market.Page
+	search.PageSize = m.content.Economy().Market.Page
 	search.Page = max(search.Page, 0)
 	if search.Page > math.MaxInt32/search.PageSize {
 		return []model.Listing{}, nil // no such page: its offset would overflow the query's
 	}
-	return s.store.Listings(ctx, search)
+	return m.store.Listings(ctx, search)
 }
 
-// MyListings is the seller's open and sold listings.
-func (s *market) MyListings(ctx context.Context, seller kernel.CharacterID) ([]model.Listing, error) {
-	return s.store.MyListings(ctx, seller, s.content.Economy().Market.Page)
+// myListings is the seller's open and sold listings.
+func (m *Module) myListings(ctx context.Context, seller kernel.CharacterID) ([]model.Listing, error) {
+	return m.store.MyListings(ctx, seller, m.content.Economy().Market.Page)
 }
 
-// Waiting is what waits at Collect for the character.
-func (s *market) Waiting(ctx context.Context, owner kernel.CharacterID) ([]model.Item, error) {
-	return s.store.Waiting(ctx, owner)
-}
-
-// market is the marketplace: listing, unlisting, buying, collecting, expiring and browsing.
-type market struct {
-	*ledger
-	*stock
-	store   marketStore
-	content Content
-	log     *slog.Logger
-	browse  func() browsable // what a browse may name, from the game data
-}
-
-// marketStore is what the marketplace asks of persistence outside a unit of work.
-type marketStore interface {
-	InTx(ctx context.Context, fn func(uow UnitOfWork) error) error
-	// Listings is a browse of the marketplace: the open listings that pass its filters, with each item's roll.
-	Listings(ctx context.Context, s model.Search) ([]model.Listing, error)
-	// MyListings is the seller's open and sold listings, newest first, at most max.
-	MyListings(ctx context.Context, seller kernel.CharacterID, max int) ([]model.Listing, error)
-	// Waiting is what waits at Collect for the owner, oldest first, each with its roll.
-	Waiting(ctx context.Context, owner kernel.CharacterID) ([]model.Item, error)
-	// ExpiredListings are the open listings past their expiry at now, oldest first, with their sellers.
-	ExpiredListings(ctx context.Context, now time.Time, limit int) ([]ExpiredListing, error)
+// MarketWaiting is what waits at Collect for the character.
+func (m *Module) MarketWaiting(ctx context.Context, owner kernel.CharacterID) ([]Item, error) {
+	return m.store.Waiting(ctx, owner)
 }

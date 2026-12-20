@@ -60,7 +60,7 @@ func TestGoldTakesOnlyItsDirectionsCauses(t *testing.T) {
 
 // The debit under a use case refuses an amount that is not positive, as a credit does: a negative debit would pay the character.
 func TestADebitOfNoGoldOrLessIsRefused(t *testing.T) {
-	s := &cases{}
+	s := &Module{}
 	for _, amount := range []int64{0, -1, -9_000_000_000_000_000_000} {
 		if _, err := s.debit(
 			t.Context(),

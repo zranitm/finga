@@ -1,9 +1,14 @@
 package item
 
-// Cases, CasesDeps and NewCases give the external tests the use cases, which the module does not export.
-type (
-	Cases     = cases
-	CasesDeps = casesDeps
-)
+import "log/slog"
 
-var NewCases = newCases
+// Deps are what NewModuleOver builds a Module over.
+type Deps struct {
+	Store   Store
+	Content Content
+	Logger  *slog.Logger
+	Dice    Dice // nil for a Module whose calls never roll
+}
+
+// NewModuleOver gives the external tests a Module over a store, with no dice check.
+func NewModuleOver(d Deps) *Module { return newModule(d.Store, d.Content, d.Logger, d.Dice) }

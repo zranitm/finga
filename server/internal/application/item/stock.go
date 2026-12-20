@@ -10,28 +10,18 @@ import (
 	"finga/internal/model/progression"
 )
 
-// stock is what every aggregate that gives, takes or places items reaches into: the inventory read and locked, an add that stacks and places, and a take across stacks.
-type stock struct {
-	store stockStore
-}
-
-// stockStore is what stock reads outside a transaction.
-type stockStore interface {
-	Inventory(ctx context.Context, owner kernel.CharacterID) (model.Inventory, error)
-}
-
 // Inventory lists the character's items, at the revision they show.
-func (s *stock) Inventory(ctx context.Context, owner kernel.CharacterID) (model.Inventory, error) {
-	return s.store.Inventory(ctx, owner)
+func (m *Module) Inventory(ctx context.Context, owner kernel.CharacterID) (model.Inventory, error) {
+	return m.store.Inventory(ctx, owner)
 }
 
 // lockInventory locks the owner's inventory.
-func (s *stock) lockInventory(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID) ([]model.Item, error) {
+func (m *Module) lockInventory(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID) ([]model.Item, error) {
 	return uow.Items().LockInventory(ctx, owner)
 }
 
 // add puts quantity of tmpl in the inventory; stats is equipment's roll, nil for anything else.
-func (s *stock) add(
+func (m *Module) add(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
@@ -40,7 +30,7 @@ func (s *stock) add(
 	stats *progression.ItemStats,
 	cause model.Cause,
 ) (Changes, error) {
-	inv, err := s.lockInventory(ctx, uow, owner)
+	inv, err := m.lockInventory(ctx, uow, owner)
 	if err != nil {
 		return Changes{}, err
 	}
@@ -96,7 +86,7 @@ func (s *stock) add(
 }
 
 // takeStacks takes quantity of a template from the stacks of inv that aren't worn, smallest first, each an event of kind with its notice and the cause, and gives the slots it changed; ErrNotEnoughItems when they hold less. It updates inv's items as it goes, so a second take from the same stacks sees what the first left.
-func (s *stock) takeStacks(
+func (m *Module) takeStacks(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,

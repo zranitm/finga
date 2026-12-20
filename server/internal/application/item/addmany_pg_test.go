@@ -15,17 +15,17 @@ import (
 	"finga/pkg/uuidv7"
 )
 
-func (h *harness) drop(key, template string, qty int) application.AddInput {
-	return application.AddInput{
-		Key:        key,
+func (h *harness) drop(key, template string, qty int) application.AddRequest {
+	return application.AddRequest{
+		Key:        asKey(key),
 		TemplateID: template,
 		Quantity:   qty,
-		Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+		Cause:      application.Cause{Type: application.CauseDrop, ID: uuidv7.New()},
 		Stats:      h.roll(template),
 	}
 }
 
-func (h *harness) addMany(t *testing.T, drops ...application.AddInput) application.DropBatch {
+func (h *harness) addMany(t *testing.T, drops ...application.AddRequest) application.DropBatch {
 	t.Helper()
 	b, err := h.svc.AddMany(context.Background(), h.actor, drops)
 	if err != nil {
@@ -36,7 +36,7 @@ func (h *harness) addMany(t *testing.T, drops ...application.AddInput) applicati
 
 func (h *harness) stored(t *testing.T, key string) bool {
 	t.Helper()
-	return h.count(t, `SELECT count(*) FROM idempotency_keys WHERE key = $1`, key) == 1
+	return h.count(t, `SELECT count(*) FROM idempotency_keys WHERE key = $1`, asKey(key)) == 1
 }
 
 // quantity is how much of template the inventory holds, in all its stacks.
@@ -150,7 +150,7 @@ func TestAddMany(t *testing.T) {
 			if _, err := h.svc.Discard(
 				context.Background(),
 				h.actor,
-				application.DiscardRequest{Key: "d3", ItemID: caps.ID, Quantity: 100},
+				application.DiscardRequest{Key: keyed("d3"), ItemID: caps.ID, Quantity: 100},
 			); err != nil {
 				t.Fatal(err)
 			}
@@ -187,11 +187,11 @@ func TestAddMany(t *testing.T) {
 
 	t.Run("a batch of no drops, or of more than the limit, is refused", func(t *testing.T) {
 		h := newHarness(t)
-		many := make([]application.AddInput, application.MaxBatch+1)
+		many := make([]application.AddRequest, application.MaxBatch+1)
 		for i := range many {
 			many[i] = h.drop(fmt.Sprintf("g%d", i), "slime_gel", 1)
 		}
-		for _, drops := range [][]application.AddInput{nil, many} {
+		for _, drops := range [][]application.AddRequest{nil, many} {
 			if _, err := h.svc.AddMany(context.Background(), h.actor, drops); !errors.Is(err, kernel.ErrBadBatchSize) {
 				t.Fatalf("%d drops: %v", len(drops), err)
 			}
@@ -211,7 +211,7 @@ func TestABatchAndAnAddOfOneKeyGiveOneItem(t *testing.T) {
 			_, batchErr = h.svc.AddMany(
 				context.Background(),
 				h.actor,
-				[]application.AddInput{h.drop(uuidv7.NewString(), "red_potion", 1), gel},
+				[]application.AddRequest{h.drop(uuidv7.NewString(), "red_potion", 1), gel},
 			)
 		})
 		wg.Go(func() { _, addErr = h.svc.Add(context.Background(), h.actor, gel) })

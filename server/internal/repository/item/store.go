@@ -127,7 +127,7 @@ func (p *Store) Inventory(ctx context.Context, owner kernel.CharacterID) (model.
 func (p *Store) HandedIn(
 	ctx context.Context,
 	owner kernel.CharacterID,
-	asked []application.QuestCompletion,
+	asked []application.Completion,
 ) ([]application.HandIn, error) {
 	params := db.ListHandInsParams{CharacterID: uuid.UUID(owner)}
 	for _, c := range asked {
@@ -431,7 +431,7 @@ type handIns struct {
 func (h handIns) Claim(
 	ctx context.Context,
 	owner kernel.CharacterID,
-	c application.QuestCompletion,
+	c application.Completion,
 ) (application.HandIn, bool, error) {
 	if err := h.q.LockOwner(ctx, owner.String()); err != nil {
 		return application.HandIn{}, false, err

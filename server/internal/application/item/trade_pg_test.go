@@ -17,9 +17,10 @@ func (h *harness) trade(
 	give, take []application.TradeItem,
 	goldA, goldB int64,
 ) (application.Changes, application.Changes, error) {
-	return h.svc.Trade(context.Background(), application.TradeRequest{Key: key,
-		A: application.TradeSide{Actor: application.Actor(a), Items: give, Gold: goldA},
-		B: application.TradeSide{Actor: application.Actor(b), Items: take, Gold: goldB}})
+	res, err := h.svc.Trade(context.Background(), application.TradeRequest{Key: asKey(key),
+		A: application.TradeSide{Actor: a, Items: give, Gold: goldA},
+		B: application.TradeSide{Actor: b, Items: take, Gold: goldB}})
+	return res.A, res.B, err
 }
 
 // held is a player's items by id with their quantity, for comparing before and after.

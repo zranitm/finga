@@ -29,11 +29,11 @@ func TestFingerprintsAreStable(t *testing.T) {
 	}
 	drop := uuid.MustParse("0190a0f4-1c2d-7e3f-8a4b-5c6d7e8f9c0d")
 	slot := 7
-	trial := HandInInput{
+	trial := HandInRequest{
 		Quest:      "warriors_trial",
 		Completion: 1,
 		Take:       []model.Grant{{Item: "slime_gel", Quantity: 4}},
-		Give:       []RewardLine{{TemplateID: "red_potion", Quantity: 20}},
+		Give:       []Give{{TemplateID: "red_potion", Quantity: 20}},
 	}
 	withPiece := trial
 	withPiece.Pieces = []string{"bronze_sword"}

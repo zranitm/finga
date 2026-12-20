@@ -15,7 +15,7 @@ import (
 )
 
 func (h *harness) gold(key string, amount int64, cause model.GoldCause) application.GoldRequest {
-	return application.GoldRequest{Key: key, Amount: amount, Cause: cause, CauseID: uuidv7.New()}
+	return application.GoldRequest{Key: asKey(key), Amount: amount, Cause: cause, CauseID: uuidv7.New()}
 }
 
 // credit puts gold in the wallet as a gold line of a batch does, and answers that line's outcome.
@@ -24,12 +24,12 @@ func (h *harness) credit(t *testing.T, in application.GoldRequest) application.D
 	b, err := h.svc.AddMany(
 		context.Background(),
 		h.actor,
-		[]application.AddInput{
+		[]application.AddRequest{
 			{
 				Key:       in.Key,
 				Gold:      in.Amount,
 				GoldCause: in.Cause,
-				Cause:     model.Cause{Type: model.CauseDrop, ID: in.CauseID},
+				Cause:     application.Cause{Type: application.CauseDrop, ID: in.CauseID},
 			},
 		},
 	)
@@ -209,16 +209,21 @@ func TestAGoldLineRidesAnAddMany(t *testing.T) {
 	ctx := context.Background()
 	h := newHarness(t)
 	gold1, gold2 := uuidv7.NewString(), uuidv7.NewString()
-	drops := []application.AddInput{
-		{Key: gold1, Gold: 12, Cause: model.Cause{Type: model.CauseDrop, ID: uuidv7.New()}},
+	drops := []application.AddRequest{
+		{Key: gold1, Gold: 12, Cause: application.Cause{Type: application.CauseDrop, ID: uuidv7.New()}},
 		{
 			Key:        uuidv7.NewString(),
 			TemplateID: "red_potion",
 			Quantity:   2,
-			Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+			Cause:      application.Cause{Type: application.CauseDrop, ID: uuidv7.New()},
 		},
-		{Key: gold2, Gold: 8, GoldCause: model.GoldBoss, Cause: model.Cause{Type: model.CauseDrop, ID: uuidv7.New()}},
-		{Key: uuidv7.NewString(), Gold: -3, Cause: model.Cause{Type: model.CauseDrop, ID: uuidv7.New()}},
+		{
+			Key:       gold2,
+			Gold:      8,
+			GoldCause: model.GoldBoss,
+			Cause:     application.Cause{Type: application.CauseDrop, ID: uuidv7.New()},
+		},
+		{Key: uuidv7.NewString(), Gold: -3, Cause: application.Cause{Type: application.CauseDrop, ID: uuidv7.New()}},
 	}
 	b, err := h.svc.AddMany(ctx, h.actor, drops)
 	if err != nil {
@@ -258,7 +263,7 @@ func TestAHandInCreditsItsGoldOnce(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	h := newHarness(t)
-	in := application.HandInInput{Quest: "errand", Completion: 1, Gold: 80}
+	in := application.HandInRequest{Quest: "errand", Completion: 1, Gold: 80}
 	first, err := h.svc.HandIn(ctx, h.actor, in)
 	if err != nil || first.Wallet == nil || first.Wallet.Balance != 80 || first.Wallet.Delta != 80 {
 		t.Fatalf("hand-in: %+v, %v", first.Wallet, err)

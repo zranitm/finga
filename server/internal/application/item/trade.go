@@ -78,19 +78,28 @@ func (in TradeRequest) check(slots int) error {
 	return nil
 }
 
-// Trade swaps what two players offered in one transaction: each side's items move to the other's inventory and their gold to the other's wallet, or nothing happens. Both inventories are locked in character order, so two trades or a trade and another call never wait on each other in a circle; an item that is worn, listed, sold or another's is not found for its side. Each side must have room for what comes in; a slot a whole item leaves is free for what takes its place, so a swap goes in the order the slots free up, and two full tabs that only swap are refused.
+// Trade swaps what two players offered, each side's items and gold to the other, in one transaction under the trade's key: it all happens or nothing does, and a retry answers both sides again without moving anything. A side with no room for what comes in, an item that is worn or no longer there, or gold the wallet no longer holds refuses the whole trade.
+func (m *Module) Trade(ctx context.Context, r TradeRequest) (Traded, error) {
+	if err := checkKey(r.Key); err != nil {
+		return Traded{}, err
+	}
+	a, b, err := m.tradeOnce(ctx, r)
+	return Traded{A: a, B: b}, err
+}
+
+// tradeOnce is the swap, on a checked request. swaps what two players offered in one transaction: each side's items move to the other's inventory and their gold to the other's wallet, or nothing happens. Both inventories are locked in character order, so two trades or a trade and another call never wait on each other in a circle; an item that is worn, listed, sold or another's is not found for its side. Each side must have room for what comes in; a slot a whole item leaves is free for what takes its place, so a swap goes in the order the slots free up, and two full tabs that only swap are refused.
 // The reply of side A is stored under A's account and B's under B's, so a retry of the same trade answers both without moving anything again.
-func (s *trade) Trade(ctx context.Context, in TradeRequest) (Changes, Changes, error) {
-	if err := in.check(s.content.Economy().Trade.Slots); err != nil {
+func (m *Module) tradeOnce(ctx context.Context, in TradeRequest) (Changes, Changes, error) {
+	if err := in.check(m.content.Economy().Trade.Slots); err != nil {
 		return Changes{}, Changes{}, err
 	}
 	var resA, resB Changes
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
 		var forB Changes
 		var err error
 		resA, err = uow.Idempotency().
 			Run(ctx, in.A.Actor.Account, scopeTrade, in.Key, in.fingerprint(), func() (Changes, error) {
-				a, b, err := s.trade(ctx, uow, in)
+				a, b, err := m.trade(ctx, uow, in)
 				forB = b
 				return a, err
 			})
@@ -114,14 +123,14 @@ type swap struct {
 	res  Changes
 }
 
-func (s *trade) trade(ctx context.Context, uow UnitOfWork, in TradeRequest) (Changes, Changes, error) {
+func (m *Module) trade(ctx context.Context, uow UnitOfWork, in TradeRequest) (Changes, Changes, error) {
 	sides := [2]*swap{{side: in.A}, {side: in.B}}
 	order := []*swap{sides[0], sides[1]}
 	slices.SortFunc(order, func(x, y *swap) int {
 		return strings.Compare(x.side.Actor.Character.String(), y.side.Actor.Character.String())
 	})
 	for _, w := range order { // the inventories in character order; a shop sale or a listing of one of these items waits for this trade
-		inv, err := s.lockInventory(ctx, uow, w.side.Actor.Character)
+		inv, err := m.lockInventory(ctx, uow, w.side.Actor.Character)
 		if err != nil {
 			return Changes{}, Changes{}, err
 		}
@@ -143,7 +152,7 @@ func (s *trade) trade(ctx context.Context, uow UnitOfWork, in TradeRequest) (Cha
 			}
 			t := transfer{from: w, to: sides[1-k], item: it}
 			if offered.Quantity < it.Quantity { // the part of a stack is an item of its own; the rest stays in its slot
-				if t.item, err = s.splitOff(ctx, uow, w, it, offered.Quantity, cause, now); err != nil {
+				if t.item, err = m.splitOff(ctx, uow, w, it, offered.Quantity, cause, now); err != nil {
 					return Changes{}, Changes{}, err
 				}
 				t.part = true
@@ -156,7 +165,7 @@ func (s *trade) trade(ctx context.Context, uow UnitOfWork, in TradeRequest) (Cha
 		var stuck []transfer
 		var full error
 		for _, t := range pending {
-			err := s.arrive(ctx, uow, t, cause, now)
+			err := m.arrive(ctx, uow, t, cause, now)
 			if err != nil {
 				if !isFull(err) {
 					return Changes{}, Changes{}, err
@@ -170,7 +179,7 @@ func (s *trade) trade(ctx context.Context, uow UnitOfWork, in TradeRequest) (Cha
 		}
 		pending = stuck
 	}
-	if err := s.moveGold(ctx, uow, sides, order, id); err != nil {
+	if err := m.moveGold(ctx, uow, sides, order, id); err != nil {
 		return Changes{}, Changes{}, err
 	}
 	for _, w := range sides {
@@ -195,7 +204,7 @@ func isFull(err error) bool {
 }
 
 // splitOff takes quantity of a stack into an item of its own, which has no slot yet; the rest stays where it was.
-func (s *trade) splitOff(
+func (m *Module) splitOff(
 	ctx context.Context,
 	uow UnitOfWork,
 	w *swap,
@@ -219,8 +228,8 @@ func (s *trade) splitOff(
 }
 
 // arrive puts a transfer's item in the first free slot of its tab in the receiver's inventory, as it stands now, and logs the trade: a whole item's row changes hands, the part of a stack is a new row; the tab having no room is its tab's full error, and nothing is written.
-func (s *trade) arrive(ctx context.Context, uow UnitOfWork, t transfer, cause model.Cause, now time.Time) error {
-	tmpl, ok := s.content.Item(t.item.TemplateID)
+func (m *Module) arrive(ctx context.Context, uow UnitOfWork, t transfer, cause model.Cause, now time.Time) error {
+	tmpl, ok := m.content.Item(t.item.TemplateID)
 	if !ok {
 		return kernel.ErrUnknownItem
 	}
@@ -257,7 +266,7 @@ func (s *trade) arrive(ctx context.Context, uow UnitOfWork, t transfer, cause mo
 }
 
 // moveGold debits each giving side, then credits the other, each in character order, so the gold a side offered must be in its wallet before any it is given counts; it leaves each side's Wallet as its net change.
-func (s *trade) moveGold(ctx context.Context, uow UnitOfWork, sides [2]*swap, order []*swap, id uuid.UUID) error {
+func (m *Module) moveGold(ctx context.Context, uow UnitOfWork, sides [2]*swap, order []*swap, id uuid.UUID) error {
 	net := map[kernel.CharacterID]*model.Wallet{}
 	move := func(w *swap, amount int64, credit bool) error {
 		if amount == 0 {
@@ -268,9 +277,9 @@ func (s *trade) moveGold(ctx context.Context, uow UnitOfWork, sides [2]*swap, or
 		var got Changes
 		var err error
 		if credit {
-			got, err = s.credit(ctx, uow, owner, in)
+			got, err = m.credit(ctx, uow, owner, in)
 		} else {
-			got, err = s.debit(ctx, uow, owner, in)
+			got, err = m.debit(ctx, uow, owner, in)
 		}
 		if err != nil {
 			if !credit && errors.Is(err, kernel.ErrNotEnoughGold) {
@@ -311,17 +320,4 @@ type TradeRequest struct {
 // Traded is what a trade changed for each side.
 type Traded struct {
 	A, B Result
-}
-
-// trade is the exchange of items and gold between two characters.
-type trade struct {
-	*ledger
-	*stock
-	store   tradeStore
-	content Content
-}
-
-// tradeStore is what a trade asks of persistence outside a unit of work.
-type tradeStore interface {
-	InTx(ctx context.Context, fn func(uow UnitOfWork) error) error
 }
