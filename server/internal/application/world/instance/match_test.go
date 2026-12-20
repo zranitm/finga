@@ -374,7 +374,7 @@ func TestARoundOutOfTimeGoesToTheLargerShare(t *testing.T) {
 	})
 }
 
-// Five rounds without a winner end the match a draw.
+// Five even rounds, no side ahead, end the match a draw.
 func TestFiveEvenRoundsAreADraw(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
@@ -388,6 +388,64 @@ func TestFiveEvenRoundsAreADraw(t *testing.T) {
 			t.Fatalf("outcomes %+v, want a draw", got)
 		}
 	})
+}
+
+// A match at its round cap goes to the side with more round wins, and is a draw only when they are level; the wins that came before the cap are told as they were.
+func TestAMatchAtTheRoundCapGoesToTheSideWithMoreWins(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		rounds []int // the side that knocks the other down in each of the first rounds; every round after is even
+		winner int
+		wins   [2]int
+	}{
+		{"1-0", []int{1}, 1, [2]int{1, 0}},
+		{"0-1", []int{2}, 2, [2]int{0, 1}},
+		{"1-1", []int{1, 2}, 0, [2]int{1, 1}},
+		{"2-0 before the cap", []int{1, 1}, 1, [2]int{2, 0}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				data := pvpData(t, "1.0", "1.0")
+				results := &worldtest.Results{}
+				inst, ayla, robin, as, rs, stop := twoFighters(t, data, results)
+				defer stop()
+				sides := [2]struct {
+					p model.Player
+					s *worldtest.Sink
+				}{{ayla, as}, {robin, rs}}
+				seq := map[kernel.CharacterID]uint32{}
+				r := data.Pvp().Rounds
+				for _, side := range tt.rounds {
+					atk, vic := sides[side-1], sides[2-side]
+					at, _ := vic.s.Own(vic.p.ID)
+					from, _ := atk.s.Own(atk.p.ID)
+					aim := float32(0) // north; the other side stands to the south
+					if at.State.Z < from.State.Z {
+						aim = math.Pi
+					}
+					seq[atk.p.ID] = walkTo(inst, atk.s, atk.p.ID, seq[atk.p.ID], at.State.Z-1.2, 0.2)
+					for range 1200 {
+						_ = inst.Attack(atk.p.ID, aim, model.EntityRef{Player: vic.p.ID})
+						seq[atk.p.ID] = worldtest.Walk(inst, atk.p.ID, seq[atk.p.ID], sim.Input{}, 1)
+						if own, _ := vic.s.Own(vic.p.ID); own.Dead {
+							break
+						}
+					}
+					sleep(r.Between + r.Countdown + worldtest.TickInterval)
+				}
+				for range data.Pvp().Modes[0].Rounds.Most {
+					if len(results.All()) > 0 {
+						break
+					}
+					sleep(data.Pvp().Modes[0].Rounds.Length + r.Between + r.Countdown)
+				}
+				got := results.All()
+				if len(got) != 1 || got[0].Winner != tt.winner || got[0].Wins != tt.wins {
+					t.Fatalf("outcomes %+v, want side %d with wins %v", got, tt.winner, tt.wins)
+				}
+			})
+		})
+	}
 }
 
 // A match refuses items, gear, points, traits and teleports.
