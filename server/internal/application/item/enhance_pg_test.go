@@ -31,8 +31,8 @@ func (s *script) IntN(n int) int {
 // rolling has the harness's use cases roll from draws.
 func (h *harness) rolling(draws ...int) *script {
 	d := &script{draws: draws}
-	h.svc = application.NewCases(
-		application.CasesDeps{Store: h.store, Content: h.data, Logger: slog.New(slog.DiscardHandler), Dice: d},
+	h.svc = application.NewModuleOver(
+		application.Deps{Store: h.store, Content: h.data, Logger: slog.New(slog.DiscardHandler), Dice: d},
 	)
 	return d
 }
@@ -46,7 +46,7 @@ func (h *harness) supplied(t *testing.T) {
 }
 
 func (h *harness) enhance(key string, id kernel.ItemID, at int) (application.Changes, error) {
-	return h.svc.Enhance(context.Background(), h.actor, application.EnhanceRequest{Key: key, ItemID: id, At: at})
+	return h.svc.Enhance(context.Background(), h.actor, application.EnhanceRequest{Key: asKey(key), ItemID: id, At: at})
 }
 
 // raise tries successfully until the weapon is at level to, from its own.

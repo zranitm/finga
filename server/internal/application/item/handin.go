@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"log/slog"
 	"slices"
 	"strconv"
 	"time"
@@ -14,27 +13,9 @@ import (
 	"finga/internal/model/gamedata"
 	model "finga/internal/model/item"
 	"finga/internal/model/kernel"
-	"finga/internal/model/progression"
 	"finga/pkg/idempotency"
 	"finga/pkg/uuidv7"
 )
-
-// HandInInput takes what a quest's collect objectives ask for and gives its item rewards and its pieces, for the completion-th time the quest is handed in.
-type HandInInput struct {
-	Quest      string
-	Completion int
-	Take       []model.Grant
-	Give       []RewardLine
-	Pieces     []string // each a piece the quest gives, granted to the account
-	Gold       int64    // the quest's gold, credited to the wallet with its items
-}
-
-// RewardLine is one reward line; equipment comes one per line, with its roll.
-type RewardLine struct {
-	TemplateID string
-	Quantity   int
-	Stats      *progression.ItemStats
-}
 
 // HandIn is one completion of a quest handed in, as kept for good.
 type HandIn struct {
@@ -45,12 +26,6 @@ type HandIn struct {
 	Result      Changes
 }
 
-// QuestCompletion names one completion of a quest.
-type QuestCompletion struct {
-	Quest      string
-	Completion int
-}
-
 // MaxHandInLines is the most take and give lines one HandIn takes; MaxHandedIn, the most completions one HandedIn asks about.
 const (
 	MaxHandInLines = 32
@@ -58,7 +33,7 @@ const (
 )
 
 // The rolls stay out: a repeat rolls again. A repeat with other lines still gets the stored reply, and the fingerprint only tells it apart in the log.
-func (in HandInInput) fingerprint(c kernel.CharacterID) []byte {
+func (in HandInRequest) fingerprint(c kernel.CharacterID) []byte {
 	values := []string{c.String(), in.Quest, strconv.Itoa(in.Completion)}
 	for _, t := range in.Take {
 		values = append(values, "take", t.Item, strconv.Itoa(t.Quantity))
@@ -75,9 +50,19 @@ func (in HandInInput) fingerprint(c kernel.CharacterID) []byte {
 	return idempotency.Fingerprint("item.hand_in/1", values...)
 }
 
+// HandedIn is which of the completions asked about the character handed in, each with the reply it got.
+func (m *Module) HandedIn(ctx context.Context, owner kernel.CharacterID, asked []Completion) ([]HandedIn, error) {
+	found, err := m.handedIn(ctx, owner, asked)
+	out := make([]HandedIn, 0, len(found))
+	for _, h := range found {
+		out = append(out, HandedIn{Quest: h.Quest, Completion: h.Completion, Result: h.Result})
+	}
+	return out, err
+}
+
 // HandIn takes what a quest asks for, smallest stacks first and never worn items, then gives its rewards as Add places them and its pieces as GrantPieces does; any part failing changes nothing.
 // Each completion is handed in once: a repeat, however late and whatever its lines, changes nothing and gets the stored reply.
-func (s *forge) HandIn(ctx context.Context, actor model.Actor, in HandInInput) (Changes, error) {
+func (m *Module) HandIn(ctx context.Context, actor Actor, in HandInRequest) (Result, error) {
 	if in.Quest == "" || in.Completion < 1 {
 		return Changes{}, kernel.ErrBadCause
 	}
@@ -88,12 +73,12 @@ func (s *forge) HandIn(ctx context.Context, actor model.Actor, in HandInInput) (
 		return Changes{}, kernel.ErrBadAmount
 	}
 	for _, p := range in.Pieces {
-		if !s.grantable(model.PieceGrant{Piece: p, Cause: model.PieceFromQuest, Ref: in.Quest}) {
+		if !m.grantable(model.PieceGrant{Piece: p, Cause: model.PieceFromQuest, Ref: in.Quest}) {
 			return Changes{}, fmt.Errorf("%w: piece %q has no quest source %q", kernel.ErrBadCause, p, in.Quest)
 		}
 	}
 	for _, t := range in.Take {
-		if _, ok := s.content.Item(t.Item); !ok {
+		if _, ok := m.content.Item(t.Item); !ok {
 			return Changes{}, kernel.ErrUnknownItem
 		}
 		if t.Quantity < 1 {
@@ -102,7 +87,7 @@ func (s *forge) HandIn(ctx context.Context, actor model.Actor, in HandInInput) (
 	}
 	gives := make([]gamedata.Item, len(in.Give))
 	for k, g := range in.Give {
-		tmpl, err := s.addable(AddInput{TemplateID: g.TemplateID, Quantity: g.Quantity, Stats: g.Stats})
+		tmpl, err := m.addable(AddInput{TemplateID: g.TemplateID, Quantity: g.Quantity, Stats: g.Stats})
 		if err != nil {
 			return Changes{}, err
 		}
@@ -110,15 +95,15 @@ func (s *forge) HandIn(ctx context.Context, actor model.Actor, in HandInInput) (
 	}
 	fp := in.fingerprint(actor.Character)
 	var res Changes
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
 		stored, found, err := uow.HandIns().
-			Claim(ctx, actor.Character, QuestCompletion{Quest: in.Quest, Completion: in.Completion})
+			Claim(ctx, actor.Character, Completion{Quest: in.Quest, Completion: in.Completion})
 		if err != nil {
 			return err
 		}
 		if found {
 			if !bytes.Equal(stored.Fingerprint, fp) {
-				s.log.WarnContext(
+				m.log.WarnContext(
 					ctx,
 					"a hand-in repeated with other lines gets its stored reply",
 					"character_id",
@@ -133,7 +118,7 @@ func (s *forge) HandIn(ctx context.Context, actor model.Actor, in HandInInput) (
 			return nil
 		}
 		h := HandIn{Quest: in.Quest, Completion: in.Completion, ID: uuidv7.New(), Fingerprint: fp}
-		h.Result, err = s.handIn(
+		h.Result, err = m.handIn(
 			ctx,
 			uow,
 			actor,
@@ -151,34 +136,34 @@ func (s *forge) HandIn(ctx context.Context, actor model.Actor, in HandInInput) (
 }
 
 // HandedIn is which of the completions asked about the owner handed in, each with its stored reply.
-func (s *forge) HandedIn(ctx context.Context, owner kernel.CharacterID, asked []QuestCompletion) ([]HandIn, error) {
+func (m *Module) handedIn(ctx context.Context, owner kernel.CharacterID, asked []Completion) ([]HandIn, error) {
 	if len(asked) > MaxHandedIn {
 		return nil, kernel.ErrBadBatchSize
 	}
 	if len(asked) == 0 {
 		return nil, nil
 	}
-	return s.store.HandedIn(ctx, owner, asked)
+	return m.store.HandedIn(ctx, owner, asked)
 }
 
 // handIn takes first, so the slots it empties can hold the rewards; the pieces go to the actor's account.
-func (s *forge) handIn(
+func (m *Module) handIn(
 	ctx context.Context,
 	uow UnitOfWork,
 	actor model.Actor,
-	in HandInInput,
+	in HandInRequest,
 	gives []gamedata.Item,
 	cause model.Cause,
 ) (Changes, error) {
 	owner := actor.Character
-	inv, err := s.lockInventory(ctx, uow, owner)
+	inv, err := m.lockInventory(ctx, uow, owner)
 	if err != nil {
 		return Changes{}, err
 	}
 	now := time.Now()
 	var changed []model.Slot
 	for _, t := range in.Take {
-		slots, err := s.takeStacks(
+		slots, err := m.takeStacks(
 			ctx,
 			uow,
 			owner,
@@ -196,7 +181,7 @@ func (s *forge) handIn(
 		changed = merged(changed, slots...)
 	}
 	for k, g := range in.Give {
-		res, err := s.add(ctx, uow, owner, gives[k], g.Quantity, g.Stats, cause)
+		res, err := m.add(ctx, uow, owner, gives[k], g.Quantity, g.Stats, cause)
 		if err != nil {
 			return Changes{}, err
 		}
@@ -215,7 +200,7 @@ func (s *forge) handIn(
 	}
 	res := Changes{Changed: changed, Pieces: added}
 	if in.Gold > 0 {
-		paid, err := s.credit(ctx, uow, owner, GoldRequest{Amount: in.Gold, Cause: model.GoldQuest, CauseID: cause.ID})
+		paid, err := m.credit(ctx, uow, owner, GoldRequest{Amount: in.Gold, Cause: model.GoldQuest, CauseID: cause.ID})
 		if err != nil {
 			return Changes{}, err
 		}
@@ -234,23 +219,4 @@ func merged(out []model.Slot, slots ...model.Slot) []model.Slot {
 		out = append(out, sl)
 	}
 	return out
-}
-
-// forge is what takes items for a purpose: the enhancement of a weapon and a quest's hand-in.
-type forge struct {
-	*ledger
-	*stock
-	*wardrobe
-	*inventory // what an add may name, for a hand-in
-	store      forgeStore
-	content    Content
-	log        *slog.Logger
-	dice       Dice
-}
-
-// forgeStore is what the forge asks of persistence outside a unit of work.
-type forgeStore interface {
-	InTx(ctx context.Context, fn func(uow UnitOfWork) error) error
-	// HandedIn finds the owner's hand-ins of the completions asked, leaving out those it has none of.
-	HandedIn(ctx context.Context, owner kernel.CharacterID, asked []QuestCompletion) ([]HandIn, error)
 }

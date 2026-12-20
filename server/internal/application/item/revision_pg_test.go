@@ -23,11 +23,11 @@ func TestEachChangeTakesTheInventorysNextRevision(t *testing.T) {
 	if r := h.revision(t); r != 0 {
 		t.Fatalf("a new inventory is at revision %d, want 0", r)
 	}
-	pickup := application.AddInput{
-		Key:        "r-add",
+	pickup := application.AddRequest{
+		Key:        keyed("r-add"),
 		TemplateID: "red_potion",
 		Quantity:   10,
-		Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+		Cause:      application.Cause{Type: application.CauseDrop, ID: uuidv7.New()},
 	}
 	added, err := h.svc.Add(ctx, h.actor, pickup)
 	if err != nil {
@@ -37,7 +37,7 @@ func TestEachChangeTakesTheInventorysNextRevision(t *testing.T) {
 	moved, err := h.svc.Move(
 		ctx,
 		h.actor,
-		application.MoveRequest{Key: "r-move", ItemID: potion, Tab: gamedata.Use, Slot: 5},
+		application.MoveRequest{Key: keyed("r-move"), ItemID: potion, Tab: gamedata.Use, Slot: 5},
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -45,7 +45,7 @@ func TestEachChangeTakesTheInventorysNextRevision(t *testing.T) {
 	discarded, err := h.svc.Discard(
 		ctx,
 		h.actor,
-		application.DiscardRequest{Key: "r-discard", ItemID: potion, Quantity: 1},
+		application.DiscardRequest{Key: keyed("r-discard"), ItemID: potion, Quantity: 1},
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -74,7 +74,7 @@ func TestEachChangeTakesTheInventorysNextRevision(t *testing.T) {
 		same, err := h.svc.Move(
 			ctx,
 			h.actor,
-			application.MoveRequest{Key: "r-stay", ItemID: potion, Tab: gamedata.Use, Slot: 5},
+			application.MoveRequest{Key: keyed("r-stay"), ItemID: potion, Tab: gamedata.Use, Slot: 5},
 		)
 		if err != nil || len(same.Changed) != 0 || same.Revision != 0 || h.revision(t) != 3 {
 			t.Fatalf(
@@ -89,7 +89,7 @@ func TestEachChangeTakesTheInventorysNextRevision(t *testing.T) {
 		if _, err := h.svc.Discard(
 			ctx,
 			h.actor,
-			application.DiscardRequest{Key: "r-too-many", ItemID: potion, Quantity: 1000},
+			application.DiscardRequest{Key: keyed("r-too-many"), ItemID: potion, Quantity: 1000},
 		); !errors.Is(err, kernel.ErrBadQuantity) ||
 			h.revision(t) != 3 {
 			t.Fatalf("discard of too many: %v, inventory at %d; want ErrBadQuantity and still 3", err, h.revision(t))
@@ -110,11 +110,11 @@ func TestEachChangeTakesTheInventorysNextRevision(t *testing.T) {
 		res, err := h.svc.Add(
 			ctx,
 			other,
-			application.AddInput{
-				Key:        "r-other",
+			application.AddRequest{
+				Key:        keyed("r-other"),
 				TemplateID: "red_potion",
 				Quantity:   1,
-				Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+				Cause:      application.Cause{Type: application.CauseDrop, ID: uuidv7.New()},
 			},
 		)
 		if err != nil || res.Revision != 1 || h.revision(t) != 4 {
@@ -144,11 +144,11 @@ func TestRacingChangesTakeRevisionsInTheirOrder(t *testing.T) {
 			results[i], errs[i] = h.svc.Add(
 				ctx,
 				h.actor,
-				application.AddInput{
+				application.AddRequest{
 					Key:        uuidv7.NewString(),
 					TemplateID: "red_potion",
 					Quantity:   1,
-					Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+					Cause:      application.Cause{Type: application.CauseDrop, ID: uuidv7.New()},
 				},
 			)
 		})

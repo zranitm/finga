@@ -30,12 +30,12 @@ func (h *harness) fund(t *testing.T, a model.Actor, amount int64) {
 	b, err := h.svc.AddMany(
 		context.Background(),
 		a,
-		[]application.AddInput{
+		[]application.AddRequest{
 			{
 				Key:       uuidv7.NewString(),
 				Gold:      amount,
 				GoldCause: model.GoldDrop,
-				Cause:     model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+				Cause:     application.Cause{Type: application.CauseDrop, ID: uuidv7.New()},
 			},
 		},
 	)
@@ -60,11 +60,11 @@ func (h *harness) give(t *testing.T, a model.Actor, template string, qty int) mo
 	res, err := h.svc.Add(
 		context.Background(),
 		a,
-		application.AddInput{
+		application.AddRequest{
 			Key:        uuidv7.NewString(),
 			TemplateID: template,
 			Quantity:   qty,
-			Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+			Cause:      application.Cause{Type: application.CauseDrop, ID: uuidv7.New()},
 			Stats:      h.roll(template),
 		},
 	)
@@ -75,16 +75,17 @@ func (h *harness) give(t *testing.T, a model.Actor, template string, qty int) mo
 }
 
 func (h *harness) list(a model.Actor, id kernel.ItemID, qty int, price int64) (application.Changes, error) {
-	return h.svc.List(
+	return h.svc.MarketList(
 		context.Background(),
 		a,
 		application.ListRequest{Key: uuidv7.NewString(), ItemID: id, Quantity: qty, Price: price},
 	)
 }
 
+// mine is the seller's listings as the store keeps them, with the item each holds.
 func (h *harness) mine(t *testing.T, a model.Actor) []model.Listing {
 	t.Helper()
-	l, err := h.svc.MyListings(context.Background(), a.Character)
+	l, err := h.store.MyListings(context.Background(), a.Character, h.data.Economy().Market.Page)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,15 +127,15 @@ func TestAListingTakesTheItemOutOfTheInventoryOncePerKey(t *testing.T) {
 	h := newHarness(t)
 	sword := h.give(t, h.actor, "iron_sword", 1)
 	key := uuidv7.NewString()
-	in := application.ListRequest{Key: key, ItemID: sword.ID, Quantity: 1, Price: 500}
-	first, err := h.svc.List(context.Background(), h.actor, in)
+	in := application.ListRequest{Key: asKey(key), ItemID: sword.ID, Quantity: 1, Price: 500}
+	first, err := h.svc.MarketList(context.Background(), h.actor, in)
 	if err != nil || len(first.Changed) != 1 || first.Changed[0].Item != nil {
 		t.Fatalf("the listing: %+v, %v", first.Changed, err)
 	}
 	if got := h.locationOf(t, sword.ID); got != "listed" || h.heldBy(t, h.actor, "iron_sword") != 0 {
 		t.Fatalf("the sword is %s, %d held", got, h.heldBy(t, h.actor, "iron_sword"))
 	}
-	if _, err := h.svc.List(context.Background(), h.actor, in); err != nil || len(h.mine(t, h.actor)) != 1 {
+	if _, err := h.svc.MarketList(context.Background(), h.actor, in); err != nil || len(h.mine(t, h.actor)) != 1 {
 		t.Fatalf("the retry: %v, %d listings", err, len(h.mine(t, h.actor)))
 	}
 	l := h.mine(t, h.actor)[0]
@@ -207,7 +208,7 @@ func TestABuyPaysTheSellerLessTheFeeAndDestroysTheFee(t *testing.T) {
 	l := h.mine(t, h.actor)[0]
 	h.fund(t, buyer, 1500)
 	key := uuidv7.NewString()
-	in := application.MarketBuyRequest{Key: key, Listing: l.ID}
+	in := application.MarketBuyRequest{Key: asKey(key), Listing: l.ID}
 	res, err := h.svc.MarketBuy(context.Background(), buyer, in)
 	if err != nil || res.Wallet == nil || res.Wallet.Delta != -1000 || res.Wallet.Balance != 500 {
 		t.Fatalf("the buy: %+v, %v", res.Wallet, err)
@@ -385,7 +386,7 @@ func TestUnlistingAFullInventoryLeavesTheItemAtCollect(t *testing.T) {
 		t.Fatal(err)
 	}
 	l := h.mine(t, h.actor)[0]
-	back, err := h.svc.Unlist(
+	back, err := h.svc.MarketUnlist(
 		context.Background(),
 		h.actor,
 		application.UnlistRequest{Key: uuidv7.NewString(), Listing: l.ID},
@@ -393,7 +394,7 @@ func TestUnlistingAFullInventoryLeavesTheItemAtCollect(t *testing.T) {
 	if err != nil || len(back.Changed) != 1 || back.Changed[0].Item == nil || h.heldBy(t, h.actor, "iron_sword") != 1 {
 		t.Fatalf("the unlisting: %+v, %v", back.Changed, err)
 	}
-	if _, err := h.svc.Unlist(
+	if _, err := h.svc.MarketUnlist(
 		context.Background(),
 		h.actor,
 		application.UnlistRequest{Key: uuidv7.NewString(), Listing: l.ID},
@@ -403,7 +404,7 @@ func TestUnlistingAFullInventoryLeavesTheItemAtCollect(t *testing.T) {
 	) {
 		t.Fatalf("a second unlisting: %v, want ErrListingGone", err)
 	}
-	if _, err := h.svc.Unlist(
+	if _, err := h.svc.MarketUnlist(
 		context.Background(),
 		h.other(),
 		application.UnlistRequest{Key: uuidv7.NewString(), Listing: l.ID},
@@ -427,7 +428,7 @@ func TestUnlistingAFullInventoryLeavesTheItemAtCollect(t *testing.T) {
 	}
 	for _, l := range listed {
 		if l.State == model.ListingOpen {
-			if _, err := h.svc.Unlist(
+			if _, err := h.svc.MarketUnlist(
 				context.Background(),
 				h.actor,
 				application.UnlistRequest{Key: uuidv7.NewString(), Listing: l.ID},
@@ -443,7 +444,7 @@ func TestUnlistingAFullInventoryLeavesTheItemAtCollect(t *testing.T) {
 	); n == 0 {
 		t.Fatal("nothing waits at Collect for a character with a full tab")
 	}
-	if waiting, err := h.svc.Waiting(
+	if waiting, err := h.svc.MarketWaiting(
 		context.Background(),
 		h.actor.Character,
 	); err != nil || len(waiting) == 0 ||
@@ -470,7 +471,7 @@ func TestUnlistingAFullInventoryLeavesTheItemAtCollect(t *testing.T) {
 		`SELECT count(*) FROM items WHERE owner_id = $1 AND location = 'collect'`,
 		h.actor.Character.String(),
 	)
-	res, err := h.svc.CollectItems(context.Background(), h.actor, application.CollectRequest{Key: uuidv7.NewString()})
+	res, err := h.svc.MarketCollect(context.Background(), h.actor, application.CollectRequest{Key: uuidv7.NewString()})
 	after := h.count(
 		t,
 		`SELECT count(*) FROM items WHERE owner_id = $1 AND location = 'collect'`,
@@ -590,7 +591,7 @@ func TestOneUnknownItemAtCollectDoesNotStopTheRest(t *testing.T) {
 	); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := h.svc.CollectItems(ctx, h.actor, application.CollectRequest{Key: uuidv7.NewString()}); err != nil {
+	if _, err := h.svc.MarketCollect(ctx, h.actor, application.CollectRequest{Key: uuidv7.NewString()}); err != nil {
 		t.Fatal(err)
 	}
 	if h.locationOf(t, fine.ID) != "inventory" || h.locationOf(t, ghost.ID) != "collect" {
@@ -620,7 +621,7 @@ func TestACancelGoesToTheBagAndAnExpiryToCollect(t *testing.T) {
 			cancelID = l.ID
 		}
 	}
-	if _, err := h.svc.Unlist(
+	if _, err := h.svc.MarketUnlist(
 		ctx,
 		h.actor,
 		application.UnlistRequest{Key: uuidv7.NewString(), Listing: cancelID},
@@ -650,7 +651,7 @@ func TestACancelGoesToTheBagAndAnExpiryToCollect(t *testing.T) {
 			h.heldBy(t, h.actor, "wooden_sword"),
 		)
 	}
-	if res, err := h.svc.CollectItems(
+	if res, err := h.svc.MarketCollect(
 		ctx,
 		h.actor,
 		application.CollectRequest{Key: uuidv7.NewString()},
@@ -713,7 +714,7 @@ func TestABrowsePastTheLastPageFindsNothing(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, page := range []int{math.MaxInt32, math.MaxInt32 / 2, math.MaxInt} {
-		found, err := h.svc.Listings(context.Background(), model.Search{Page: page})
+		found, err := h.svc.MarketSearch(context.Background(), application.SearchRequest{Page: page})
 		if err != nil || len(found) != 0 {
 			t.Fatalf("page %d: %d listings, %v; want none", page, len(found), err)
 		}
@@ -741,24 +742,24 @@ func TestABrowseIsBoundedByWhatTheGameHas(t *testing.T) {
 	if _, err := h.list(h.actor, it.ID, 1, 900); err != nil {
 		t.Fatal(err)
 	}
-	count := func(s model.Search) int {
-		found, err := h.svc.Listings(context.Background(), s)
+	count := func(s application.SearchRequest) int {
+		found, err := h.svc.MarketSearch(context.Background(), s)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return len(found)
 	}
-	many := slices.Repeat([]model.Kind{"weapon"}, 8000)
-	if n := count(model.Search{Kinds: many}); n != 1 {
+	many := slices.Repeat([]string{"weapon"}, 8000)
+	if n := count(application.SearchRequest{Kinds: many}); n != 1 {
 		t.Errorf("8000 copies of one kind found %d, want the one listing", n)
 	}
-	if n := count(model.Search{Kinds: []model.Kind{"weapon", "no_such_kind"}}); n != 0 {
+	if n := count(application.SearchRequest{Kinds: []string{"weapon", "no_such_kind"}}); n != 0 {
 		t.Errorf("an unknown kind found %d, want nothing", n)
 	}
-	if n := count(model.Search{Name: strings.Repeat("a", 16<<10)}); n != 0 {
+	if n := count(application.SearchRequest{Name: strings.Repeat("a", 16<<10)}); n != 0 {
 		t.Errorf("a name longer than any item's found %d, want nothing", n)
 	}
-	if n := count(model.Search{Name: "iron"}); n != 1 {
+	if n := count(application.SearchRequest{Name: "iron"}); n != 1 {
 		t.Errorf("a name in range found %d, want the listing", n)
 	}
 }

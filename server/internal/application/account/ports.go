@@ -59,9 +59,3 @@ type SessionRepository interface {
 	SessionWrites
 	Insert(ctx context.Context, s model.Session) error
 }
-
-// Notifier hears of ended sessions, after they commit, so their connections close; it must not block.
-type Notifier interface {
-	SessionRevoked(ctx context.Context, sessionID kernel.SessionID, reason string)
-	AccountRevoked(ctx context.Context, accountID kernel.AccountID, reason string)
-}

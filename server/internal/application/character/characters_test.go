@@ -18,24 +18,27 @@ import (
 	"finga/internal/model/kernel"
 )
 
-func newCases(t *testing.T) (*application.Cases, *fakeStore, *gamedata.Data) {
+func newModule(t *testing.T) (*application.Module, *fakeStore, *gamedata.Data) {
 	t.Helper()
-	return newCasesWith(t, application.CasesDeps{})
+	return newModuleWith(t, nil, nil)
 }
 
-// newCasesWith builds the use cases over a fake store and the real game data, with deps' starter and logger when set.
-func newCasesWith(t *testing.T, deps application.CasesDeps) (*application.Cases, *fakeStore, *gamedata.Data) {
+// newModuleWith builds the module over a fake store and the real game data, with starter and log when set.
+func newModuleWith(
+	t *testing.T,
+	starter application.StarterItems,
+	log *slog.Logger,
+) (*application.Module, *fakeStore, *gamedata.Data) {
 	t.Helper()
 	data := gamedatatest.Shipped(t)
 	store := newFakeStore()
-	deps.Store, deps.Content = store, data
-	if deps.Starter == nil {
-		deps.Starter = &fakeStarter{}
+	if starter == nil {
+		starter = &fakeStarter{}
 	}
-	if deps.Logger == nil {
-		deps.Logger = slog.New(slog.DiscardHandler)
+	if log == nil {
+		log = slog.New(slog.DiscardHandler)
 	}
-	return application.NewCases(deps), store, data
+	return application.NewModuleOver(store, data, starter, log), store, data
 }
 
 func TestCreate(t *testing.T) {
@@ -43,8 +46,8 @@ func TestCreate(t *testing.T) {
 	owner := kernel.NewAccountID()
 
 	t.Run("valid", func(t *testing.T) {
-		svc, store, data := newCases(t)
-		c, err := svc.Create(ctx, owner, application.CreateInput{Name: "Ayla"})
+		svc, store, data := newModule(t)
+		c, err := svc.Create(ctx, owner, "Ayla")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -59,7 +62,7 @@ func TestCreate(t *testing.T) {
 			{"level 1 with no EXP", c.Level == 1 && c.Exp == 0},
 			{
 				"no points, so its own stats are the starting stats",
-				c.Points == (gamedata.Stats{}) && own(svc, c) == data.StartClass().BaseStats,
+				c.Points == (gamedata.Stats{}) && c.OwnStats == data.StartClass().BaseStats,
 			},
 			{"no unspent points, and the free reset left", c.UnspentPoints == 0 && !c.FreeResetUsed},
 			{"HP full and no energy: 124 and 0 for a level 1 Beginner", c.HP == 124 && c.Energy == 0},
@@ -71,7 +74,8 @@ func TestCreate(t *testing.T) {
 			{"stored", len(store.chars) == 1},
 			{
 				"returned as stored, with the store's updated_at",
-				reflect.DeepEqual(c, store.chars[c.ID]) && !c.UpdatedAt.IsZero(),
+				c.UpdatedAt.Equal(store.chars[c.ID].UpdatedAt) && !c.UpdatedAt.IsZero() &&
+					c.Name == store.chars[c.ID].Name,
 			},
 		}
 		for _, ck := range checks {
@@ -96,8 +100,8 @@ func TestCreate(t *testing.T) {
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
-				svc, store, _ := newCases(t)
-				_, err := svc.Create(ctx, owner, application.CreateInput{Name: tt.input})
+				svc, store, _ := newModule(t)
+				_, err := svc.Create(ctx, owner, tt.input)
 				if !errors.Is(err, kernel.ErrBadCharacterName) {
 					t.Fatalf("err = %v", err)
 				}
@@ -109,20 +113,20 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("boundary names are accepted", func(t *testing.T) {
-		svc, _, _ := newCases(t)
+		svc, _, _ := newModule(t)
 		for _, name := range []string{"Ayl", "Aylaaylaayla", "A1b2"} {
-			if _, err := svc.Create(ctx, owner, application.CreateInput{Name: name}); err != nil {
+			if _, err := svc.Create(ctx, owner, name); err != nil {
 				t.Fatalf("%q: %v", name, err)
 			}
 		}
 	})
 
 	t.Run("a duplicate name becomes conflict", func(t *testing.T) {
-		svc, _, _ := newCases(t)
-		if _, err := svc.Create(ctx, owner, application.CreateInput{Name: "Ayla"}); err != nil {
+		svc, _, _ := newModule(t)
+		if _, err := svc.Create(ctx, owner, "Ayla"); err != nil {
 			t.Fatal(err)
 		}
-		_, err := svc.Create(ctx, kernel.NewAccountID(), application.CreateInput{Name: "AYLA"})
+		_, err := svc.Create(ctx, kernel.NewAccountID(), "AYLA")
 		if !errors.Is(err, kernel.ErrNameTaken) {
 			t.Fatalf("err = %v", err)
 		}
@@ -132,9 +136,9 @@ func TestCreate(t *testing.T) {
 // The skill bar holds eight keys, each empty or an active skill in the game data, none a follow-up of the character's class; only the owner sets it.
 func TestSetSkillBar(t *testing.T) {
 	ctx := context.Background()
-	svc, _, _ := newCases(t)
+	svc, _, _ := newModule(t)
 	alice, bob := kernel.NewAccountID(), kernel.NewAccountID()
-	a, _ := svc.Create(ctx, alice, application.CreateInput{Name: "Ayla"})
+	a, _ := svc.Create(ctx, alice, "Ayla")
 	for _, c := range []struct {
 		name string
 		bar  []string
@@ -156,18 +160,18 @@ func TestSetSkillBar(t *testing.T) {
 	if err := svc.SetSkillBar(ctx, a.ID, alice, bar); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := svc.Load(ctx, a.ID, alice); !slices.Equal(got.SkillBar, bar) {
+	if got, _ := svc.Owned(ctx, a.ID, alice); !slices.Equal(got.SkillBar, bar) {
 		t.Fatalf("skill bar %q, want %q", got.SkillBar, bar)
 	}
 }
 
 func TestListAndLoad(t *testing.T) {
 	ctx := context.Background()
-	svc, _, _ := newCases(t)
+	svc, _, _ := newModule(t)
 	alice, bob := kernel.NewAccountID(), kernel.NewAccountID()
-	a1, _ := svc.Create(ctx, alice, application.CreateInput{Name: "Ayla"})
-	a2, _ := svc.Create(ctx, alice, application.CreateInput{Name: "Robin"})
-	if _, err := svc.Create(ctx, bob, application.CreateInput{Name: "Bruno"}); err != nil {
+	a1, _ := svc.Create(ctx, alice, "Ayla")
+	a2, _ := svc.Create(ctx, alice, "Robin")
+	if _, err := svc.Create(ctx, bob, "Bruno"); err != nil {
 		t.Fatal(err)
 	}
 
@@ -186,21 +190,21 @@ func TestListAndLoad(t *testing.T) {
 	})
 
 	t.Run("load one of your own", func(t *testing.T) {
-		got, err := svc.Load(ctx, a1.ID, alice)
+		got, err := svc.Owned(ctx, a1.ID, alice)
 		if err != nil || got.Name != "Ayla" {
 			t.Fatalf("got %+v, %v", got, err)
 		}
 	})
 
 	t.Run("someone else's character gives not_found", func(t *testing.T) {
-		_, err := svc.Load(ctx, a1.ID, bob)
+		_, err := svc.Owned(ctx, a1.ID, bob)
 		if !errors.Is(err, kernel.ErrCharacterNotFound) {
 			t.Fatalf("err = %v", err)
 		}
 	})
 
 	t.Run("an unknown ID gives not_found", func(t *testing.T) {
-		_, err := svc.Load(ctx, kernel.NewCharacterID(), alice)
+		_, err := svc.Owned(ctx, kernel.NewCharacterID(), alice)
 		if !errors.Is(err, kernel.ErrCharacterNotFound) {
 			t.Fatalf("err = %v", err)
 		}
@@ -209,9 +213,9 @@ func TestListAndLoad(t *testing.T) {
 
 func TestSaves(t *testing.T) {
 	ctx := context.Background()
-	svc, store, _ := newCases(t)
+	svc, store, _ := newModule(t)
 	owner := kernel.NewAccountID()
-	c, err := svc.Create(ctx, owner, application.CreateInput{Name: "Ayla"})
+	c, err := svc.Create(ctx, owner, "Ayla")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -260,7 +264,8 @@ func TestSaves(t *testing.T) {
 		if err := svc.SaveCheckpoint(ctx, cp); err != nil {
 			t.Fatal(err)
 		}
-		got, err := svc.Quests(ctx, c.ID)
+		loaded, err := svc.Load(ctx, c.ID, c.AccountID)
+		got := loaded.Quests
 		if err != nil || !reflect.DeepEqual(got, cp.Quests) {
 			t.Fatalf("quests %+v, %v", got, err)
 		}
@@ -345,7 +350,8 @@ func TestSaves(t *testing.T) {
 		if err := svc.SaveCheckpoint(ctx, cp); err != nil {
 			t.Fatal(err)
 		}
-		got, err := svc.Timers(ctx, c.ID)
+		loaded, err := svc.Load(ctx, c.ID, c.AccountID)
+		got := loaded.Timers
 		if err != nil || !reflect.DeepEqual(got, cp.Timers) {
 			t.Fatalf("timers %+v (%v), want only the cooldown", got, err)
 		}
@@ -394,14 +400,12 @@ func TestSaves(t *testing.T) {
 					t.Fatalf("%+v: %v", bad, err)
 				}
 			}
-			if got, err := svc.Waypoints(
-				ctx,
-				c.ID,
-			); err != nil || !reflect.DeepEqual(got, cp.Waypoints) ||
+			loaded, err := svc.Load(ctx, c.ID, c.AccountID)
+			if err != nil || !reflect.DeepEqual(loaded.Waypoints, cp.Waypoints) ||
 				store.chars[c.ID].MapID != "town" {
 				t.Fatalf(
 					"waypoints %+v (%v) on %s; want the town's alone, the refused ones moving nothing",
-					got,
+					loaded.Waypoints,
 					err,
 					store.chars[c.ID].MapID,
 				)
@@ -490,7 +494,8 @@ func TestSaves(t *testing.T) {
 					t.Fatalf("%+v: %v", bad, err)
 				}
 			}
-			got, err := svc.Waypoints(ctx, c.ID)
+			loaded, err := svc.Load(ctx, c.ID, c.AccountID)
+			got := loaded.Waypoints
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -559,53 +564,56 @@ func TestSaves(t *testing.T) {
 	})
 }
 
+// A character's own stats and maximums come from its class and points, and a class the game data lacks is refused at Load and leaves the maximums 0 elsewhere.
 func TestDerivedForACharacter(t *testing.T) {
-	svc, _, _ := newCases(t)
-	c, err := svc.Create(context.Background(), kernel.NewAccountID(), application.CreateInput{Name: "Ayla"})
+	ctx := context.Background()
+	svc, store, _ := newModule(t)
+	account := kernel.NewAccountID()
+	c, err := svc.Create(ctx, account, "Ayla")
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, err := svc.Derived(c)
-	if err != nil || d.MaxHP != 124 || d.PhysicalAttack != 14 {
-		t.Fatalf("derived = %+v, %v", d, err)
+	if c.MaxHP != 124 {
+		t.Fatalf("a level 1 Beginner's max HP is %d, want 124", c.MaxHP)
 	}
-	c.Points = gamedata.Stats{STR: 2, VIT: 3} // 2·1.5 more attack; 2·2 + 3·10 more HP
-	if d, err := svc.Derived(c); err != nil || d.MaxHP != 158 || d.PhysicalAttack != 17 {
-		t.Fatalf("derived with points = %+v, %v; want them on top of the starting stats", d, err)
+	stored := store.chars[c.ID]
+	stored.Points = gamedata.Stats{STR: 2, VIT: 3} // 2·2 + 3·10 more HP
+	store.chars[c.ID] = stored
+	got, err := svc.Owned(ctx, c.ID, account)
+	if err != nil || got.MaxHP != 158 || got.OwnStats != (gamedata.Stats{STR: 9, DEX: 7, INT: 7, AGI: 7, VIT: 10}) {
+		t.Fatalf("with points: %+v, %v; want them on top of the starting stats", got, err)
 	}
-	if o := svc.Own(c); o != (gamedata.Stats{STR: 9, DEX: 7, INT: 7, AGI: 7, VIT: 10}) {
-		t.Fatalf("own = %+v", o)
+	stored.Class, stored.Points = "warrior", gamedata.Stats{}
+	store.chars[c.ID] = stored
+	if got, err := svc.Owned(ctx, c.ID, account); err != nil || got.MaxHP != 144 {
+		t.Fatalf("a warrior: %+v, %v; want the warrior's bases on the same starting stats", got, err)
 	}
-	c.Class, c.Points = "warrior", gamedata.Stats{}
-	if d, err := svc.Derived(c); err != nil || d.MaxHP != 144 {
-		t.Fatalf("a warrior = %+v, %v; want the warrior's bases on the same starting stats", d, err)
+	stored.Class = "paladin"
+	store.chars[c.ID] = stored
+	if _, err := svc.Load(ctx, c.ID, account); !errors.Is(err, kernel.ErrClassUnavailable) {
+		t.Fatalf("Load of a paladin: %v, want ErrClassUnavailable", err)
 	}
-	c.Class = "paladin"
-	if _, err := svc.Derived(c); !errors.Is(err, kernel.ErrClassUnavailable) {
-		t.Fatalf("paladin: %v", err)
+	list, err := svc.List(ctx, account)
+	if err != nil || len(list) != 1 || list[0].MaxHP != 0 ||
+		list[0].OwnStats != (gamedata.Stats{STR: 7, DEX: 7, INT: 7, AGI: 7, VIT: 7}) {
+		t.Fatalf("a list holding a paladin: %+v, %v; want its maximums 0", list, err)
 	}
-}
-
-// own is c's own stats, as the use cases gives them.
-func own(svc *application.Cases, c model.Character) gamedata.Stats {
-	o := svc.Own(c)
-	return o
 }
 
 func TestCharacterSlots(t *testing.T) {
 	ctx := context.Background()
-	svc, _, _ := newCases(t)
+	svc, _, _ := newModule(t)
 	owner := kernel.NewAccountID()
 	for _, name := range []string{"Ayla", "Robin", "Cass"} {
-		if _, err := svc.Create(ctx, owner, application.CreateInput{Name: name}); err != nil {
+		if _, err := svc.Create(ctx, owner, name); err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
 	}
-	_, err := svc.Create(ctx, owner, application.CreateInput{Name: "Dori"})
+	_, err := svc.Create(ctx, owner, "Dori")
 	if !errors.Is(err, kernel.ErrCharacterSlotsFull) {
 		t.Fatalf("fourth character: %v, want ErrSlotsFull (conflict)", err)
 	}
-	if _, err := svc.Create(ctx, kernel.NewAccountID(), application.CreateInput{Name: "Dori"}); err != nil {
+	if _, err := svc.Create(ctx, kernel.NewAccountID(), "Dori"); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -615,10 +623,10 @@ func TestStarterItemsAfterTheCommit(t *testing.T) {
 	ctx := context.Background()
 	t.Run("the starter is asked once, after the commit, for the character and its account", func(t *testing.T) {
 		starter := &fakeStarter{}
-		svc, store, _ := newCasesWith(t, application.CasesDeps{Starter: starter})
+		svc, store, _ := newModuleWith(t, starter, nil)
 		starter.store = store
 		owner := kernel.NewAccountID()
-		c, err := svc.Create(ctx, owner, application.CreateInput{Name: "Ayla"})
+		c, err := svc.Create(ctx, owner, "Ayla")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -630,8 +638,8 @@ func TestStarterItemsAfterTheCommit(t *testing.T) {
 	t.Run("a grant that fails twice is retried until it succeeds", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			starter := &fakeStarter{failures: 2, err: errors.New("item module unavailable"), retryable: true}
-			svc, _, _ := newCasesWith(t, application.CasesDeps{Starter: starter})
-			if _, err := svc.Create(ctx, kernel.NewAccountID(), application.CreateInput{Name: "Ayla"}); err != nil {
+			svc, _, _ := newModuleWith(t, starter, nil)
+			if _, err := svc.Create(ctx, kernel.NewAccountID(), "Ayla"); err != nil {
 				t.Fatal(err)
 			}
 			if len(starter.calls) != 3 {
@@ -642,9 +650,9 @@ func TestStarterItemsAfterTheCommit(t *testing.T) {
 	t.Run("a grant that never succeeds within 5 s still returns the committed character", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			starter := &fakeStarter{failures: 1 << 30, err: errors.New("item module unavailable"), retryable: true}
-			svc, store, _ := newCasesWith(t, application.CasesDeps{Starter: starter})
+			svc, store, _ := newModuleWith(t, starter, nil)
 			start := time.Now()
-			c, err := svc.Create(ctx, kernel.NewAccountID(), application.CreateInput{Name: "Ayla"})
+			c, err := svc.Create(ctx, kernel.NewAccountID(), "Ayla")
 			if err != nil {
 				t.Fatalf("create failed although the character committed: %v", err)
 			}
@@ -655,8 +663,8 @@ func TestStarterItemsAfterTheCommit(t *testing.T) {
 	})
 	t.Run("a refusal by rule is not retried, and the character stays", func(t *testing.T) {
 		starter := &fakeStarter{failures: 1 << 30, err: errors.New("unknown item"), retryable: false}
-		svc, store, _ := newCasesWith(t, application.CasesDeps{Starter: starter})
-		c, err := svc.Create(ctx, kernel.NewAccountID(), application.CreateInput{Name: "Ayla"})
+		svc, store, _ := newModuleWith(t, starter, nil)
+		c, err := svc.Create(ctx, kernel.NewAccountID(), "Ayla")
 		if err != nil || len(starter.calls) != 1 {
 			t.Fatalf("err %v after %d calls", err, len(starter.calls))
 		}
@@ -665,8 +673,8 @@ func TestStarterItemsAfterTheCommit(t *testing.T) {
 		}
 	})
 	t.Run("with no starter wired nothing is granted", func(t *testing.T) {
-		svc, _, _ := newCases(t)
-		if _, err := svc.Create(ctx, kernel.NewAccountID(), application.CreateInput{Name: "Ayla"}); err != nil {
+		svc, _, _ := newModule(t)
+		if _, err := svc.Create(ctx, kernel.NewAccountID(), "Ayla"); err != nil {
 			t.Fatal(err)
 		}
 	})

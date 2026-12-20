@@ -116,20 +116,60 @@ const (
 	scopeLook        = "item.look"
 )
 
-// Add fills stacks with room, then the first free slot; a full inventory writes nothing.
-func (s *inventory) Add(ctx context.Context, actor model.Actor, in AddInput) (Changes, error) {
-	tmpl, err := s.addable(in)
+// Add puts a quantity of a template in the inventory.
+func (m *Module) Add(ctx context.Context, actor Actor, r AddRequest) (Result, error) {
+	in, err := r.input(false) // cause, then key
+	if err != nil {
+		return Result{}, err
+	}
+	res, err := m.addDrop(ctx, actor, in)
+	return res, err
+}
+
+// AddMany grants a batch of drops for one owner; a rule refuses a drop alone, and its outcome says which.
+func (m *Module) AddMany(ctx context.Context, actor Actor, drops []AddRequest) (Batch, error) {
+	if len(drops) == 0 || len(drops) > MaxBatch {
+		return Batch{}, kernel.ErrBadBatchSize
+	}
+	out := Batch{Outcomes: make([]Outcome, len(drops))}
+	var ins []AddInput
+	var at []int // each input's drop
+	for i, d := range drops {
+		in, err := d.input(true) // key, then cause
+		if err != nil {
+			out.Outcomes[i].Err = err
+			continue
+		}
+		ins, at = append(ins, in), append(at, i)
+	}
+	if len(ins) == 0 {
+		return out, nil
+	}
+	b, err := m.addDrops(ctx, actor, ins)
+	if err != nil {
+		return Batch{}, err
+	}
+	for k, o := range b.Outcomes {
+		out.Outcomes[at[k]] = o
+	}
+	out.Changed, out.Revision = b.Changed, b.Revision
+	return out, nil
+}
+
+// addDrop is Add on a checked input: it fills stacks with room, then the first free slot; a full inventory writes nothing.
+func (m *Module) addDrop(ctx context.Context, actor Actor, in AddInput) (Result, error) {
+	tmpl, err := m.addable(in)
 	if err != nil {
 		return Changes{}, err
 	}
 	var res Changes
-	err = s.store.InTx(ctx, func(uow UnitOfWork) error {
+	err = m.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
 		res, err = uow.Idempotency().
 			Run(ctx, actor.Account, scopeAdd, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-				res, err := s.grant(ctx, uow, actor.Character, tmpl, in)
+				res, err := m.grant(ctx, uow, actor.Character, tmpl, in)
 				if err == nil && in.Promotes != "" {
-					res.Look, err = s.fitLook(ctx, uow, actor.Character, in.Promotes)
+					res.Look, err = m.fitLook(ctx, uow, actor.Character, in.Promotes)
 				}
 				return revised(ctx, uow, actor.Character, res, err)
 			})
@@ -139,11 +179,11 @@ func (s *inventory) Add(ctx context.Context, actor model.Actor, in AddInput) (Ch
 }
 
 // addable is the template in adds, unless a rule refuses the add before it runs.
-func (s *inventory) addable(in AddInput) (gamedata.Item, error) {
+func (m *Module) addable(in AddInput) (gamedata.Item, error) {
 	if in.TemplateID == "" {
 		return gamedata.Item{}, goldable(in)
 	}
-	tmpl, ok := s.content.Item(in.TemplateID)
+	tmpl, ok := m.content.Item(in.TemplateID)
 	if !ok {
 		return gamedata.Item{}, kernel.ErrUnknownItem
 	}
@@ -187,13 +227,13 @@ var dropRules = []error{
 	kernel.ErrIdempotencyKeyReused,
 }
 
-// AddMany adds each drop as Add would, all for one owner in one transaction: a drop a rule refuses rolls back to its savepoint and stores no reply, and the others carry on.
-func (s *inventory) AddMany(ctx context.Context, actor model.Actor, drops []AddInput) (DropBatch, error) {
+// addDrops is AddMany on checked inputs: it adds each drop as Add would, all for one owner in one transaction: a drop a rule refuses rolls back to its savepoint and stores no reply, and the others carry on.
+func (m *Module) addDrops(ctx context.Context, actor Actor, drops []AddInput) (Batch, error) {
 	if len(drops) == 0 || len(drops) > MaxBatch {
 		return DropBatch{}, kernel.ErrBadBatchSize
 	}
 	var b DropBatch
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
 		b = DropBatch{Outcomes: make([]DropOutcome, len(drops))}
 		// The keys' locks before the owner's, in one order, as Add takes its key's before the owner's: no batch and no Add wait on each other in a circle.
 		keys := make([]string, 0, len(drops))
@@ -207,11 +247,11 @@ func (s *inventory) AddMany(ctx context.Context, actor model.Actor, drops []AddI
 			}
 		}
 		// Read once outside the drops' savepoints, so equipment found without a roll keeps the one it is given whatever becomes of the drops.
-		if _, err := s.lockInventory(ctx, uow, actor.Character); err != nil {
+		if _, err := m.lockInventory(ctx, uow, actor.Character); err != nil {
 			return err
 		}
 		for i, in := range drops {
-			out, err := s.addOne(ctx, uow, actor, in, &b.Revision)
+			out, err := m.addOne(ctx, uow, actor, in, &b.Revision)
 			if err != nil {
 				return err
 			}
@@ -229,14 +269,14 @@ type batchOutcome struct {
 }
 
 // addOne is one drop of a batch under its own savepoint; the first grant that changes something takes the batch's revision, which every later one shares.
-func (s *inventory) addOne(
+func (m *Module) addOne(
 	ctx context.Context,
 	uow UnitOfWork,
 	actor model.Actor,
 	in AddInput,
 	revision *uint64,
 ) (batchOutcome, error) {
-	tmpl, err := s.addable(in)
+	tmpl, err := m.addable(in)
 	if err != nil {
 		return batchOutcome{outcome: DropOutcome{Err: err}}, nil
 	}
@@ -247,7 +287,7 @@ func (s *inventory) addOne(
 		res, err = uow.Idempotency().
 			Run(ctx, actor.Account, scopeAdd, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
 				ran = true
-				res, err := s.grant(ctx, uow, actor.Character, tmpl, in)
+				res, err := m.grant(ctx, uow, actor.Character, tmpl, in)
 				if err != nil || len(res.Changed) == 0 {
 					return res, err
 				}
@@ -280,7 +320,7 @@ func (s *inventory) addOne(
 }
 
 // grant is one drop of an add or a batch: a gold line credits the wallet, anything else goes in the inventory.
-func (s *inventory) grant(
+func (m *Module) grant(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
@@ -288,9 +328,9 @@ func (s *inventory) grant(
 	in AddInput,
 ) (Changes, error) {
 	if in.TemplateID == "" {
-		return s.credit(ctx, uow, owner, GoldRequest{Amount: in.Gold, Cause: goldCause(in), CauseID: in.Cause.ID})
+		return m.credit(ctx, uow, owner, GoldRequest{Amount: in.Gold, Cause: goldCause(in), CauseID: in.Cause.ID})
 	}
-	return s.add(ctx, uow, owner, tmpl, in.Quantity, in.Stats, in.Cause)
+	return m.add(ctx, uow, owner, tmpl, in.Quantity, in.Stats, in.Cause)
 }
 
 // takesRoll reports whether tmpl takes stats as its roll: equipment one within its ranges, anything else none.
@@ -302,30 +342,36 @@ func takesRoll(tmpl gamedata.Item, stats *progression.ItemStats) bool {
 }
 
 // Move puts an item in a slot of its tab, merging into a matching stack; there is no swap.
-func (s *inventory) Move(ctx context.Context, actor model.Actor, in MoveRequest) (Changes, error) {
+func (m *Module) Move(ctx context.Context, actor Actor, in MoveRequest) (Result, error) {
+	if err := checkKey(in.Key); err != nil {
+		return Result{}, err
+	}
 	if in.Slot < 0 || in.Slot >= model.SlotsPerTab {
 		return Changes{}, kernel.ErrBadSlot
 	}
 	var res Changes
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
 		res, err = uow.Idempotency().
 			Run(ctx, actor.Account, scopeMove, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-				res, err := s.move(ctx, uow, actor.Character, in)
+				res, err := m.move(ctx, uow, actor.Character, in)
 				return revised(ctx, uow, actor.Character, res, err)
 			})
 		return err
 	})
+	if err == nil {
+		m.changed(actor, res)
+	}
 	return res, err
 }
 
-func (s *inventory) move(
+func (m *Module) move(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
 	in MoveRequest,
 ) (Changes, error) {
-	inv, err := s.lockInventory(ctx, uow, owner)
+	inv, err := m.lockInventory(ctx, uow, owner)
 	if err != nil {
 		return Changes{}, err
 	}
@@ -359,7 +405,7 @@ func (s *inventory) move(
 	case dst.TemplateID != src.TemplateID:
 		return Changes{}, kernel.ErrSlotHoldsOtherItem
 	}
-	tmpl, ok := s.content.Item(src.TemplateID)
+	tmpl, ok := m.content.Item(src.TemplateID)
 	if !ok {
 		return Changes{}, kernel.ErrUnknownItem
 	}
@@ -394,24 +440,30 @@ func (s *inventory) move(
 }
 
 // Discard destroys a whole item or part of a stack.
-func (s *inventory) Discard(ctx context.Context, actor model.Actor, in DiscardRequest) (Changes, error) {
+func (m *Module) Discard(ctx context.Context, actor Actor, in DiscardRequest) (Result, error) {
+	if err := checkKey(in.Key); err != nil {
+		return Result{}, err
+	}
 	if in.Quantity < 1 {
 		return Changes{}, kernel.ErrBadQuantity
 	}
 	var res Changes
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
 		res, err = uow.Idempotency().
 			Run(ctx, actor.Account, scopeDiscard, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-				res, err := s.discard(ctx, uow, actor.Character, in)
+				res, err := m.discard(ctx, uow, actor.Character, in)
 				return revised(ctx, uow, actor.Character, res, err)
 			})
 		return err
 	})
+	if err == nil {
+		m.changed(actor, res)
+	}
 	return res, err
 }
 
-func (s *inventory) discard(
+func (m *Module) discard(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
@@ -432,7 +484,10 @@ func (s *inventory) discard(
 }
 
 // DiscardMany destroys whole items or stacks in one transaction, all of them or none: a missing, someone else's or worn one refuses the lot. It takes one to a tab's slots, each once.
-func (s *inventory) DiscardMany(ctx context.Context, actor model.Actor, in DiscardManyRequest) (Changes, error) {
+func (m *Module) DiscardMany(ctx context.Context, actor Actor, in DiscardManyRequest) (Result, error) {
+	if err := checkKey(in.Key); err != nil {
+		return Result{}, err
+	}
 	if len(in.ItemIDs) == 0 || len(in.ItemIDs) > model.SlotsPerTab {
 		return Changes{}, kernel.ErrBadBatchSize
 	}
@@ -443,19 +498,22 @@ func (s *inventory) DiscardMany(ctx context.Context, actor model.Actor, in Disca
 		return Changes{}, kernel.ErrBadBatchSize // the same item twice
 	}
 	var res Changes
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
 		res, err = uow.Idempotency().
 			Run(ctx, actor.Account, scopeDiscardMany, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-				res, err := s.discardMany(ctx, uow, actor.Character, in.ItemIDs)
+				res, err := m.discardMany(ctx, uow, actor.Character, in.ItemIDs)
 				return revised(ctx, uow, actor.Character, res, err)
 			})
 		return err
 	})
+	if err == nil {
+		m.changed(actor, res)
+	}
 	return res, err
 }
 
-func (s *inventory) discardMany(
+func (m *Module) discardMany(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
@@ -512,17 +570,20 @@ func discardLocked(
 
 // Use takes one of a usable item from its stack, once per key; what it does, such as the HP a potion restores, the caller applies.
 // replayed is true when an earlier call under the key took it, so the caller applies nothing again.
-func (s *inventory) Use(ctx context.Context, actor model.Actor, in UseRequest) (res Changes, replayed bool, err error) {
-	if t, ok := s.content.Item(in.Template); !ok || !t.Usable() {
-		return Changes{}, false, kernel.ErrNotUsable
+func (m *Module) Use(ctx context.Context, actor Actor, in UseRequest) (res Result, replayed bool, err error) {
+	if err := checkKey(in.Key); err != nil {
+		return Result{}, false, err
 	}
-	err = s.store.InTx(ctx, func(uow UnitOfWork) error {
+	if t, ok := m.content.Item(in.Template); !ok || !t.Usable() {
+		return Result{}, false, kernel.ErrNotUsable
+	}
+	err = m.store.InTx(ctx, func(uow UnitOfWork) error {
 		replayed = true
 		var err error
 		res, err = uow.Idempotency().
 			Run(ctx, actor.Account, scopeUse, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
 				replayed = false
-				res, err := s.use(ctx, uow, actor.Character, in)
+				res, err := m.use(ctx, uow, actor.Character, in)
 				return revised(ctx, uow, actor.Character, res, err)
 			})
 		return err
@@ -530,7 +591,7 @@ func (s *inventory) Use(ctx context.Context, actor model.Actor, in UseRequest) (
 	return res, replayed, err
 }
 
-func (s *inventory) use(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in UseRequest) (Changes, error) {
+func (m *Module) use(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in UseRequest) (Changes, error) {
 	it, err := uow.Items().LockOwned(ctx, in.ItemID, owner)
 	if err != nil {
 		return Changes{}, err // someone else's item is ErrNotFound too
@@ -560,19 +621,22 @@ func (s *inventory) use(ctx context.Context, uow UnitOfWork, owner kernel.Charac
 	return Changes{Changed: []model.Slot{model.SlotOf(it)}}, nil
 }
 
-// Equip wears an inventory item; a worn item in that slot swaps into the inventory slot the new one left, so a swap works with a full tab.
-func (s *inventory) Equip(ctx context.Context, actor model.Actor, in EquipRequest) (Changes, error) {
+// Equip wears an inventory item, checked against the level, class and own stats the caller sends.
+func (m *Module) Equip(ctx context.Context, actor Actor, in EquipRequest) (Result, error) {
+	if err := checkKey(in.Key); err != nil {
+		return Result{}, err
+	}
 	if in.EquipSlot != "" {
-		if _, ok := s.content.EquipSlot(in.EquipSlot); !ok {
+		if _, ok := m.content.EquipSlot(in.EquipSlot); !ok {
 			return Changes{}, kernel.ErrWrongEquipSlot
 		}
 	}
 	var res Changes
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
 		res, err = uow.Idempotency().
 			Run(ctx, actor.Account, scopeEquip, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-				res, err := s.equip(ctx, uow, actor.Character, in)
+				res, err := m.equip(ctx, uow, actor.Character, in)
 				return revised(ctx, uow, actor.Character, res, err)
 			})
 		return err
@@ -580,13 +644,13 @@ func (s *inventory) Equip(ctx context.Context, actor model.Actor, in EquipReques
 	return res, err
 }
 
-func (s *inventory) equip(
+func (m *Module) equip(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
 	in EquipRequest,
 ) (Changes, error) {
-	inv, err := s.lockInventory(ctx, uow, owner)
+	inv, err := m.lockInventory(ctx, uow, owner)
 	if err != nil {
 		return Changes{}, err
 	}
@@ -597,18 +661,18 @@ func (s *inventory) equip(
 	if it.Worn() {
 		return Changes{}, kernel.ErrItemWorn
 	}
-	tmpl, ok := s.content.Item(it.TemplateID)
+	tmpl, ok := m.content.Item(it.TemplateID)
 	if !ok {
 		return Changes{}, kernel.ErrUnknownItem
 	}
 	if tmpl.Tab != gamedata.Equip {
 		return Changes{}, kernel.ErrNotEquipment
 	}
-	slot, err := model.EquipSlotFor(s.content.EquipSlots(), tmpl.Slot, in.EquipSlot, inv)
+	slot, err := model.EquipSlotFor(m.content.EquipSlots(), tmpl.Slot, in.EquipSlot, inv)
 	if err != nil {
 		return Changes{}, err
 	}
-	class, ok := s.content.Class(in.Class)
+	class, ok := m.content.Class(in.Class)
 	if !ok {
 		return Changes{}, kernel.ErrUnknownClass
 	}
@@ -661,20 +725,23 @@ func (s *inventory) equip(
 	}, nil
 }
 
-// Unequip puts a worn item in the Equip tab, in the slot asked for or the first free one.
-func (s *inventory) Unequip(ctx context.Context, actor model.Actor, in UnequipRequest) (Changes, error) {
-	if _, ok := s.content.EquipSlot(in.EquipSlot); !ok {
+// Unequip puts a worn item back in the Equip tab.
+func (m *Module) Unequip(ctx context.Context, actor Actor, in UnequipRequest) (Result, error) {
+	if err := checkKey(in.Key); err != nil {
+		return Result{}, err
+	}
+	if _, ok := m.content.EquipSlot(in.EquipSlot); !ok {
 		return Changes{}, kernel.ErrWrongEquipSlot
 	}
 	if in.ToSlot != nil && (*in.ToSlot < 0 || *in.ToSlot >= model.SlotsPerTab) {
 		return Changes{}, kernel.ErrBadSlot
 	}
 	var res Changes
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
 		res, err = uow.Idempotency().
 			Run(ctx, actor.Account, scopeUnequip, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-				res, err := s.unequip(ctx, uow, actor.Character, in)
+				res, err := m.unequip(ctx, uow, actor.Character, in)
 				return revised(ctx, uow, actor.Character, res, err)
 			})
 		return err
@@ -682,13 +749,13 @@ func (s *inventory) Unequip(ctx context.Context, actor model.Actor, in UnequipRe
 	return res, err
 }
 
-func (s *inventory) unequip(
+func (m *Module) unequip(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
 	in UnequipRequest,
 ) (Changes, error) {
-	inv, err := s.lockInventory(ctx, uow, owner)
+	inv, err := m.lockInventory(ctx, uow, owner)
 	if err != nil {
 		return Changes{}, err
 	}
@@ -732,18 +799,18 @@ func keyID(key string) uuid.UUID {
 }
 
 // GrantStarter gives a new character the start class's starter items once, recorded in starter_grants; later calls change nothing. Equipment is worn, unless its slot is taken.
-func (s *inventory) GrantStarter(ctx context.Context, actor model.Actor) (Changes, error) {
-	c := s.content.StartClass()
+func (m *Module) GrantStarter(ctx context.Context, actor model.Actor) (Changes, error) {
+	c := m.content.StartClass()
 	tmpls := make([]gamedata.Item, 0, len(c.StarterItems))
 	for _, g := range c.StarterItems {
-		tmpl, ok := s.content.Item(g.Item)
+		tmpl, ok := m.content.Item(g.Item)
 		if !ok {
 			return Changes{}, kernel.ErrUnknownItem
 		}
 		tmpls = append(tmpls, tmpl)
 	}
 	var res Changes
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
 		res = Changes{} // a rerun starts over
 		first, err := uow.Items().RecordStarterGrant(ctx, actor.Character)
 		if err != nil || !first {
@@ -755,7 +822,7 @@ func (s *inventory) GrantStarter(ctx context.Context, actor model.Actor) (Change
 			if tmpls[k].Tab == gamedata.Equip {
 				lowest := progression.Lowest(tmpls[k].Rolls)
 				stats = &lowest
-				on, err := s.wear(ctx, uow, actor.Character, tmpls[k], stats, starter)
+				on, err := m.wear(ctx, uow, actor.Character, tmpls[k], stats, starter)
 				if err != nil {
 					return err
 				}
@@ -764,7 +831,7 @@ func (s *inventory) GrantStarter(ctx context.Context, actor model.Actor) (Change
 					continue
 				}
 			}
-			r, err := s.add(ctx, uow, actor.Character, tmpls[k], g.Quantity, stats, starter)
+			r, err := m.add(ctx, uow, actor.Character, tmpls[k], g.Quantity, stats, starter)
 			if err != nil {
 				return err
 			}
@@ -780,7 +847,7 @@ func (s *inventory) GrantStarter(ctx context.Context, actor model.Actor) (Change
 }
 
 // wear puts a new equipment item straight into the first empty equip slot of its kind; nil, writing nothing, when every one is taken.
-func (s *inventory) wear(
+func (m *Module) wear(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
@@ -788,11 +855,11 @@ func (s *inventory) wear(
 	stats *progression.ItemStats,
 	cause model.Cause,
 ) (*model.WornSlot, error) {
-	inv, err := s.lockInventory(ctx, uow, owner)
+	inv, err := m.lockInventory(ctx, uow, owner)
 	if err != nil {
 		return nil, err
 	}
-	slot, err := model.EquipSlotFor(s.content.EquipSlots(), tmpl.Slot, "", inv)
+	slot, err := model.EquipSlotFor(m.content.EquipSlots(), tmpl.Slot, "", inv)
 	if err != nil || model.Find(inv, func(it model.Item) bool { return it.EquipSlot == slot }) != nil {
 		return nil, err
 	}
@@ -860,18 +927,4 @@ func revised(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, res 
 		return Changes{}, err
 	}
 	return res, nil
-}
-
-// inventory is the use cases of a character's own items: adding, moving, discarding, using, equipping, the starter kit.
-type inventory struct {
-	*ledger
-	*stock
-	*wardrobe
-	store   inventoryStore
-	content Content
-}
-
-// inventoryStore is what the inventory asks of persistence outside a unit of work.
-type inventoryStore interface {
-	InTx(ctx context.Context, fn func(uow UnitOfWork) error) error
 }

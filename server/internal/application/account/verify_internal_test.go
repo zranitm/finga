@@ -21,20 +21,14 @@ func (noAccounts) Settings(context.Context, kernel.AccountID) (model.Settings, e
 	return model.Settings{}, kernel.ErrAccountNotFound
 }
 
-func (noAccounts) SessionRevoked(context.Context, kernel.SessionID, string) {}
-func (noAccounts) AccountRevoked(context.Context, kernel.AccountID, string) {}
-
 func TestUnknownUsernameVerifiesADummyHash(t *testing.T) {
-	svc, err := newCases(
-		casesDeps{
-			Store:    noAccounts{},
-			Notifier: noAccounts{},
-			Hasher: password.NewHasher(
-				password.Params{Time: 1, Memory: 8 * 1024, Threads: 1, SaltLen: 16, KeyLen: 32},
-				4,
-				time.Second,
-			),
-		},
+	svc, err := NewModuleOver(
+		noAccounts{},
+		password.NewHasher(
+			password.Params{Time: 1, Memory: 8 * 1024, Threads: 1, SaltLen: 16, KeyLen: 32},
+			4,
+			time.Second,
+		),
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -42,7 +36,7 @@ func TestUnknownUsernameVerifiesADummyHash(t *testing.T) {
 	if svc.dummy == "" {
 		t.Fatal("no dummy hash")
 	}
-	if _, err := svc.Verify(context.Background(), "nobody", "whatever"); !errors.Is(err, kernel.ErrUnauthenticated) {
+	if _, err := svc.verify(context.Background(), "nobody", "whatever"); !errors.Is(err, kernel.ErrUnauthenticated) {
 		t.Fatalf("unknown user: %v", err)
 	}
 }
@@ -53,12 +47,7 @@ func TestAHasherThatCannotHashFailsTheBuild(t *testing.T) {
 		0,
 		time.Millisecond,
 	) // no slot ever frees
-	if _, err := newCases(
-		casesDeps{Store: noAccounts{}, Notifier: noAccounts{}, Hasher: stuck},
-	); !errors.Is(
-		err,
-		password.ErrBusy,
-	) {
-		t.Fatalf("newCases with a hasher that cannot hash: %v", err)
+	if _, err := NewModuleOver(noAccounts{}, stuck); !errors.Is(err, password.ErrBusy) {
+		t.Fatalf("a module with a hasher that cannot hash: %v", err)
 	}
 }

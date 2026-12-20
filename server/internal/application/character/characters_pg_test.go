@@ -22,16 +22,14 @@ func TestConcurrentCreatesKeepTheCharacterCap(t *testing.T) {
 	ctx := context.Background()
 	data := gamedatatest.Shipped(t)
 	store := repository.New(dbtest.DB(t), nil)
-	svc := application.NewCases(
-		application.CasesDeps{Store: store, Content: data, Starter: granted{}, Logger: slog.New(slog.DiscardHandler)},
-	)
+	svc := application.NewModuleOver(store, data, granted{}, slog.New(slog.DiscardHandler))
 	account := kernel.NewAccountID()
 	const n = 6
 	errs := make([]error, n)
 	var wg sync.WaitGroup
 	for i := range n {
 		wg.Go(func() {
-			_, errs[i] = svc.Create(ctx, account, application.CreateInput{Name: fmt.Sprintf("Hero%d", i)})
+			_, errs[i] = svc.Create(ctx, account, fmt.Sprintf("Hero%d", i))
 		})
 	}
 	wg.Wait()
@@ -68,10 +66,8 @@ func TestACheckpointStoresWhatACharacterUncoveredOfAPlace(t *testing.T) {
 	ctx := context.Background()
 	data := gamedatatest.Shipped(t)
 	store := repository.New(dbtest.DB(t), nil)
-	svc := application.NewCases(
-		application.CasesDeps{Store: store, Content: data, Starter: granted{}, Logger: slog.New(slog.DiscardHandler)},
-	)
-	c, err := svc.Create(ctx, kernel.NewAccountID(), application.CreateInput{Name: "Delver"})
+	svc := application.NewModuleOver(store, data, granted{}, slog.New(slog.DiscardHandler))
+	c, err := svc.Create(ctx, kernel.NewAccountID(), "Delver")
 	if err != nil {
 		t.Fatal(err)
 	}
