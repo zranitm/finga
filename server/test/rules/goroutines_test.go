@@ -126,14 +126,13 @@ var reviewedGoroutines = map[string]int{
 	"finga/internal/players.(*Streams).checkSessions":             1, // errgroup: each player's check under the recorder
 	"finga/internal/handler/transport.(*Receiver).Open":           1, // AfterFunc: the Hello deadline under the recorder
 	"finga/internal/application/social.(*Module).ServerLeft":      2, // AfterFunc: each sweep under the recorder
-	"finga/internal/application/pvp.(*cases).detached":            1, // AfterFunc: cancel, which cannot panic
 	"finga/internal/application/world/itemcalls.(*Pool).Run":      1, // errgroup: each worker captures its panic, and the vital task fails
 	"finga/internal/application/world/party.(*Copy).Run":          2, // errgroup: both loops capture their panics, and the task restarts
 	"finga/internal/application/world/world.(*World).Run":         2, // errgroup: each map captures its panic, and the vital task fails; the channel sweep runs each pass under Panics.Do
 	"finga/internal/application/world/world.(*World).Transfer":    1, // WaitGroup: each transfer under the recorder
 	"finga/internal/application/world/world.(*opened).launch":     1, // WaitGroup: each instance's Run under panics.Capture, a panic stopping the World as a map's does
 	"finga/internal/application/world/world.(*World).persistence": 1, // WaitGroup: each flusher captures its panic, which Save returns
-	"finga/internal/application/pvp.(*cases).Outcomes":            1, // errgroup: each outcome's store under the recorder
+	"finga/internal/jobs.recordEach":                              1, // errgroup: each result's store under the recorder
 }
 
 // binaries are the game's, which the rule covers; the tools are left out.

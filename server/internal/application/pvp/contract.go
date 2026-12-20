@@ -15,6 +15,9 @@ type Told struct {
 // Player is a character as they queue.
 type Player = model.Player
 
+// Result is how a match ended, as the world reports it.
+type Result = model.Result
+
 // FeatPiece is a wardrobe piece a feat gives.
 type FeatPiece = model.FeatPiece
 

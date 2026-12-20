@@ -44,7 +44,6 @@ func classesOn(spec model.Spec, k int, of map[kernel.CharacterID]kernel.Class) m
 func TestABattleDealsThirtyAtOnce(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		f := newFixture(t)
-		f.run(t)
 		var ps []model.Player
 		mu := map[kernel.CharacterID]float64{}
 		for i := range 30 {
@@ -52,7 +51,7 @@ func TestABattleDealsThirtyAtOnce(t *testing.T) {
 			ps, mu[p.ID] = append(ps, p), float64(60-i)
 		}
 		f.queueAt(t, "battle", mu, ps...)
-		wait(time.Second)
+		f.wait(time.Second)
 		opened := f.open(t, ps...)
 		if len(opened) != 1 || opened[0].Mode != "battle" {
 			t.Fatalf("opened %+v; want one battle", opened)
@@ -76,14 +75,13 @@ func TestABattleDealsThirtyAtOnce(t *testing.T) {
 func TestABattleDealsWithBotsAfterBotsAfter(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		f := newFixture(t)
-		f.run(t)
 		ann := player("Ann", "warrior")
 		f.queueAt(t, "battle", map[kernel.CharacterID]float64{ann.ID: 25}, ann)
-		wait(f.data.Pvp().Queue.BotsAfter - time.Second)
+		f.wait(f.data.Pvp().Queue.BotsAfter - time.Second)
 		if _, ok := f.notes.last[pvp.Offered](ann.ID); ok {
 			t.Fatal("offered a battle before bots_after with one player waiting")
 		}
-		wait(time.Second)
+		f.wait(time.Second)
 		if o, ok := f.notes.last[pvp.Offered](ann.ID); !ok || o.Mode != "battle" || o.Bots != 29 {
 			t.Fatalf("Ann's offer %+v, %v; want the battle with 29 bots", o, ok)
 		}
@@ -110,7 +108,6 @@ func TestABattleDealsWithBotsAfterBotsAfter(t *testing.T) {
 func TestAPartyTheDealCantFitGetsTheNextDeal(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		f := newFixture(t)
-		f.run(t)
 		mu := map[kernel.CharacterID]float64{}
 		var parties [][]model.Player
 		for k, size := range []int{4, 4, 4, 3, 3, 3, 3, 3, 3} {
@@ -126,7 +123,7 @@ func TestAPartyTheDealCantFitGetsTheNextDeal(t *testing.T) {
 			leaders = append(leaders, p[0])
 		}
 		f.queueAt(t, "battle", mu, leaders...)
-		wait(time.Second)
+		f.wait(time.Second)
 		left := parties[8]
 		if o, ok := f.notes.last[pvp.Offered](parties[0][0].ID); !ok || o.Bots != 3 {
 			t.Fatalf("the first party's offer %+v, %v; want 27 players and 3 bots", o, ok)
@@ -138,7 +135,7 @@ func TestAPartyTheDealCantFitGetsTheNextDeal(t *testing.T) {
 		if len(opened) != 1 || len(opened[0].Sides[0])+len(opened[0].Sides[1]) != 30 {
 			t.Fatalf("opened %+v; want one battle of 30 places", opened)
 		}
-		wait(f.data.Pvp().Queue.BotsAfter)
+		f.wait(f.data.Pvp().Queue.BotsAfter)
 		if o, ok := f.notes.last[pvp.Offered](left[0].ID); !ok || o.Mode != "battle" || o.Bots != 27 {
 			t.Fatalf("the last 3's offer %+v, %v; want the next battle, with 27 bots", o, ok)
 		}
@@ -150,7 +147,6 @@ func TestElevenWarriorsOnASideGetOtherClassesBeside(t *testing.T) {
 	for seed := range uint64(10) {
 		synctest.Test(t, func(t *testing.T) {
 			f := seeded(t, seed)
-			f.run(t)
 			mu := map[kernel.CharacterID]float64{}
 			of := map[kernel.CharacterID]kernel.Class{}
 			var ps []model.Player
@@ -164,7 +160,7 @@ func TestElevenWarriorsOnASideGetOtherClassesBeside(t *testing.T) {
 				ps, mu[p.ID], of[p.ID] = append(ps, p), float64(100-i), class
 			}
 			f.queueAt(t, "battle", mu, ps...)
-			wait(f.data.Pvp().Queue.BotsAfter)
+			f.wait(f.data.Pvp().Queue.BotsAfter)
 			opened := f.open(t, ps...)
 			if len(opened) != 1 {
 				t.Fatalf("seed %d: opened %+v; want one battle", seed, opened)
@@ -209,15 +205,14 @@ func TestA1v1PastTheBotCapWaitsForRoom(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		f := newFixture(t)
 		f.world.bots = f.data.Pvp().Bots.Most // the node runs as many as it may
-		f.run(t)
 		ann := player("Ann", "warrior")
 		f.queueAt(t, "duel", map[kernel.CharacterID]float64{ann.ID: 25}, ann)
-		wait(f.data.Pvp().Queue.BotsAfter + 3*time.Second)
+		f.wait(f.data.Pvp().Queue.BotsAfter + 3*time.Second)
 		if _, ok := f.notes.last[pvp.Offered](ann.ID); ok || !slices.Equal(f.waits(ann.ID), []bool{true}) {
 			t.Fatalf("Ann told %v; want no offer, and told once that her match waits for room", f.notes.of(ann.ID))
 		}
 		f.world.end(1)
-		wait(time.Second)
+		f.wait(time.Second)
 		got := f.notes.of(ann.ID)
 		q, waited := got[len(got)-2].(pvp.Queued)
 		o, offered := got[len(got)-1].(pvp.Offered)
@@ -233,10 +228,9 @@ func TestPlayersAloneNeverWaitForRoom(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		f := newFixture(t)
 		f.world.bots = f.data.Pvp().Bots.Most + 100
-		f.run(t)
 		ann, bo := player("Ann", "warrior"), player("Bo", "warrior")
 		f.queueAt(t, "duel", map[kernel.CharacterID]float64{ann.ID: 25, bo.ID: 25}, ann, bo)
-		wait(time.Second)
+		f.wait(time.Second)
 		if o, ok := f.notes.last[pvp.Offered](ann.ID); !ok || o.Bots != 0 || len(f.waits(ann.ID)) != 0 {
 			t.Fatalf("Ann told %+v; want her offer against Bo at once, never a wait", f.notes.of(ann.ID))
 		}
@@ -248,13 +242,12 @@ func TestOffersAndOpeningsTakeRoom(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		f := newFixture(t)
 		f.world.bots = f.data.Pvp().Bots.Most - 1 // room for one bot
-		f.run(t)
 		ctx := context.Background()
 		ann, bo := player("Ann", "warrior"), player("Bo", "warrior")
 		f.queueAt(t, "duel", map[kernel.CharacterID]float64{ann.ID: 10, bo.ID: 40}, ann) // too far apart ever to meet
-		wait(time.Second)
+		f.wait(time.Second)
 		f.queueAt(t, "duel", nil, bo)
-		wait(f.data.Pvp().Queue.BotsAfter)
+		f.wait(f.data.Pvp().Queue.BotsAfter)
 		offer, ok := f.notes.last[pvp.Offered](ann.ID)
 		if !ok {
 			t.Fatal("Ann wasn't offered her bot")
@@ -267,7 +260,7 @@ func TestOffersAndOpeningsTakeRoom(t *testing.T) {
 		f.world.mu.Unlock()
 		accepted := make(chan error, 1)
 		go func() { accepted <- f.svc.Answer(ctx, ann.ID, offer.Offer, true) }()
-		wait(3 * time.Second)
+		f.wait(3 * time.Second)
 		if _, ok := f.notes.last[pvp.Offered](bo.ID); ok {
 			t.Fatal("Bo was offered a bot while Ann's match opened with the last room")
 		}
@@ -275,12 +268,12 @@ func TestOffersAndOpeningsTakeRoom(t *testing.T) {
 		if err := <-accepted; err != nil {
 			t.Fatal(err)
 		}
-		wait(time.Second)
+		f.wait(time.Second)
 		if _, ok := f.notes.last[pvp.Offered](bo.ID); ok {
 			t.Fatal("Bo was offered a bot while Ann's match ran with the last room")
 		}
 		f.world.end(1)
-		wait(time.Second)
+		f.wait(time.Second)
 		if o, ok := f.notes.last[pvp.Offered](
 			bo.ID,
 		); !ok || o.Bots != 1 ||
@@ -294,7 +287,6 @@ func TestOffersAndOpeningsTakeRoom(t *testing.T) {
 func TestABattleDealsTheOldestThirty(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		f := newFixture(t)
-		f.run(t)
 		var ps []model.Player
 		mu := map[kernel.CharacterID]float64{}
 		for i := range 31 {
@@ -302,9 +294,9 @@ func TestABattleDealsTheOldestThirty(t *testing.T) {
 			ps, mu[p.ID] = append(ps, p), float64(20+i) // the newest highest
 		}
 		f.queueAt(t, "battle", mu, ps[:30]...)
-		wait(500 * time.Millisecond)
+		f.wait(500 * time.Millisecond)
 		f.queueAt(t, "battle", nil, ps[30])
-		wait(time.Second)
+		f.wait(time.Second)
 		if _, ok := f.notes.last[pvp.Offered](ps[30].ID); ok {
 			t.Fatal("the newest, 31st, was dealt in; want the oldest thirty")
 		}
@@ -326,7 +318,6 @@ func TestOneStepsOffersShareTheRoom(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		f := newFixture(t)
 		f.world.bots = f.data.Pvp().Bots.Most - 1
-		f.run(t)
 		ann, bo := player("Ann", "warrior"), player("Bo", "warrior")
 		f.queueAt(
 			t,
@@ -335,7 +326,7 @@ func TestOneStepsOffersShareTheRoom(t *testing.T) {
 			ann,
 			bo,
 		) // too far apart ever to meet
-		wait(f.data.Pvp().Queue.BotsAfter)
+		f.wait(f.data.Pvp().Queue.BotsAfter)
 		_, annOffered := f.notes.last[pvp.Offered](ann.ID)
 		_, boOffered := f.notes.last[pvp.Offered](bo.ID)
 		waiting := bo

@@ -208,14 +208,10 @@ func TestAProfileGivesEachModeAndTheBuild(t *testing.T) {
 	}
 }
 
-// A board's read is bounded: one that hangs ends after 5 s, every caller sharing it hearing so, and the next asks again; the module stopping ends one at once.
+// A board's read is bounded: one that hangs ends after 5 s, every caller sharing it hearing so, and the next asks again.
 func TestABoardsReadIsBounded(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		f := newFixture(t)
-		ctx, stop := context.WithCancel(context.Background())
-		var running sync.WaitGroup
-		running.Go(func() { _ = f.svc.Run(ctx) })
-		synctest.Wait()
 		f.store.hang = true
 		var errs [2]error
 		var ended [2]time.Duration
@@ -240,21 +236,6 @@ func TestABoardsReadIsBounded(t *testing.T) {
 				f.store.boards,
 			)
 		}
-		start = time.Now()
-		go func() { time.Sleep(time.Second); stop() }()
-		if _, err := f.svc.Leaderboard(
-			context.Background(),
-			"duel",
-		); !errors.Is(err, context.Canceled) || time.Since(start) != time.Second ||
-			f.store.boards != 2 {
-			t.Fatalf(
-				"the next read, the module stopping a second in: %v at %v, %d reads",
-				err,
-				time.Since(start),
-				f.store.boards,
-			)
-		}
-		running.Wait()
 	})
 }
 
@@ -346,7 +327,6 @@ func TestAnOpenedMatchIsSentEachPlayersBuild(t *testing.T) {
 	for _, failing := range []bool{false, true} {
 		synctest.Test(t, func(t *testing.T) {
 			f := newFixture(t)
-			f.run(t)
 			ctx := context.Background()
 			account := kernel.NewAccountID()
 			ayla, robin := f.warrior(
@@ -368,7 +348,7 @@ func TestAnOpenedMatchIsSentEachPlayersBuild(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			wait(time.Second)
+			f.wait(time.Second)
 			opened := f.open(t, model.Player{ID: ayla}, model.Player{ID: robin})
 			synctest.Wait()
 			if len(opened) != 1 {
@@ -393,53 +373,34 @@ func same(a, b model.Build) bool {
 	return slices.Equal(a.Bar, b.Bar) && maps.Equal(a.Traits, b.Traits) && a.Revision == b.Revision
 }
 
-// Each player's build is read on its own, apart from the call that opened the match: one whose read hangs leaves the other's sent at once, and gives up after 5 s, or as the module stops.
+// Each player's build is read on its own, apart from the call that opened the match: one whose read hangs leaves the other's sent at once, and gives up after 5 s.
 func TestEachPlayersBuildIsReadOnItsOwn(t *testing.T) {
-	for _, c := range []struct {
-		name   string
-		stopAt time.Duration // when the module stops, 0 for not
-		lasted time.Duration
-	}{
-		{"its own bound", 0, 5 * time.Second},
-		{"the module stopping", time.Second, time.Second},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			synctest.Test(t, func(t *testing.T) {
-				f := newFixture(t)
-				lifeCtx, stop := context.WithCancel(context.Background())
-				var running sync.WaitGroup
-				running.Go(func() { _ = f.svc.Run(lifeCtx) })
-				defer func() { stop(); running.Wait() }()
-				ctx := context.Background()
-				account := kernel.NewAccountID()
-				ayla, robin := f.warrior(account, warriorBar, nil), f.warrior(account, warriorBar, nil)
-				f.store.stall[ayla] = true
-				for _, id := range []kernel.CharacterID{ayla, robin} {
-					if err := f.svc.Queue(ctx, model.Player{ID: id, Class: "warrior"}, "duel"); err != nil {
-						t.Fatal(err)
-					}
-				}
-				wait(time.Second)
-				f.open(t, model.Player{ID: ayla}, model.Player{ID: robin})
-				synctest.Wait()
-				if len(f.world.sent(robin)) != 1 || len(f.world.sent(ayla)) != 0 {
-					t.Fatalf(
-						"with Ayla's read hung, sent Robin %+v and Ayla %+v; want Robin's",
-						f.world.sent(robin),
-						f.world.sent(ayla),
-					)
-				}
-				if c.stopAt > 0 {
-					wait(c.stopAt)
-					stop()
-				}
-				wait(5 * time.Second)
-				f.store.mu.Lock()
-				defer f.store.mu.Unlock()
-				if got, ok := f.store.stalled[ayla]; !ok || got != c.lasted {
-					t.Fatalf("Ayla's hung read lasted %v (ended %v); want %v", got, ok, c.lasted)
-				}
-			})
-		})
-	}
+	synctest.Test(t, func(t *testing.T) {
+		f := newFixture(t)
+		ctx := context.Background()
+		account := kernel.NewAccountID()
+		ayla, robin := f.warrior(account, warriorBar, nil), f.warrior(account, warriorBar, nil)
+		f.store.stall[ayla] = true
+		for _, id := range []kernel.CharacterID{ayla, robin} {
+			if err := f.svc.Queue(ctx, model.Player{ID: id, Class: "warrior"}, "duel"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		f.wait(time.Second)
+		f.open(t, model.Player{ID: ayla}, model.Player{ID: robin})
+		synctest.Wait()
+		if len(f.world.sent(robin)) != 1 || len(f.world.sent(ayla)) != 0 {
+			t.Fatalf(
+				"with Ayla's read hung, sent Robin %+v and Ayla %+v; want Robin's",
+				f.world.sent(robin),
+				f.world.sent(ayla),
+			)
+		}
+		wait(5 * time.Second)
+		f.store.mu.Lock()
+		defer f.store.mu.Unlock()
+		if got, ok := f.store.stalled[ayla]; !ok || got != 5*time.Second {
+			t.Fatalf("Ayla's hung read lasted %v (ended %v); want 5s", got, ok)
+		}
+	})
 }

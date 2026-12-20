@@ -218,17 +218,12 @@ func (s *cases) readBoard(ctx context.Context, mode gamedata.PvpMode) ([]Row, er
 	return rows, nil
 }
 
-// detached is ctx's values, ended after d or as the module stops, but not by ctx.
+// detached is ctx's values, ended after d, but not by ctx.
 func (s *cases) detached(ctx context.Context, d time.Duration) (context.Context, context.CancelFunc) {
-	s.mu.Lock()
-	lifeCtx := s.lifeCtx
-	s.mu.Unlock()
-	detachedCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), d)
-	stop := context.AfterFunc(lifeCtx, cancel)
-	return detachedCtx, func() { stop(); cancel() }
+	return context.WithTimeout(context.WithoutCancel(ctx), d)
 }
 
-// sendBuilds hands an opened match each player's build, the saved one or their world bar's copy, read once the match knows its players, so a save from then on reaches it too. Each player's is read at once and on its own, apart from ctx, the one who accepted last, and one that can't be within buildsFor, or as the module stops, leaves its player fighting with no bar but their client's, on their world traits.
+// sendBuilds hands an opened match each player's build, the saved one or their world bar's copy, read once the match knows its players, so a save from then on reaches it too. Each player's is read at once and on its own, apart from ctx, the one who accepted last, and one that can't be within buildsFor, leaves its player fighting with no bar but their client's, on their world traits.
 func (s *cases) sendBuilds(ctx context.Context, spec model.Spec) {
 	for _, side := range spec.Sides {
 		for _, p := range side {
