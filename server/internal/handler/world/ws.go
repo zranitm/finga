@@ -71,10 +71,10 @@ type ws struct {
 	errs  *transport.ErrorTable
 }
 
-// WSRoutes adds the module's client messages to a Receiver.
+// WSRoutes adds the module's client messages to a Server.
 func WSRoutes(w World, errs *transport.ErrorTable) transport.WSRoutes {
 	h := &ws{world: w, errs: errs}
-	return func(r *transport.Receiver) {
+	return func(r *transport.Server) {
 		r.Handle(
 			"Input",
 			h.input,

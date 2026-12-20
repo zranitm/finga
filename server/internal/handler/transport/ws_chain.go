@@ -17,9 +17,9 @@ import (
 	"finga/pkg/wsconn"
 )
 
-// Dispatch is the read loop's part of a message, in the order it runs: Hello first and only first, Ping answered here,
+// dispatch is the read loop's part of a message, in the order it runs: Hello first and only first, Ping answered here,
 // the route looked up, its limit charged, and the rest of the message queued for its turn.
-func (h *Receiver) Dispatch(in *Inbox, m wsconn.Message) {
+func (h *Server) dispatch(in *Connection, m wsconn.Message) {
 	c := &Context{Session: in, Message: m, Ctx: context.Background()}
 	defer h.recovered(c)
 	switch {
@@ -53,7 +53,7 @@ func (h *Receiver) Dispatch(in *Inbox, m wsconn.Message) {
 }
 
 // allowed charges the message type's bucket; over the limit, the message is refused, as any failure is: with an answer if it has a request ID.
-func (h *Receiver) allowed(c *Context, l Limit) bool {
+func (h *Server) allowed(c *Context, l Limit) bool {
 	if c.Session.allow(l, time.Now()) {
 		return true
 	}
@@ -62,7 +62,7 @@ func (h *Receiver) allowed(c *Context, l Limit) bool {
 }
 
 // needRates fails the build if ws.limits has no usable rates for l's group, once for the group.
-func (h *Receiver) needRates(l Limit) {
+func (h *Server) needRates(l Limit) {
 	if h.rated[l.group] {
 		return
 	}
@@ -76,7 +76,7 @@ func (h *Receiver) needRates(l Limit) {
 }
 
 // enqueue puts run on q, for the goroutine of that queue to run under the connection's context; a full q refuses with rate_limited.
-func (h *Receiver) enqueue(c *Context, q chan<- func(), run func(*Context)) {
+func (h *Server) enqueue(c *Context, q chan<- func(), run func(*Context)) {
 	select {
 	case q <- func() {
 		c.Ctx = c.Session.ctx
@@ -90,7 +90,7 @@ func (h *Receiver) enqueue(c *Context, q chan<- func(), run func(*Context)) {
 
 // serve is the rest of a queued message, in the order it runs: measured, traced, dropped if the Hello failed, given the
 // command's time (all but Hello, whose join has its own), then the handler and its answer.
-func (h *Receiver) serve(c *Context, rt route) {
+func (h *Server) serve(c *Context, rt route) {
 	h.measured(c, func() error {
 		return h.traced(c, rt.Untraced, func() error {
 			if c.Session.failed {
@@ -110,7 +110,7 @@ func (h *Receiver) serve(c *Context, rt route) {
 // handle calls the handler and then answers, exactly when the message has a request ID: a Response with ok, or the
 // handler's own Response with its data, or the failure's code (nothing else goes out after the answer: the server's own messages come through the players' follower); without one nothing is answered and a failure is logged.
 // It returns the handler's error for the steps around it.
-func (h *Receiver) handle(c *Context, rt route) error {
+func (h *Server) handle(c *Context, rt route) error {
 	result, err := rt.call(c)
 	id := c.Message.ReqID
 	switch {
@@ -128,7 +128,7 @@ func (h *Receiver) handle(c *Context, rt route) error {
 }
 
 // measured names the command on the context the rest runs under, and counts and times it by the code it ends with.
-func (h *Receiver) measured(c *Context, next func() error) {
+func (h *Server) measured(c *Context, next func() error) {
 	start := time.Now()
 	c.Ctx = operation.With(c.Ctx, c.Message.Type)
 	code := Internal.Name // until next returns: a panic ends it
@@ -137,7 +137,7 @@ func (h *Receiver) measured(c *Context, next func() error) {
 }
 
 // traced runs next in a trace of the command's own, which EntryPoint keeps; the span is a server's, as the request a player sent. A route that opens none runs next as it is.
-func (h *Receiver) traced(c *Context, untraced bool, next func() error) error {
+func (h *Server) traced(c *Context, untraced bool, next func() error) error {
 	if untraced {
 		return next()
 	}
@@ -175,7 +175,7 @@ func annotate(span trace.Span, c *Context, panicked bool, err error) {
 }
 
 // refuse answers a message nothing routes, unless its Hello failed.
-func (h *Receiver) refuse(c *Context) {
+func (h *Server) refuse(c *Context) {
 	if c.Session.failed {
 		return
 	}
@@ -183,7 +183,7 @@ func (h *Receiver) refuse(c *Context) {
 }
 
 // logUnanswered logs an unexpected failure of a message that carries no request ID, sampled, as inputs come 20 a second.
-func (h *Receiver) logUnanswered(c *Context, err error) {
+func (h *Server) logUnanswered(c *Context, err error) {
 	restarting := errors.Is(err, transient.ErrUnavailable)
 	if IsInternal(h.opts.Errors.PublicOf(err)) && !restarting && !closing(c) {
 		h.failures.Do(func() { h.logFailure(c, err) })
@@ -194,7 +194,7 @@ func (h *Receiver) logUnanswered(c *Context, err error) {
 func closing(c *Context) bool { return c.Session.ctx.Err() != nil }
 
 // recovered turns a panic in a message's chain, or on the read loop, into an internal-error answer and keeps the connection open, but closes it on a Hello, which nothing will answer now.
-func (h *Receiver) recovered(c *Context) {
+func (h *Server) recovered(c *Context) {
 	p := recover()
 	if p == nil {
 		return
@@ -219,7 +219,7 @@ func (h *Receiver) recovered(c *Context) {
 }
 
 // publicError is what the client may see of the command's error; an unexpected one is logged with its cause.
-func (h *Receiver) publicError(c *Context, err error) Public {
+func (h *Server) publicError(c *Context, err error) Public {
 	p := h.opts.Errors.PublicOf(err)
 	if IsInternal(p) && !closing(c) {
 		h.logFailure(c, err)
@@ -227,7 +227,7 @@ func (h *Receiver) publicError(c *Context, err error) Public {
 	return p
 }
 
-func (h *Receiver) logFailure(c *Context, err error) {
+func (h *Server) logFailure(c *Context, err error) {
 	h.opts.Logger.ErrorContext(
 		c.Ctx,
 		"command failed",

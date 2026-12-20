@@ -21,10 +21,10 @@ type ws struct {
 	pvp Queue
 }
 
-// WSRoutes adds the module's client messages to a Receiver.
+// WSRoutes adds the module's client messages to a Server.
 func WSRoutes(q Queue) transport.WSRoutes {
 	h := &ws{pvp: q}
-	return func(r *transport.Receiver) {
+	return func(r *transport.Server) {
 		r.Handle(
 			"PvpQueue",
 			h.pvpQueue,

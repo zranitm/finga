@@ -56,9 +56,9 @@ func TestAPanicOnTheCommandGoroutineClosesTheSocket(t *testing.T) {
 		online.ConnectionsDeps{Logger: log, Traces: noop.NewTracerProvider(), Book: push.NewRouter(log, nil)},
 		online.ConnectionsOptions{},
 	)
-	h, err := NewReceiver(
+	h, err := NewServer(
 		online.NewCommands(online.CommandsDeps{Logger: log, Registry: reg}, online.CommandsOptions{}),
-		ReceiveOptions{
+		ServerOptions{
 			Logger:       log,
 			Traces:       noop.NewTracerProvider(),
 			Panics:       panics.NewRecorder(log, count),
@@ -74,14 +74,14 @@ func TestAPanicOnTheCommandGoroutineClosesTheSocket(t *testing.T) {
 		t.Fatal(err)
 	}
 	conn := &closedConn{}
-	in := h.Open(push.NewOutbox(conn, nil, log), reg.Open("c-1", nil))
+	in := h.open(push.NewOutbox(conn, nil, log), reg.Open("c-1", nil))
 	in.queue <- func() { panic("bad state") }
 	select {
 	case <-in.drained:
 	case <-time.After(5 * time.Second):
 		t.Fatal("the command goroutine never ended")
 	}
-	in.Stop()
+	in.stop()
 	recorded := func() int {
 		count.mu.Lock()
 		defer count.mu.Unlock()
