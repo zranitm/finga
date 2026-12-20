@@ -347,7 +347,6 @@ kind: pvp
 look: {ground: sand, sky: day}
 size: [20, 20]
 terrain: {cell: 4}
-portals: []
 sides:
   - [{at: [10, 4], yaw: 0}]
   - [{at: [10, 16], yaw: 180}]
@@ -360,7 +359,6 @@ kind: pvp
 look: {ground: sand, sky: day}
 size: [40, 20]
 terrain: {cell: 4}
-portals: []
 sides:
   - [{at: [5, 9], yaw: 90}, {at: [5, 11], yaw: 90}]
   - [{at: [35, 9], yaw: 270}, {at: [35, 11], yaw: 270}]

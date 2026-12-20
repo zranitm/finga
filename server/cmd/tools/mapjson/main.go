@@ -227,9 +227,6 @@ func build(dataDir, id string, p sim.Params) (Map, error) {
 		}
 		m.Props = append(m.Props, out)
 	}
-	for _, pt := range f.Portals {
-		m.Portals = append(m.Portals, Portal{Name: pt.Name, At: pt.At, Radius: pt.Radius, To: pt.To.Map})
-	}
 	return m, nil
 }
 

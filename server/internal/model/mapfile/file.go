@@ -1,26 +1,19 @@
 // Package mapfile is the 3D map format (docs/tech/3d-world.md section 4): its YAML, and the sim's geometry and walk grid built from it.
 package mapfile
 
-import "time"
-
 // File is one map as written in data/maps/<id>.yaml. Lengths are metres, angles degrees, positions [x, z] with x east and z north.
 type File struct {
-	Name        string         `yaml:"name"`
-	Kind        string         `yaml:"kind"` // pvp; a region's plan is read as a map of kind region
-	Start       bool           `yaml:"start,omitempty"`
-	Look        Look           `yaml:"look,flow"`
-	Size        [2]float64     `yaml:"size,flow"` // x by z; the edges are walls
-	Terrain     Terrain        `yaml:"terrain"`
-	Solids      []Solid        `yaml:"solids,omitempty"`
-	Props       []Prop         `yaml:"props,omitempty"`
-	Portals     []Portal       `yaml:"portals"`          // a region's gates; a match's map has none
-	Spawns      []Spawn        `yaml:"spawns,omitempty"` // a region's camps
-	PlayerSpawn Place          `yaml:"player_spawn,flow"`
-	NPCs        []NPC          `yaml:"npcs,omitempty"`
-	Sides       [][]Place      `yaml:"sides,omitempty"`     // a pvp map's two sides, each its starting spots
-	PrepWall    []Solid        `yaml:"prep_wall,omitempty"` // a pvp map's solids standing only before a round starts; a battle map's close its bases
-	Bases       []Base         `yaml:"bases,omitempty"`     // a battle map's two, side 1's then side 2's
-	Points      []CapturePoint `yaml:"points,omitempty"`    // a battle map's
+	Name     string         `yaml:"name"`
+	Kind     string         `yaml:"kind"` // pvp; a region's plan is read as a map of kind region
+	Look     Look           `yaml:"look,flow"`
+	Size     [2]float64     `yaml:"size,flow"` // x by z; the edges are walls
+	Terrain  Terrain        `yaml:"terrain"`
+	Solids   []Solid        `yaml:"solids,omitempty"`
+	Props    []Prop         `yaml:"props,omitempty"`
+	Sides    [][]Place      `yaml:"sides,omitempty"`     // a pvp map's two sides, each its starting spots
+	PrepWall []Solid        `yaml:"prep_wall,omitempty"` // a pvp map's solids standing only before a round starts; a battle map's close its bases
+	Bases    []Base         `yaml:"bases,omitempty"`     // a battle map's two, side 1's then side 2's
+	Points   []CapturePoint `yaml:"points,omitempty"`    // a battle map's
 }
 
 // Base is a battle side's circle at At: its spots stand in it, it heals its own side, and the other side's bodies can't enter it.
@@ -90,39 +83,8 @@ type Scatter struct {
 	Seed  int64      `yaml:"seed"`
 }
 
-// Portal is a circle leading to a named portal on another map; players arriving through it stand at its centre.
-type Portal struct {
-	Name   string     `yaml:"name"`
-	At     [2]float64 `yaml:"at,flow"`
-	Radius float64    `yaml:"radius"`
-	To     Target     `yaml:"to,flow"`
-}
-
-// Target is the map and portal a portal leads to.
-type Target struct {
-	Map    string `yaml:"map"`
-	Portal string `yaml:"portal"`
-}
-
-// Spawn keeps up to Max of one mob inside its circle; a missing one returns after Respawn.
-type Spawn struct {
-	Name    string        `yaml:"name"`
-	At      [2]float64    `yaml:"at,flow"`
-	Radius  float64       `yaml:"radius"`
-	Mob     string        `yaml:"mob"`
-	Max     int           `yaml:"max"`
-	Respawn time.Duration `yaml:"respawn"`
-}
-
 // Place is where something stands and the way it faces.
 type Place struct {
-	At  [2]float64 `yaml:"at,flow"`
-	Yaw float64    `yaml:"yaw"`
-}
-
-// NPC is an NPC of npcs.yaml standing on the map.
-type NPC struct {
-	ID  string     `yaml:"id"`
 	At  [2]float64 `yaml:"at,flow"`
 	Yaw float64    `yaml:"yaw"`
 }

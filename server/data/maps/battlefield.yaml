@@ -59,7 +59,6 @@ props:
   - {scatter: {model: dead_tree, area: [118, 60, 22, 30], count: 4, seed: 75}}
   - {scatter: {model: cactus_tall, area: [26, 2, 88, 6], count: 6, seed: 76}}
   - {scatter: {model: cactus_tall, area: [26, 82, 88, 6], count: 6, seed: 77}}
-portals: []
 # each base's fifteen spots, five across and three deep, the front row's middle first; side 1 west facing east, side 2 east facing west
 sides:
   - [{at: [17, 45], yaw: 90}, {at: [17, 41.5], yaw: 90}, {at: [17, 48.5], yaw: 90}, {at: [17, 38], yaw: 90}, {at: [17, 52], yaw: 90},

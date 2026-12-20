@@ -197,11 +197,11 @@ func (l *loader) loadRegion(id string, raw, kitRaw []byte, kit regiongen.Kit) er
 		return err
 	}
 	m := mapfile.Generated(id, regionFile(p), geometry, l.movement)
-	grid, bosses, err := l.regionRules(p, m)
+	grid, bosses, err := l.regionRules(p)
 	if err != nil {
 		return err
 	}
-	if err := l.spots(m, bosses); err != nil {
+	if err := l.regionPlaces(p, m, bosses); err != nil {
 		return err
 	}
 	if err := l.clearance(p); err != nil {
@@ -280,10 +280,37 @@ type regionParts struct {
 	waypoints []gamedata.Waypoint
 	under     string
 	gates     []regiongen.Gate
+	start     bool // new characters start here
+	spawn     gamedata.Point
+	spawnYaw  float64
+	portals   []gamedata.Portal
+	camps     []gamedata.Spawn
+	npcs      []gamedata.Placement
 }
 
 func partsOf(p regiongen.Plan, grid regiongen.AreaGrid, bake string, waypoints []gamedata.Waypoint) regionParts {
-	out := regionParts{bake: bake, grid: grid, waypoints: waypoints, under: p.Under, gates: p.Gates}
+	point := func(at [2]float64) gamedata.Point { return gamedata.Point{X: at[0], Z: at[1]} }
+	out := regionParts{
+		bake: bake, grid: grid, waypoints: waypoints, under: p.Under, gates: p.Gates,
+		start: p.Beginning, spawn: point(p.Start.At), spawnYaw: radians(p.Start.Yaw),
+	}
+	for _, g := range p.Gates {
+		out.portals = append(
+			out.portals,
+			gamedata.Portal{
+				Name: g.Name, At: point(g.At), Radius: g.Radius, TargetMap: g.To.Region, TargetPortal: g.To.Gate,
+			},
+		)
+	}
+	for _, c := range p.Camps {
+		out.camps = append(
+			out.camps,
+			gamedata.Spawn{Mob: c.Mob, Max: c.Max, Respawn: c.Respawn, At: point(c.At), Radius: c.Radius},
+		)
+	}
+	for _, n := range p.NPCs {
+		out.npcs = append(out.npcs, gamedata.Placement{NPC: n.ID, At: point(n.At), Yaw: radians(n.Yaw)})
+	}
 	for _, a := range p.Areas {
 		area := gamedata.Area{
 			ID:       a.ID,
@@ -303,50 +330,26 @@ func partsOf(p regiongen.Plan, grid regiongen.AreaGrid, bake string, waypoints [
 	return out
 }
 
-// regionFile is a region's plan as the map rules read a map's file: its gates are portals, its camps spawns and its start the player spawn.
+// regionFile is the part of a map's file a region's plan sets: its name, kind, sky and size; the rest is the plan's own.
 func regionFile(p regiongen.Plan) mapfile.File {
-	f := mapfile.File{
-		Name: p.Name, Kind: string(gamedata.Region), Look: mapfile.Look{Sky: p.Look.Sky}, Size: p.Size,
-		PlayerSpawn: mapfile.Place{At: p.Start.At, Yaw: p.Start.Yaw}, Start: p.Beginning,
-	}
-	for _, g := range p.Gates {
-		f.Portals = append(
-			f.Portals,
-			mapfile.Portal{
-				Name:   g.Name,
-				At:     g.At,
-				Radius: g.Radius,
-				To:     mapfile.Target{Map: g.To.Region, Portal: g.To.Gate},
-			},
-		)
-	}
-	for _, c := range p.Camps {
-		f.Spawns = append(
-			f.Spawns,
-			mapfile.Spawn{Name: c.Name, At: c.At, Radius: c.Radius, Mob: c.Mob, Max: c.Max, Respawn: c.Respawn},
-		)
-	}
-	for _, n := range p.NPCs {
-		f.NPCs = append(f.NPCs, mapfile.NPC{ID: n.ID, At: n.At, Yaw: n.Yaw})
-	}
-	return f
+	return mapfile.File{Name: p.Name, Kind: string(gamedata.Region), Look: mapfile.Look{Sky: p.Look.Sky}, Size: p.Size}
 }
 
 // regionRules are a region's areas and what stands in them, with where its areas lie and its bosses for the spot checks: every square inside the edge in one area; a hunting area with levels and its own boss, a town with neither and a waypoint, where its dead get up; camps wholly in their hunting area, of its levels; waypoints where a player fits; no spot in the ring.
-func (l *loader) regionRules(p regiongen.Plan, m *mapfile.Map) (regiongen.AreaGrid, []regiongen.Boss, error) {
+func (l *loader) regionRules(p regiongen.Plan) (regiongen.AreaGrid, []regiongen.Boss, error) {
 	areas, err := p.AreaGrid()
 	if err != nil {
 		return areas, nil, err
 	}
-	bosses, err := l.regionSpots(p, m, areas)
+	bosses, err := l.regionSpots(p, areas)
 	return areas, bosses, err
 }
 
-func (l *loader) regionSpots(p regiongen.Plan, m *mapfile.Map, areas regiongen.AreaGrid) ([]regiongen.Boss, error) {
+func (l *loader) regionSpots(p regiongen.Plan, areas regiongen.AreaGrid) ([]regiongen.Boss, error) {
 	if p.Name == "" {
 		return nil, errors.New("needs a name, the one players see")
 	}
-	if err := uniquePortals(m.Portals); err != nil {
+	if err := uniquePortals(p.Gates); err != nil {
 		return nil, err
 	}
 	edge := p.Edge.Width
@@ -385,8 +388,8 @@ func (l *loader) regionSpots(p regiongen.Plan, m *mapfile.Map, areas regiongen.A
 			bosses = append(bosses, *b)
 		}
 	}
-	camps := make([][]mapfile.Spawn, len(p.Areas))
-	for k, c := range p.Camps {
+	camps := make([][]regiongen.Camp, len(p.Areas))
+	for _, c := range p.Camps {
 		i, ok := index[c.Area]
 		switch {
 		case !ok:
@@ -397,7 +400,7 @@ func (l *loader) regionSpots(p regiongen.Plan, m *mapfile.Map, areas regiongen.A
 		if err := within(p, areas, c.At, c.Radius, i); err != nil {
 			return nil, fmt.Errorf("camp %q: %w", c.Name, err)
 		}
-		camps[i] = append(camps[i], m.Spawns[k])
+		camps[i] = append(camps[i], c)
 	}
 	for i, a := range p.Areas {
 		if err := l.spawnRules(camps[i], a.Levels, "area"); err != nil {
