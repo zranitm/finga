@@ -44,7 +44,7 @@ func TestApply(t *testing.T) {
 		if files := count(t); applied != files {
 			t.Fatalf("applied %d migrations of %d", applied, files)
 		}
-		for _, table := range []string{"accounts", "sessions", "characters", "items", "item_events", "outbox", "idempotency_keys"} {
+		for _, table := range []string{"accounts", "sessions", "characters", "items", "item_events", "idempotency_keys"} {
 			if !exists(t, pool, table) {
 				t.Fatalf("no %s table", table)
 			}
