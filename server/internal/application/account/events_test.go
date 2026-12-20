@@ -3,7 +3,6 @@ package account_test
 import (
 	"context"
 	"testing"
-	"time"
 
 	application "finga/internal/application/account"
 )
@@ -34,12 +33,12 @@ func TestTheSubscriptionHearsOfEachEndedSession(t *testing.T) {
 		application.Revoked{Account: acc.ID, Reason: application.RevokeLogout},
 	}
 	for _, w := range want {
-		select {
+		select { // each call queues its event before it returns
 		case got := <-sub.C():
 			if got != w {
 				t.Fatalf("got %+v, want %+v", got, w)
 			}
-		case <-time.After(time.Second):
+		default:
 			t.Fatalf("no %+v was told", w)
 		}
 	}
