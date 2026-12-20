@@ -1,4 +1,4 @@
-package playerclient
+package client
 
 import (
 	"context"

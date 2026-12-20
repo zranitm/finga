@@ -1,4 +1,4 @@
-package playerclient_test
+package client_test
 
 import (
 	"context"
@@ -13,7 +13,7 @@ import (
 	"github.com/coder/websocket"
 
 	clientv1 "finga/api/gen/client/v1"
-	"finga/internal/handler/playerclient"
+	"finga/internal/client"
 	"finga/internal/handler/protocol"
 	"finga/pkg/retry"
 	"finga/pkg/wsconn"
@@ -34,14 +34,14 @@ func TestSignUpFindsATakenAccountAndLoginGivesAToken(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	api := playerclient.API{URL: srv.URL}
-	if made, err := api.SignUp(t.Context(), "new", playerclient.Password); !made || err != nil {
+	api := client.API{URL: srv.URL}
+	if made, err := api.SignUp(t.Context(), "new", client.Password); !made || err != nil {
 		t.Errorf("a new account: made %v, %v", made, err)
 	}
-	if made, err := api.SignUp(t.Context(), "taken", playerclient.Password); made || err != nil {
+	if made, err := api.SignUp(t.Context(), "taken", client.Password); made || err != nil {
 		t.Errorf("a taken one: made %v, %v", made, err)
 	}
-	if token, err := api.Login(t.Context(), "ann", playerclient.Password); token != "tok-ann" || err != nil {
+	if token, err := api.Login(t.Context(), "ann", client.Password); token != "tok-ann" || err != nil {
 		t.Errorf("login %q, %v", token, err)
 	}
 }
@@ -56,13 +56,13 @@ func TestACallSendsItsTokenAndBodyAndNamesARefusal(t *testing.T) {
 		_, _ = w.Write([]byte(`{"name":"Ayla"}`))
 	}))
 	defer srv.Close()
-	api := playerclient.API{URL: srv.URL}
+	api := client.API{URL: srv.URL}
 	var out struct{ Name string }
 	if err := api.Call(t.Context(), http.MethodGet, "/api/x", "tok", nil, &out); err != nil || out.Name != "Ayla" {
 		t.Errorf("with its token: %+v, %v", out, err)
 	}
 	err := api.Call(t.Context(), http.MethodGet, "/api/x", "", nil, nil)
-	r, ok := errors.AsType[*playerclient.Refused](err)
+	r, ok := errors.AsType[*client.Refused](err)
 	if !ok || r.Status != http.StatusUnauthorized || r.Call != "GET /api/x" {
 		t.Errorf("without it: %v", err)
 	}
@@ -78,9 +78,9 @@ func TestRetryWaitsOutABusyServerAndStopsAtTheContext(t *testing.T) {
 		_, _ = w.Write([]byte(`{}`))
 	}))
 	defer srv.Close()
-	api := playerclient.API{URL: srv.URL}
+	api := client.API{URL: srv.URL}
 	call := func() error { return api.Call(t.Context(), http.MethodGet, "/x", "", nil, nil) }
-	if err := playerclient.Retry(t.Context(), retry.Backoff(time.Millisecond, 5*time.Millisecond), call); err != nil {
+	if err := client.Retry(t.Context(), retry.Backoff(time.Millisecond, 5*time.Millisecond), call); err != nil {
 		t.Fatalf("two busy answers then ok: %v", err)
 	}
 	if calls.Load() != 3 {
@@ -90,8 +90,8 @@ func TestRetryWaitsOutABusyServerAndStopsAtTheContext(t *testing.T) {
 	calls.Store(0)
 	missing := httptest.NewServer(http.NotFoundHandler())
 	defer missing.Close()
-	gone := playerclient.API{URL: missing.URL}
-	err := playerclient.Retry(t.Context(), retry.Backoff(time.Millisecond, time.Millisecond), func() error {
+	gone := client.API{URL: missing.URL}
+	err := client.Retry(t.Context(), retry.Backoff(time.Millisecond, time.Millisecond), func() error {
 		calls.Add(1)
 		return gone.Call(t.Context(), http.MethodGet, "/x", "", nil, nil)
 	})
@@ -105,11 +105,11 @@ func TestRetryWaitsOutABusyServerAndStopsAtTheContext(t *testing.T) {
 	defer always.Close()
 	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
 	defer cancel()
-	busy := playerclient.API{URL: always.URL}
-	err = playerclient.Retry(ctx, retry.Backoff(time.Millisecond, 5*time.Millisecond), func() error {
+	busy := client.API{URL: always.URL}
+	err = client.Retry(ctx, retry.Backoff(time.Millisecond, 5*time.Millisecond), func() error {
 		return busy.Call(context.Background(), http.MethodGet, "/x", "", nil, nil)
 	})
-	if !playerclient.Busy(err) {
+	if !client.Busy(err) {
 		t.Errorf("a server busy for good ended with %v, want its last refusal", err)
 	}
 }
@@ -154,7 +154,7 @@ func TestAConnectionSaysHelloAndAwaitsTheWelcome(t *testing.T) {
 	var origin atomic.Value
 	srv := welcomeServer(t, &origin)
 	defer srv.Close()
-	conn, err := playerclient.Dial(t.Context(), srv.URL, playerclient.DialOptions{Origin: "http://page.test"})
+	conn, err := client.Dial(t.Context(), srv.URL, client.DialOptions{Origin: "http://page.test"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +183,7 @@ func TestAwaitEndsWithTheConnectionAndWithItsTimeout(t *testing.T) {
 	var origin atomic.Value
 	srv := welcomeServer(t, &origin)
 	defer srv.Close()
-	conn, err := playerclient.Dial(t.Context(), srv.URL, playerclient.DialOptions{})
+	conn, err := client.Dial(t.Context(), srv.URL, client.DialOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -218,10 +218,10 @@ func TestAReaderThatBlocksLetsGoWhenToldAndOneThatDropsNeverHolds(t *testing.T) 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			quit := make(chan struct{})
-			conn, err := playerclient.Dial(
+			conn, err := client.Dial(
 				t.Context(),
 				srv.URL,
-				playerclient.DialOptions{Buffer: 1, Block: tt.block, Quit: quit},
+				client.DialOptions{Buffer: 1, Block: tt.block, Quit: quit},
 			)
 			if err != nil {
 				t.Fatal(err)
@@ -264,10 +264,10 @@ func TestAFrameThatWontDecodeIsToldAndSkipped(t *testing.T) {
 	}))
 	defer srv.Close()
 	bad := make(chan error, 4)
-	conn, err := playerclient.Dial(
+	conn, err := client.Dial(
 		t.Context(),
 		srv.URL,
-		playerclient.DialOptions{OnBadFrame: func(err error) { bad <- err }},
+		client.DialOptions{OnBadFrame: func(err error) { bad <- err }},
 	)
 	if err != nil {
 		t.Fatal(err)

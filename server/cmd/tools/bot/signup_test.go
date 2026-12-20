@@ -13,7 +13,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"finga/internal/handler/playerclient"
+	"finga/internal/client"
 )
 
 // node is a fake node's sign-up calls: each path refused 429 its first refuse[path] times, and how many hashing calls ran at once at most.
@@ -103,7 +103,7 @@ func TestASignUpRetriesABusyRefusal(t *testing.T) {
 			"http://server",
 			0,
 			make(chan struct{}, 1),
-		).signUp(ctx); err == nil || playerclient.Busy(err) ||
+		).signUp(ctx); err == nil || client.Busy(err) ||
 			ctx.Err() != nil {
 			t.Errorf("a conflict: %v, retried till %v", err, ctx.Err())
 		}

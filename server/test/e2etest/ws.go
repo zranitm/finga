@@ -8,7 +8,7 @@ import (
 	"time"
 
 	clientv1 "finga/api/gen/client/v1"
-	"finga/internal/handler/playerclient"
+	"finga/internal/client"
 	"finga/internal/handler/protocol"
 	"finga/pkg/wsconn"
 )
@@ -18,7 +18,7 @@ type Player struct {
 	t     *testing.T
 	ID    string
 	Token string // the session token after Hello rotated it
-	Conn  *playerclient.Conn
+	Conn  *client.Conn
 	msgs  chan wsconn.Message
 	done  chan struct{}    // closed when the reader stops (connection closed)
 	held  []wsconn.Message // read past by hello, for the next read
@@ -44,11 +44,11 @@ func (p *Player) NextSeq() uint32 {
 // Enter signs username up, creates their character and connects it, checking the Welcome names it.
 func (s *Stack) Enter(t *testing.T, username, charName, class string) *Player {
 	t.Helper()
-	api := playerclient.API{URL: s.URL}
-	if made, err := api.SignUp(t.Context(), username, playerclient.Password); err != nil || !made {
+	api := client.API{URL: s.URL}
+	if made, err := api.SignUp(t.Context(), username, client.Password); err != nil || !made {
 		t.Fatalf("sign up %s: made %t, %v", username, made, err)
 	}
-	token, err := api.Login(t.Context(), username, playerclient.Password)
+	token, err := api.Login(t.Context(), username, client.Password)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,10 +119,10 @@ func (s *Stack) Connect(t *testing.T, id string) *Player {
 	defer cancel()
 	// A same-page browser Origin, so the server's origin check runs as it does for players.
 	p := &Player{t: t, ID: id, msgs: make(chan wsconn.Message, 1024), done: make(chan struct{}), stack: s}
-	conn, err := playerclient.Dial(
+	conn, err := client.Dial(
 		ctx,
 		s.URL,
-		playerclient.DialOptions{
+		client.DialOptions{
 			Origin:     s.URL,
 			Block:      true,
 			OnBadFrame: func(err error) { p.bad.CompareAndSwap(nil, &err) },
@@ -140,7 +140,7 @@ func (s *Stack) Connect(t *testing.T, id string) *Player {
 	p.Conn = conn
 	go func() {
 		defer close(p.done)
-		view := protocol.NewExpander(id)
+		view := client.NewExpander(id)
 		forward := func(m wsconn.Message) {
 			switch d := m.Data.(type) {
 			case *clientv1.Snapshot:

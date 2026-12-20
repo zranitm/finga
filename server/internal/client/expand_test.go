@@ -1,4 +1,4 @@
-package protocol_test
+package client_test
 
 import (
 	"math"
@@ -7,12 +7,12 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
-	"finga/internal/handler/protocol"
+	"finga/internal/client"
 )
 
 // A step moves the view held by whole centimetres from where its place rounds to, and says only what changed; the player's own steps are left out.
 func TestAnExpanderReadsStepsAgainstTheViewsHeld(t *testing.T) {
-	e := protocol.NewExpander("a")
+	e := client.NewExpander("a")
 	e.Snapshot(&clientv1.Snapshot{
 		Players: []*clientv1.PlayerView{
 			{Id: "a", Slot: 1, X: 10},
@@ -54,7 +54,7 @@ func TestAnExpanderReadsStepsAgainstTheViewsHeld(t *testing.T) {
 
 // A body sent both ways in one frame, a step in the cell it left and its whole view in the cell it came to, ends as the whole view says, and is last in the frame's views.
 func TestAnExpanderTakesAWholeViewAsAFramesLastWordOnABody(t *testing.T) {
-	e := protocol.NewExpander("a")
+	e := client.NewExpander("a")
 	e.Snapshot(&clientv1.Snapshot{
 		Players: []*clientv1.PlayerView{{Id: "a", Slot: 1}, {Id: "r", Slot: 2, X: 20, Name: "Robin"}},
 		Mobs:    []*clientv1.MobView{{Id: 9, X: 3, Type: "green_slime"}},
@@ -81,7 +81,7 @@ func TestAnExpanderTakesAWholeViewAsAFramesLastWordOnABody(t *testing.T) {
 
 // A whole view of another body, or a mob, is held and returned at the centimetre, as a step leaves it, so it matches the world's kept body; the player's own view stays exact.
 func TestAnExpanderHoldsOthersWholeViewsAtTheCentimetre(t *testing.T) {
-	e := protocol.NewExpander("a")
+	e := client.NewExpander("a")
 	d := &clientv1.Delta{
 		Players: []*clientv1.PlayerView{
 			{Id: "a", Slot: 1, X: 10.0049, Z: 5.1234},

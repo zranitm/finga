@@ -20,7 +20,7 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/cmd/tools/internal/spend"
-	"finga/internal/handler/playerclient"
+	"finga/internal/client"
 	"finga/internal/handler/protocol"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/load"
@@ -248,7 +248,7 @@ func (s *stats) add(o stats) {
 }
 
 type bot struct {
-	view     *protocol.Expander // the frames' steps back into whole views
+	view     *client.Expander // the frames' steps back into whole views
 	url      string
 	name     string
 	charName string // 3 to 12 letters and digits
@@ -258,7 +258,7 @@ type bot struct {
 	world    *world
 	start    time.Time     // the session's
 	hashing  chan struct{} // a slot for each password hash the server runs at once, which every bot shares
-	api      playerclient.API
+	api      client.API
 	rng      *rand.Rand
 
 	mu    sync.Mutex
@@ -267,7 +267,7 @@ type bot struct {
 	token string
 
 	// world state, owned by the play loop
-	conn    *playerclient.Conn
+	conn    *client.Conn
 	quit    chan struct{} // closed as the bot hangs up, so the reader never blocks on the messages
 	mapID   string
 	x, y, z float64
@@ -415,7 +415,7 @@ func newBot(url, name, charName string, index int) *bot {
 		name:        name,
 		charName:    charName,
 		index:       index,
-		api:         playerclient.API{URL: url},
+		api:         client.API{URL: url},
 		rng:         rand.New(rand.NewPCG(uint64(index), uint64(time.Now().UnixNano()))),
 		kills:       newKills(),
 		born:        time.Now(),
@@ -476,7 +476,7 @@ func (b *bot) play(ctx context.Context, all []*bot) {
 func (b *bot) signUp(ctx context.Context) (string, error) {
 	err := b.retried(ctx, func() error {
 		return b.hashed(ctx, func() error {
-			_, err := b.api.SignUp(ctx, b.name, playerclient.Password)
+			_, err := b.api.SignUp(ctx, b.name, client.Password)
 			return err
 		})
 	})
@@ -505,7 +505,7 @@ func (b *bot) signUp(ctx context.Context) (string, error) {
 func (b *bot) login(ctx context.Context) (string, error) {
 	var token string
 	err := b.hashed(ctx, func() (err error) {
-		token, err = b.api.Login(ctx, b.name, playerclient.Password)
+		token, err = b.api.Login(ctx, b.name, client.Password)
 		return err
 	})
 	return token, err
@@ -530,7 +530,7 @@ const (
 
 // retried runs call until it isn't refused as busy, waiting longer each time, or until ctx ends.
 func (b *bot) retried(ctx context.Context, call func() error) error {
-	return playerclient.Retry(ctx, retry.Backoff(backoffFirst, backoffMost), call)
+	return client.Retry(ctx, retry.Backoff(backoffFirst, backoffMost), call)
 }
 
 // enter connects and waits for the bot's first Snapshot; on failure it hangs up again.
@@ -538,7 +538,7 @@ func (b *bot) enter(ctx context.Context, token string) (err error) {
 	dialCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	b.quit = make(chan struct{})
-	conn, err := playerclient.Dial(dialCtx, b.url, playerclient.DialOptions{
+	conn, err := client.Dial(dialCtx, b.url, client.DialOptions{
 		Buffer:     4096,
 		Block:      true, // the bot reads every message: none is dropped
 		Quit:       b.quit,
@@ -744,7 +744,7 @@ func (b *bot) killed(n int) {
 func (b *bot) observe(m wsconn.Message) {
 	b.count(func(s *stats) { s.messages++ })
 	if b.view == nil {
-		b.view = protocol.NewExpander(b.id)
+		b.view = client.NewExpander(b.id)
 	}
 	switch d := m.Data.(type) {
 	case *clientv1.Snapshot:
