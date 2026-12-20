@@ -263,16 +263,16 @@ linters:
             - pkg: finga/internal/players
               desc: the players call the push package, never the reverse
         players-private:
-          files: ["**/internal/application/**", "**/internal/model/**", "**/internal/repository/**", "**/internal/adapter/**", "!**/internal/adapter/players/**", "!**/internal/model/players/**"]
+          files: ["**/internal/application/**", "**/internal/model/**", "**/internal/repository/**", "**/internal/adapter/**", "!**/internal/model/players/**"]
           deny:
             - pkg: finga/internal/players
-              desc: only the transport, the handlers and the wiring, and the players' own adapters, import them
+              desc: only the transport, the handlers and the wiring import them
             - pkg: finga/internal/model/players
-              desc: only the transport, the handlers, the push packages and the wiring, and the players' own adapters, import the players' model
+              desc: only the transport, the handlers, the push packages and the wiring import the players' model
         # A module's layers below its facade are its own: only its layers and the wiring, internal/dependencies, import them; the end-to-end tests have their own rule.
         # The transport's tests drive every module's handler together, as the wiring does.
         account-private:
-          files: ["$all", "!**/internal/application/account/**", "!**/internal/model/account/**", "!**/internal/repository/account/**", "!**/internal/handler/account/**", "!**/internal/players/**", "!**/internal/adapter/players/**", "!**/internal/dependencies/**", "!**/server/test/**", "!**/internal/handler/{character,item,pvp,social,world,transport}/**", "!**/internal/push/**"]
+          files: ["$all", "!**/internal/application/account/**", "!**/internal/model/account/**", "!**/internal/repository/account/**", "!**/internal/handler/account/**", "!**/internal/players/**", "!**/internal/dependencies/**", "!**/server/test/**", "!**/internal/handler/{character,item,pvp,social,world,transport}/**", "!**/internal/push/**"]
           deny:
             - pkg: finga/internal/application/account/
               desc: only the account module's own layers and the wiring import below its facade
@@ -311,7 +311,7 @@ linters:
             - pkg: finga/internal/metrics/item
               desc: only the item module's own layers and the wiring import below its facade
         social-private:
-          files: ["$all", "!**/internal/application/social/**", "!**/internal/model/social/**", "!**/internal/repository/social/**", "!**/internal/handler/social/**", "!**/internal/metrics/social/**", "!**/internal/dependencies/**", "!**/server/test/**", "!**/internal/adapter/players/social_test.go", "!**/internal/handler/transport/*_test.go"]
+          files: ["$all", "!**/internal/application/social/**", "!**/internal/model/social/**", "!**/internal/repository/social/**", "!**/internal/handler/social/**", "!**/internal/metrics/social/**", "!**/internal/dependencies/**", "!**/server/test/**", "!**/internal/handler/transport/*_test.go"]
           deny:
             - pkg: finga/internal/application/social/
               desc: only the social module's own layers and the wiring import below its facade
@@ -356,8 +356,6 @@ linters:
             - pkg: finga/internal/players
               desc: an end-to-end test drives the game through its API and the wiring
             - pkg: finga/internal/model/players
-              desc: an end-to-end test drives the game through its API and the wiring
-            - pkg: finga/internal/adapter/players
               desc: an end-to-end test drives the game through its API and the wiring
             - pkg: finga/internal/application/character/
               desc: an end-to-end test drives the game through its API and the wiring
