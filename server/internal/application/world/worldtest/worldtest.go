@@ -21,7 +21,6 @@ import (
 	"github.com/google/uuid"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"go.opentelemetry.io/otel/trace"
-	"golang.org/x/sync/errgroup"
 
 	"finga/internal/application/world/holds"
 	"finga/internal/application/world/instance"
@@ -696,20 +695,28 @@ type loop struct {
 	run  func(ctx context.Context) error
 }
 
-// runVital runs the loops until ctx ends: one that ends before ctx does, even with nil, is an error that stops the rest, and a panic is caught.
+// runVital runs the loops until ctx ends: one that ends before ctx does, even with nil, is an error that stops the rest, and a panic is caught. It returns every loop's error, so none hides another, as the process does.
 func runVital(ctx context.Context, loops ...loop) error {
-	group, loopsCtx := errgroup.WithContext(ctx)
-	for _, l := range loops {
-		group.Go(func() (err error) {
-			defer panics.Capture(&err)
-			err = l.run(loopsCtx)
-			if err == nil && ctx.Err() == nil {
-				return fmt.Errorf("%s: stopped before shutdown", l.name)
+	loopsCtx, stop := context.WithCancel(ctx)
+	defer stop()
+	errs := make([]error, len(loops))
+	var wg sync.WaitGroup
+	for k, l := range loops {
+		wg.Go(func() {
+			defer func() {
+				if errs[k] != nil {
+					stop()
+				}
+			}()
+			defer panics.Capture(&errs[k])
+			errs[k] = l.run(loopsCtx)
+			if errs[k] == nil && loopsCtx.Err() == nil {
+				errs[k] = fmt.Errorf("%s: stopped before shutdown", l.name)
 			}
-			return err
 		})
 	}
-	return group.Wait()
+	wg.Wait()
+	return errors.Join(errs...)
 }
 
 // NewWorld builds a World over data with o filled in.
