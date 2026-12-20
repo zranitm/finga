@@ -46,7 +46,6 @@ solids:
   - {cylinder: [30, 29], radius: 1.6, height: 4.5, model: pillar}
 props:
   - {scatter: {model: sand_pebbles, area: [6, 6, 32, 32], count: 30, seed: 7}}
-portals: []
 # side 1 south facing north, side 2 north facing south, the middle spot first so 1v1 meets head on
 sides:
   - [{at: [22, 15], yaw: 0}, {at: [18, 15], yaw: 0}, {at: [26, 15], yaw: 0}]

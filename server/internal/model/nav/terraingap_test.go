@@ -179,7 +179,7 @@ func TestNoSolidLeavesAGapByTheTerrainOnlyAPlayerFits(t *testing.T) {
 	}
 }
 
-// gapFixture is a strip between two banks with a snow weasel, 2.625 m across, roaming it: one boulder 1.98 m from the north bank, which only a player fits, one 3.2 m from it, and a pine hugging it.
+// gapFixture is a strip between two banks, 2.625 m across, with a snow weasel roaming it from (15, 9) in a circle of 3 m, a gate at (2, 10) and the player's spawn at (3.5, 10): one boulder 1.98 m from the north bank, which only a player fits, one 3.2 m from it, and a pine hugging it.
 const gapFixture = `
 name: Gaps
 kind: hunting
@@ -196,11 +196,6 @@ solids:
   - {cylinder: [8, 12], radius: 2.52, height: 2.31, model: boulder}
   - {cylinder: [22, 10.78], radius: 2.52, height: 2.31, model: boulder}
   - {cylinder: [15, 16], radius: 0.34, height: 6.5, model: tree_pine}
-portals:
-  - {name: west, at: [2, 10], radius: 1.2, to: {map: town, portal: to_forest}}
-spawns:
-  - {name: weasel, at: [15, 9], radius: 3, mob: snow_weasel, max: 1, respawn: 12s}
-player_spawn: {at: [3.5, 10], yaw: 90}
 `
 
 // The gap check finds the one gap a player fits and the weasel doesn't, and passes the wide gap and the hug.
@@ -215,14 +210,8 @@ func TestTheTerrainGapCheckFindsTheGapOnlyAPlayerFits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	starts := []nav.Point{mapfile.Point(m.PlayerSpawn.At)}
-	for _, pt := range m.Portals {
-		starts = append(starts, mapfile.Point(pt.At))
-	}
-	var homes []home
-	for _, sp := range m.Spawns {
-		homes = append(homes, home{"spawn " + sp.Name, sp.Mob, mapfile.Point(sp.At), sp.Radius})
-	}
+	starts := []nav.Point{{X: 3.5, Z: 10}, {X: 2, Z: 10}} // the player's spawn, and the gate to the west
+	homes := []home{{"spawn weasel", "snow_weasel", nav.Point{X: 15, Z: 9}, 3}}
 	got := terrainGaps(t, data, ground{id: "gaps", geo: m.Geometry, grid: m.Grid, starts: starts, homes: homes}, p)
 	if len(got) != 1 {
 		t.Fatalf("found %d gaps, want the one by the boulder at (8, 12): %v", len(got), got)

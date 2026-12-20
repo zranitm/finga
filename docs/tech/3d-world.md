@@ -72,7 +72,6 @@ solids:                                  # nothing walks through them; a top low
 props:                                   # looks only
   - {at: [12, 8], model: grass_tuft}
   - {scatter: {model: sand_pebbles, area: [6, 6, 32, 32], count: 30, seed: 7}}
-portals: []                              # a region's gates; a match's map has none
 sides:                                   # a match's two sides, each its starting spots
   - [{at: [22, 15], yaw: 0}, {at: [18, 15], yaw: 0}, {at: [26, 15], yaw: 0}]
   - [{at: [22, 29], yaw: 180}, {at: [18, 29], yaw: 180}, {at: [26, 29], yaw: 180}]
@@ -80,7 +79,7 @@ prep_wall:                               # solids standing only before a round s
   - {box: [22, 22, 40, 0.6], height: 3, model: prep_wall}
 ```
 
-A region's plan adds `spawns` (its camps: `{name, at, radius, mob, max, respawn}`), `portals` (`{name, at, radius, to: {map, portal}}`), `player_spawn` and `npcs`; a battle map adds `bases` and `points`.
+A map file is a match's map: a battle map adds `bases` and `points`. A region's gates, camps, start and NPCs are its plan's (`regions/<id>.yaml`: `gates`, `camps`, `start` and `npcs`), which the loader checks where they stand and turns into the map's portals, spawns, player spawn and NPCs, with no map file between; a map file with any of them is refused as an unknown key.
 - A box is `[x, z, width, depth]` about its centre. Its width runs across its yaw and its depth along it. An area is `[x, z, width, depth]` from its south-west corner.
 - A solid's `height` is above the terrain at its centre.
 - A map's walk grid (`gamedata.Map.Grid`) is built by the loader, once per process for every map of the same geometry and params, so no tick waits on it and the tests' hundreds of loads share it.
@@ -112,7 +111,7 @@ A region's plan adds `spawns` (its camps: `{name, at, radius, mob, max, respawn}
 - Walkable ground is ground level: a spot on a solid more than `step` tall, such as up a tree, is refused.
 - A camp or a boss's area doesn't overlap a portal, since mobs keep off portals.
 - A gate's target map and gate exist, and a gate doesn't lead to itself; an NPC is in `npcs.yaml` and stands on no other's place; a camp's mob exists and is no field boss; a boss is a boss, of at least the area's top level.
-- A match map has no portals, camps or NPCs, no player spawn, two sides with their spots, and a prep wall; a battle map has two bases, apart, and its points. `start` is on the one region new characters begin in, and every boss and NPC stands on some region.
+- A match map has two sides with their spots and a prep wall (it has no field for portals, camps, NPCs, a start or a player spawn); a battle map has two bases, apart, and its points. `start` is on the one region new characters begin in, and every boss and NPC stands on some region.
 
 **Authoring:** a barrier meant to stop players is a solid whose top is more than 2.2 m above the ground beside it (`step` plus the jump's 1.9 m peak), or terrain rising more than 1.9 m within one cell. A 1 m crate stops nobody. A cliff spread over several steep cells can be climbed in jumps, one cell at a time, so hills and mesas are for ground that players can reach.
 
