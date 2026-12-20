@@ -171,7 +171,6 @@ func (m *Module) handIn(
 			t.Item,
 			t.Quantity,
 			model.EventHandedIn,
-			model.NoticeHandedIn,
 			cause,
 			now,
 		)

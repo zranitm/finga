@@ -1,25 +1,7 @@
 -- +goose Up
 -- The module stamps every table's created_at and updated_at from its own clock: with no default or trigger, a write that leaves one out fails on NOT NULL.
 
--- The outbox (pkg/outbox) and idempotency keys (pkg/idempotency), in the shape those packages write, owned by the item module, their only user.
-CREATE TABLE outbox (
-  id           bigserial PRIMARY KEY,
-  event_id     uuid NOT NULL UNIQUE,
-  topic        text NOT NULL,
-  key          text NOT NULL,
-  type         text NOT NULL,
-  content_type text NOT NULL,                  -- application/json now, protobuf in Stage 2
-  payload      bytea NOT NULL,
-  occurred_at  timestamptz NOT NULL,
-  published_at timestamptz,                    -- set by the relay (Stage 2)
-  created_at   timestamptz NOT NULL,
-  updated_at   timestamptz NOT NULL
-);
-CREATE INDEX outbox_unpublished ON outbox (id) WHERE published_at IS NULL;
--- Rows are deleted oldest first: published ones a while after publishing, and in Stage 1 unpublished ones past their TTL.
-CREATE INDEX outbox_published_by_age ON outbox (published_at) WHERE published_at IS NOT NULL;
-CREATE INDEX outbox_unpublished_by_age ON outbox (created_at) WHERE published_at IS NULL;
-
+-- Idempotency keys (pkg/idempotency), in the shape that package writes, owned by the item module, its only user.
 CREATE TABLE idempotency_keys (
   owner        text NOT NULL,                  -- account ID
   scope        text NOT NULL,                  -- command type
@@ -137,4 +119,3 @@ DROP TABLE starter_grants;
 DROP TABLE item_events;
 DROP TABLE items;
 DROP TABLE idempotency_keys;
-DROP TABLE outbox;

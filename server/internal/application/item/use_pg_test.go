@@ -25,7 +25,7 @@ func TestUse(t *testing.T) {
 			gel = it
 		}
 	}
-	t.Run("one from the stack, with its history and its notice", func(t *testing.T) {
+	t.Run("one from the stack, with its history", func(t *testing.T) {
 		res, replayed, err := h.svc.Use(
 			ctx,
 			h.actor,
@@ -40,9 +40,6 @@ func TestUse(t *testing.T) {
 			potion.ID,
 		) != 1 {
 			t.Fatal("no used event")
-		}
-		if h.count(t, `SELECT count(*) FROM outbox WHERE type = 'ItemUsed'`) != 1 {
-			t.Fatal("no ItemUsed outbox event")
 		}
 	})
 	t.Run("the same key again changes nothing more, and says so", func(t *testing.T) {

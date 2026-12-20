@@ -9,10 +9,10 @@ The game as built: one flow diagram per built feature, at the same path and ID a
 
 | Feature | Journey |
 | --- | --- |
-| [A1. Sign up and log in](../prd/account-and-character/a1-sign-up-and-log-in.md) | to come |
-| [A2. Create a character](../prd/account-and-character/a2-create-a-character.md) | to come |
-| [A3. Character slots and select](../prd/account-and-character/a3-character-slots-and-select.md) | to come |
-| [A4. Appearance customization](../prd/account-and-character/a4-appearance-customization.md) | to come |
+| A1. Sign up and log in | [Journey](./account-and-character/a1-sign-up-and-log-in.md) · [PRD](../prd/account-and-character/a1-sign-up-and-log-in.md) |
+| A2. Create a character | [Journey](./account-and-character/a2-create-a-character.md) · [PRD](../prd/account-and-character/a2-create-a-character.md) |
+| A3. Character slots and select | [Journey](./account-and-character/a3-character-slots-and-select.md) · [PRD](../prd/account-and-character/a3-character-slots-and-select.md) |
+| [A4. Appearance customization](../prd/account-and-character/a4-appearance-customization.md) | not built |
 
 ## B. World and movement
 

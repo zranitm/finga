@@ -115,9 +115,8 @@ func TestATrySucceedsAndKeepsItsRoll(t *testing.T) {
 			t,
 			`SELECT count(*) FROM item_events WHERE kind = 'used' AND cause_type = 'enhance' AND quantity_delta = -1`,
 		) != 1 ||
-		h.count(t, `SELECT count(*) FROM wallet_events WHERE cause_type = 'enhance' AND delta = -20`) != 1 ||
-		h.count(t, `SELECT count(*) FROM outbox WHERE type = 'ItemEnhanced'`) != 1 {
-		t.Fatal("the try left no record, event or notice")
+		h.count(t, `SELECT count(*) FROM wallet_events WHERE cause_type = 'enhance' AND delta = -20`) != 1 {
+		t.Fatal("the try left no record or event")
 	}
 	if len(res.Changed) == 0 || res.Revision == 0 {
 		t.Fatalf("changed %+v at revision %d; want the weapon's and the stones' slots", res.Changed, res.Revision)

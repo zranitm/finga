@@ -16,6 +16,8 @@ import (
 	"finga/pkg/idempotency/idempotencypg"
 )
 
+var errBoom = errors.New("boom")
+
 func run(
 	ctx context.Context,
 	pool dbx.Beginner,

@@ -177,9 +177,8 @@ at `admin.addr` (127.0.0.1:9200) when `admin.enabled` is set; `database.max_conn
 | `http.account_limit` | `per_second` (2), `burst` (10): each account's REST bucket, beside the listener's `addr` and `cors_origins` |
 | `account`   | `password` (`time`, `memory_kib`, `threads`, `concurrent`, `wait`), the Argon2id cost; `sessions` (`keep` 720h, `prune_*`) |
 | `players`   | `connections` (`join_timeout` 5s, `check_interval` 1m), the live connections |
-| `item`      | `idempotency_keys` (`keep` 24h, `prune_*`); `outbox` (`published_keep` 24h, `unpublished_keep` 168h, `prune_*`) |
+| `item`      | `idempotency_keys` (`keep` 24h, `prune_*`) |
 | `world`     | `tick_rate_hz` (20), `checkpoint_interval` (30s), `flush_timeout` (10s), `item_calls.workers` (8) |
-| `social`    | `members` (`keep` 1h, `prune_*`)                                                  |
 
 Account, character and item use the shared `database`; migrate reads
 `database` and `log` from its own file.
@@ -278,12 +277,7 @@ Compose and the deploy run that one binary:
   module after the character commits.
 - **`item`** holds the items: append-only history, where every change is an
   item event and three invariant checks, run by the tests
-  (`internal/repository/item/itemtest`), tie quantities to events. Grants, loots,
-  discards, uses and hand-ins also write an event to the outbox, for Stage
-  2's relay to publish. A published row is deleted a day after
-  `published_at`. In Stage 1 nothing publishes, so `outbox.unpublished_keep`
-  deletes unsent rows after 7 days. When the relay arrives, set it to 0
-  (off), or the deletion loses events the relay hasn't sent.
+  (`internal/repository/item/itemtest`), tie quantities to events.
 - **`world`** runs one actor per map at 20 Hz: inputs applied in sequence
   order, movement in fixed sub-steps shared with the client as test
   vectors, mobs, combat, EXP, drops, portals, and a delta to every player
@@ -324,7 +318,7 @@ facade its own, and checks the rest of the import direction: composition
 roots → modules → the shared
 kernel (`internal/model/kernel`, `internal/model/gamedata`, `internal/model/sim`,
 `internal/model/progression`) → `pkg/`, the generic parts (config loading, the
-transaction helper with retries on `cenkalti/backoff`, idempotency keys, the outbox, keyed rate
+transaction helper with retries on `cenkalti/backoff`, idempotency keys, keyed rate
 limits on `golang.org/x/time/rate`, the tick loop, the WebSocket connection and its message router, typed IDs, the
 stream hub the modules' subscribers follow, Testcontainers glue).
 
