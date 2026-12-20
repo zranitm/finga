@@ -7,7 +7,7 @@ import { Modal } from '@/components/Modal';
 import { carried, carry } from '@/features/shared/drag';
 import { Gold } from '@/features/shared/Gold';
 import { ItemDetails, useItemHover } from '@/features/shared/ItemHover';
-import { itemName, starClass } from '@/features/shared/items';
+import { itemName, starClass, starMarks, starsOf } from '@/features/shared/items';
 import { ItemTile, ItemTileContent } from '@/features/shared/ItemTile';
 import { useItemRequests } from '@/features/shared/useItemRequests';
 import { WorldWindow } from '@/features/shared/WorldWindow';
@@ -33,6 +33,7 @@ export interface InventoryWindowProps {
 const tabLabels: Readonly<Record<Tab, string>> = { equip: 'Equip', use: 'Use', etc: 'Etc' };
 
 const DISCARD_MANY = 'discard-many'; // the one batch discard's pending request
+const VALUABLE_STARS = 4; // a discard of an item this many stars or more names it in its confirm
 const TILES_SHOWN = 8; // the batch confirm draws this many tiles, then "+N more"
 
 /** The batch confirm's question: how many items; the tiles above it show which. */
@@ -40,7 +41,26 @@ function discardQuestion(items: readonly ItemView[]): string {
   return `Discard ${items.length} ${items.length === 1 ? 'item' : 'items'}?`;
 }
 
-/** The single discard's question: the tile above shows which item, so no name. */
+/** The items of a discard worth a second look: four stars or more. */
+const valuable = (items: readonly ItemView[]): ItemView[] =>
+  items.filter((it) => starsOf(it.template) >= VALUABLE_STARS);
+
+/** Names each valuable item a confirm is about, with its stars; nothing when it has none. */
+function ValuableNames({ items }: { readonly items: readonly ItemView[] }) {
+  const named = valuable(items);
+  if (named.length === 0) return null;
+  return (
+    <ul className="confirm-valuable">
+      {named.map((it) => (
+        <li key={it.itemId} className={starClass(it.template)}>
+          {starMarks(it.template)} {itemName(it.template, it.enhancement)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The single discard's question: the tile above shows which item, and ValuableNames adds a valuable one's name. */
 const discardOne = (item: ItemView): string =>
   item.quantity > 1 ? `Discard these ${item.quantity}?` : 'Discard this item?';
 
@@ -444,6 +464,7 @@ export function InventoryWindow({ socket, onClose }: InventoryWindowProps) {
               <span className="muted">+{tickedItems.length - TILES_SHOWN} more</span>
             )}
           </div>
+          <ValuableNames items={tickedItems} />
           <p>{discardQuestion(tickedItems)}</p>
           <div className="confirm-buttons">
             <Button variant="danger" onClick={() => discardMany(tickedItems)}>
@@ -470,6 +491,7 @@ export function InventoryWindow({ socket, onClose }: InventoryWindowProps) {
       {confirmDiscard && (
         <Modal title="Discard" onClose={() => setConfirmDiscard(null)}>
           <ConfirmItem item={confirmDiscard} />
+          <ValuableNames items={[confirmDiscard]} />
           <p>{discardOne(confirmDiscard)}</p>
           <div className="confirm-buttons">
             <Button variant="danger" onClick={() => discard(confirmDiscard)}>

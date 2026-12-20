@@ -925,6 +925,11 @@ body {
   gap: 10px;
   margin-bottom: 8px;
 }
+.confirm-valuable {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
 .confirm-tiles {
   display: flex;
   flex-wrap: wrap;

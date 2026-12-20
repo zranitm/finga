@@ -37,8 +37,8 @@ flowchart TD
   arrive -- yes --> fight(Fight with equal stats)
   arrive -- a transfer failed --> left
   fight --> over[Result card, 10 s]
-  over --> back([Taken back where queued from])
-  back --> close(Close the result card)
+  over --> back([Taken back where queued from, 10 s after the result])
+  over --> close(Close button closes the card, nothing else)
   fight --> leave(Press Leave match)
   leave --> sure{Confirms leaving?}
   sure -- no --> fight

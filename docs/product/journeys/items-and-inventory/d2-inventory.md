@@ -18,11 +18,11 @@ flowchart TD
   stay --> window
   moved --> window
   act -- Discard one --> one(Select item, click Discard)
-  one --> confirm1[Confirm asks once]
+  one --> confirm1[Confirm asks once, naming an item of four stars or more]
   confirm1 --> gone1[Item discarded]
   act -- Discard several --> sel(Click Select, tick items)
   sel --> selall(Select all or Clear)
-  selall --> confirmn[Confirm gives the count]
+  selall --> confirmn[Confirm gives the count, and names each item of four stars or more]
   confirmn --> goneN[All ticked items discarded]
   gone1 --> window
   goneN --> window
