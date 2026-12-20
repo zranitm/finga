@@ -12,7 +12,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
-	"finga/internal/handler/playerclient"
+	"finga/internal/client"
 	"finga/pkg/retry"
 	"finga/pkg/uuidv7"
 	"finga/pkg/wsconn"
@@ -33,7 +33,7 @@ func local(raw string) bool {
 
 // server is the player's way in: REST for accounts and characters, the WebSocket for play.
 type server struct {
-	playerclient.API
+	client.API
 }
 
 // login is a session token, waiting out the login throttle for up to two minutes.
@@ -41,7 +41,7 @@ func (g server) login(ctx context.Context, username, password string) (string, e
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
 	var token string
-	err := playerclient.Retry(ctx, retry.Backoff(5*time.Second, time.Minute), func() (err error) {
+	err := client.Retry(ctx, retry.Backoff(5*time.Second, time.Minute), func() (err error) {
 		token, err = g.Login(ctx, username, password)
 		return err
 	})
@@ -87,7 +87,7 @@ func (g server) setSkillBar(ctx context.Context, token, id string, bar []string)
 
 // session is a character in the world, sending commands one at a time and waiting for each one's answer.
 type session struct {
-	*playerclient.Conn
+	*client.Conn
 }
 
 // awaitFor is how long a command's answer, or the Welcome, may take.
@@ -95,7 +95,7 @@ const awaitFor = 10 * time.Second
 
 // join enters the world with the character, as a client does, and returns once the Welcome came.
 func (g server) join(ctx context.Context, token, characterID string) (*session, *clientv1.Welcome, error) {
-	conn, err := playerclient.Dial(ctx, g.URL, playerclient.DialOptions{})
+	conn, err := client.Dial(ctx, g.URL, client.DialOptions{})
 	if err != nil {
 		return nil, nil, err
 	}

@@ -164,12 +164,43 @@ linters:
             - pkg: finga/api/gen
               desc: a module returns its own types; its handler turns them into the client protocol's
         modules-no-client-protocol:
-          files: ["**/internal/application/**", "**/internal/model/**", "**/internal/infra/repository/**", "**/internal/handler/**", "**/internal/infra/metrics/**", "**/internal/adapter/**", "**/internal/infra/migration/**", "!**/internal/handler/{account,character,item,pvp,social,world,transport,protocol,playerclient}/**"]
+          files: ["**/internal/application/**", "**/internal/model/**", "**/internal/infra/repository/**", "**/internal/handler/**", "**/internal/infra/metrics/**", "**/internal/adapter/**", "**/internal/infra/migration/**", "!**/internal/handler/{account,character,item,pvp,social,world,transport,protocol}/**"]
           deny:
             - pkg: finga/api/gen/client
               desc: only the handlers speak the client protocol
             - pkg: finga/internal/handler/protocol
               desc: only the handlers speak the client protocol
+        # The Go game client (the bot, the testers and the end-to-end kit speak through it) is outside the server: it reads the wire protocol the handlers write and nothing of the modules, and no server package imports it; only the tools and the tests do.
+        client-is-outside-the-server:
+          files: ["**/internal/client/**"]
+          deny:
+            - pkg: finga/internal/application
+              desc: the game client knows no module or wiring
+            - pkg: finga/internal/adapter
+              desc: the game client knows no module or wiring
+            - pkg: finga/internal/infra
+              desc: the game client knows no module or wiring
+            - pkg: finga/internal/startup
+              desc: the game client knows no module or wiring
+            - pkg: finga/internal/handler/account
+              desc: the game client shares only the wire protocol with the handlers
+            - pkg: finga/internal/handler/character
+              desc: the game client shares only the wire protocol with the handlers
+            - pkg: finga/internal/handler/item
+              desc: the game client shares only the wire protocol with the handlers
+            - pkg: finga/internal/handler/pvp
+              desc: the game client shares only the wire protocol with the handlers
+            - pkg: finga/internal/handler/social
+              desc: the game client shares only the wire protocol with the handlers
+            - pkg: finga/internal/handler/world
+              desc: the game client shares only the wire protocol with the handlers
+            - pkg: finga/internal/handler/transport
+              desc: the game client shares only the wire protocol with the handlers
+        server-never-imports-the-client:
+          files: ["**/internal/application/**", "**/internal/model/**", "**/internal/infra/**", "**/internal/handler/**", "**/internal/startup/**", "**/internal/adapter/**", "!**/internal/startup/wiring/interestbench/**"]
+          deny:
+            - pkg: finga/internal/client
+              desc: the game client is for the tools and the tests; no server package imports it
         # The account's model and use cases know no socket and no HTTP; the handlers adapt both.
         account-no-socket:
           files: ["**/internal/model/account/**", "**/internal/application/account/**"]

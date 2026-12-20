@@ -12,8 +12,8 @@ import (
 
 	"finga/cmd/tools/testers/config"
 	fingaconfig "finga/config"
+	"finga/internal/client"
 	"finga/internal/handler/adminapi"
-	"finga/internal/handler/playerclient"
 	"finga/internal/model/gamedata/load"
 )
 
@@ -51,11 +51,11 @@ func run() int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	client := &http.Client{Timeout: 30 * time.Second}
+	httpClient := &http.Client{Timeout: 30 * time.Second}
 	s := seeder{
 		data:     data,
-		gw:       server{API: playerclient.API{URL: cfg.Server, HTTP: client}},
-		admin:    adminapi.Client{URL: cfg.Admin, HTTP: client},
+		gw:       server{API: client.API{URL: cfg.Server, HTTP: httpClient}},
+		admin:    adminapi.Client{URL: cfg.Admin, HTTP: httpClient},
 		password: cfg.Password,
 	}
 

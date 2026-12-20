@@ -10,7 +10,7 @@ import (
 )
 
 // supportDirs are the handler layer's libraries: the wire protocol, the admin API's contract and the test player's client.
-var supportDirs = map[string]bool{"protocol": true, "adminapi": true, "playerclient": true}
+var supportDirs = map[string]bool{"protocol": true, "adminapi": true}
 
 func TestEveryHandlerFileNamesItsProtocol(t *testing.T) {
 	scanned := 0
@@ -20,7 +20,7 @@ func TestEveryHandlerFileNamesItsProtocol(t *testing.T) {
 		}
 		name := d.Name()
 		if d.IsDir() && supportDirs[name] {
-			return fs.SkipDir // the wire protocol and the clients of it are libraries of the handler layer, not a protocol's handler
+			return fs.SkipDir // the wire protocol and the admin API are libraries of the handler layer, not a protocol's handler
 		}
 		if d.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
 			return nil

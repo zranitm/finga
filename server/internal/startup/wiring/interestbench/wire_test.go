@@ -16,6 +16,7 @@ import (
 	"finga/internal/application/world"
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
+	"finga/internal/client"
 	"finga/internal/handler/protocol"
 	"finga/internal/infra/push"
 	"finga/internal/model/gamedata"
@@ -27,15 +28,15 @@ import (
 	"finga/pkg/wsconn"
 )
 
-// wire is a map stepped by hand with its players as the server's clients: each frame goes through the push package's encoder and the client's codec, and each client reads it through protocol.Expander, the code the bots and the e2e kit read frames with.
+// wire is a map stepped by hand with its players as the server's clients: each frame goes through the push package's encoder and the client's codec, and each client reads it through client.Expander, the code the bots and the e2e kit read frames with.
 type wire struct {
 	inst    *instance.Instance
 	frame   *model.Frame
 	to      []model.Recipient
 	cache   *push.Cache
 	snaps   map[kernel.CharacterID]model.Snapshot
-	clients map[kernel.CharacterID]*client
-	order   []*client            // by join, so a seed runs the same every time
+	clients map[kernel.CharacterID]*viewer
+	order   []*viewer            // by join, so a seed runs the same every time
 	away    []kernel.CharacterID // handed off to another map: a respawn in a town elsewhere
 	r       *rand.Rand
 	steady  bool // each player holds the key they were given, and none swings
@@ -43,11 +44,11 @@ type wire struct {
 	seq     uint32
 }
 
-// client is what one player holds of the map, from their snapshot and every frame since.
-type client struct {
+// viewer is what one player holds of the map, from their snapshot and every frame since.
+type viewer struct {
 	id      kernel.CharacterID
 	key     sim.Input
-	ex      *protocol.Expander
+	ex      *client.Expander
 	players map[string]*clientv1.PlayerView
 	mobs    map[uint32]*clientv1.MobView
 }
@@ -144,9 +145,9 @@ func (w *wire) step(t testing.TB) {
 			snap.Mobs = append(snap.Mobs, mobViewOf(v))
 		}
 		got := w.push(t, snap, w.tick).(*clientv1.Snapshot)
-		c := &client{
+		c := &viewer{
 			id:      id,
-			ex:      protocol.NewExpander(id.String()),
+			ex:      client.NewExpander(id.String()),
 			players: map[string]*clientv1.PlayerView{},
 			mobs:    map[uint32]*clientv1.MobView{},
 		}
@@ -194,7 +195,7 @@ func (w *wire) step(t testing.TB) {
 }
 
 // join adds a player and steps until they are in and have their snapshot.
-func (w *wire) join(t testing.TB, p model.Player) *client {
+func (w *wire) join(t testing.TB, p model.Player) *viewer {
 	t.Helper()
 	done := make(chan error, 1)
 	go func() { done <- w.inst.Join(context.Background(), p, wireSink{w, p.ID}) }()
@@ -207,13 +208,13 @@ func (w *wire) join(t testing.TB, p model.Player) *client {
 	return w.clients[p.ID]
 }
 
-func (w *wire) leave(t testing.TB, c *client) {
+func (w *wire) leave(t testing.TB, c *viewer) {
 	t.Helper()
 	if err := w.inst.Leave(c.id, "", nil); err != nil {
 		t.Fatal(err)
 	}
 	delete(w.clients, c.id)
-	w.order = slices.DeleteFunc(w.order, func(o *client) bool { return o == c })
+	w.order = slices.DeleteFunc(w.order, func(o *viewer) bool { return o == c })
 }
 
 // onTheWire is a view with its place, speed, heading and yaw at the whole units the wire gives them, so a view read from steps and one sent whole compare.
@@ -281,7 +282,7 @@ func TestEveryClientHoldsOnTheWireWhatAJoinIsSent(t *testing.T) {
 			w := &wire{
 				inst:    worldtest.NewInstance(m, data, nil, worldtest.Options{}),
 				snaps:   map[kernel.CharacterID]model.Snapshot{},
-				clients: map[kernel.CharacterID]*client{},
+				clients: map[kernel.CharacterID]*viewer{},
 				r:       r,
 			}
 			named := 0
@@ -394,7 +395,7 @@ func TestAWatcherWhoseBlockMovesOnTheTickABodyComesToItsNewColumn(t *testing.T) 
 	w := &wire{
 		inst:    worldtest.NewInstance(m, data, nil, worldtest.Options{}),
 		snaps:   map[kernel.CharacterID]model.Snapshot{},
-		clients: map[kernel.CharacterID]*client{},
+		clients: map[kernel.CharacterID]*viewer{},
 		r:       rand.New(rand.NewPCG(1, 1)),
 		steady:  true,
 	}
@@ -404,7 +405,7 @@ func TestAWatcherWhoseBlockMovesOnTheTickABodyComesToItsNewColumn(t *testing.T) 
 		t,
 		worldtest.NewPlayer("Body", (3+side)*cell-0.5, 100),
 	) // as far short of the column past the watcher's block, in the block's last
-	for _, c := range []*client{watcher, body} {
+	for _, c := range []*viewer{watcher, body} {
 		c.key = sim.Input{Right: true}
 	}
 	crossed := false

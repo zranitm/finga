@@ -1,6 +1,6 @@
 // Package playerclient is how a test player reaches the game: the account side over REST, and the world over the
 // WebSocket, as the browser client does. The bot, the testers and the end-to-end tests each wrap it.
-package playerclient
+package client
 
 import (
 	"bytes"
