@@ -8,11 +8,13 @@ import (
 	"finga/internal/model/kernel"
 )
 
-// Store reads and writes single statements on the pool, and several that must land together through InTx.
+// Store reads and writes single statements on the pool, stamped at their call; InTx is the one way to a transaction, for what must land together.
 type Store interface {
-	InTx(ctx context.Context, fn func(uow UnitOfWork) error) error
-	// Saves are the single-statement writes bound to the pool, stamped at this call.
-	Saves() Saves
+	InTx(ctx context.Context, fn func(tx Tx) error) error
+	// SaveWaypoints adds the waypoints the character has not found yet, each with when it was found, and changes none it has.
+	SaveWaypoints(ctx context.Context, id kernel.CharacterID, found []model.Waypoint) error
+	// SetSkillBar stores the account's character's skill bar; another account's character is ErrNotFound.
+	SetSkillBar(ctx context.Context, id kernel.CharacterID, account kernel.AccountID, bar []string) error
 	List(ctx context.Context, account kernel.AccountID) ([]model.Character, error)
 	// Load returns ErrNotFound for another account's character, so ownership and existence look alike.
 	Load(ctx context.Context, id kernel.CharacterID, account kernel.AccountID) (model.Character, error)
@@ -30,36 +32,20 @@ type Store interface {
 	Explored(ctx context.Context, id kernel.CharacterID, place string) (model.Explored, bool, error)
 }
 
-// UnitOfWork is every repository bound to one transaction.
-type UnitOfWork interface {
-	Characters() Repository
-}
-
 // StarterItems grants starter items after the character commits; grants are idempotent.
 type StarterItems interface {
 	GrantStarter(ctx context.Context, account kernel.AccountID, character kernel.CharacterID) error
 	Retryable(err error) bool
 }
 
-// Saves are the character table's writes that are one statement each.
-type Saves interface {
-	// SaveWaypoints adds the waypoints the character has not found yet, each with when it was found, and changes none it has.
-	SaveWaypoints(ctx context.Context, id kernel.CharacterID, found []model.Waypoint) error
-	// SetSkillBar stores the account's character's skill bar; another account's character is ErrNotFound.
-	SetSkillBar(ctx context.Context, id kernel.CharacterID, account kernel.AccountID, bar []string) error
-}
-
-// Repository writes the characters table.
-type Repository interface {
-	Saves
-	// CountLocked counts the account's characters, holding the account's lock until the transaction ends.
-	CountLocked(ctx context.Context, account kernel.AccountID) (int, error)
-	// Insert returns the character as stored, with its updated_at.
-	Insert(ctx context.Context, c model.Character) (model.Character, error)
-	// SaveCheckpoint writes the character's row and its quests as listed, and deletes any other quest of it.
+// Tx is what a transaction writes, every row stamped with its time.
+type Tx interface {
+	// CountCharactersLocked counts the account's characters, holding the account's lock until the transaction ends.
+	CountCharactersLocked(ctx context.Context, account kernel.AccountID) (int, error)
+	// InsertCharacter returns the character as stored, with its updated_at.
+	InsertCharacter(ctx context.Context, c model.Character) (model.Character, error)
+	// SaveCheckpoint writes the character's row and its quests as listed, and deletes any other quest of it, and what it has uncovered of a place below.
 	SaveCheckpoint(ctx context.Context, cp model.Checkpoint) error
-	// SaveExplored replaces what the character has uncovered of a place below.
-	SaveExplored(ctx context.Context, id kernel.CharacterID, e model.Explored) error
 }
 
 // Content is what the use cases need from game data.

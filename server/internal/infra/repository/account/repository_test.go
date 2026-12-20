@@ -37,12 +37,7 @@ func newAccount(name string) model.NewAccount {
 func insertAccount(t *testing.T, store *Store, name string) (kernel.AccountID, time.Time) {
 	t.Helper()
 	acc := newAccount(name)
-	var created time.Time
-	err := store.InTx(context.Background(), func(uow application.UnitOfWork) error {
-		var err error
-		created, err = uow.Accounts().Insert(context.Background(), acc)
-		return err
-	})
+	created, err := store.InsertAccount(context.Background(), acc)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,10 +69,7 @@ func TestAccounts(t *testing.T) {
 	})
 
 	t.Run("a duplicate username in different letter case gives ErrUsernameTaken", func(t *testing.T) {
-		err := store.InTx(ctx, func(uow application.UnitOfWork) error {
-			_, err := uow.Accounts().Insert(ctx, newAccount("ALICE"))
-			return err
-		})
+		_, err := store.InsertAccount(ctx, newAccount("ALICE"))
 		if !errors.Is(err, kernel.ErrUsernameTaken) {
 			t.Fatalf("err = %v", err)
 		}
@@ -100,10 +92,7 @@ func TestAccounts(t *testing.T) {
 			Walk:             true,
 			Keys:             map[string]string{"attack": "KeyV", "skill1": "ShiftLeft"},
 		}
-		err := store.InTx(
-			ctx,
-			func(uow application.UnitOfWork) error { return uow.Accounts().UpdateSettings(ctx, id, want) },
-		)
+		err := store.UpdateSettings(ctx, id, want)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -114,9 +103,7 @@ func TestAccounts(t *testing.T) {
 		if _, err := store.Settings(ctx, kernel.NewAccountID()); !errors.Is(err, kernel.ErrAccountNotFound) {
 			t.Fatalf("unknown account: %v", err)
 		}
-		err = store.InTx(ctx, func(uow application.UnitOfWork) error {
-			return uow.Accounts().UpdateSettings(ctx, kernel.NewAccountID(), want)
-		})
+		err = store.UpdateSettings(ctx, kernel.NewAccountID(), want)
 		if !errors.Is(err, kernel.ErrAccountNotFound) {
 			t.Fatalf("update of an unknown account: %v", err)
 		}
@@ -143,10 +130,7 @@ func TestAccounts(t *testing.T) {
 	t.Run("a hash is replaced only while it is still the one verified", func(t *testing.T) {
 		id, _ := insertAccount(t, store, "dave")
 		for _, swap := range [][2]string{{"$argon2id$fake", "$argon2id$upgraded"}, {"$argon2id$fake", "$argon2id$stale"}} {
-			if err := store.InTx(
-				ctx,
-				func(uow application.UnitOfWork) error { return uow.Accounts().ReplaceHash(ctx, id, swap[0], swap[1]) },
-			); err != nil {
+			if err := store.ReplacePasswordHash(ctx, id, swap[0], swap[1]); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -160,13 +144,13 @@ func TestAccounts(t *testing.T) {
 		id, _ := insertAccount(t, store, "carol")
 		if err := store.InTx(
 			ctx,
-			func(uow application.UnitOfWork) error { return uow.Accounts().Lock(ctx, id) },
+			func(tx application.Tx) error { return tx.LockAccount(ctx, id) },
 		); err != nil {
 			t.Fatal(err)
 		}
 		err := store.InTx(
 			ctx,
-			func(uow application.UnitOfWork) error { return uow.Accounts().Lock(ctx, kernel.NewAccountID()) },
+			func(tx application.Tx) error { return tx.LockAccount(ctx, kernel.NewAccountID()) },
 		)
 		if !errors.Is(err, kernel.ErrAccountNotFound) {
 			t.Fatalf("lock of an unknown account: %v", err)
@@ -192,7 +176,7 @@ func TestSessions(t *testing.T) {
 		s := session("t1")
 		if err := store.InTx(
 			ctx,
-			func(uow application.UnitOfWork) error { return uow.Sessions().Insert(ctx, s) },
+			func(tx application.Tx) error { return tx.InsertSession(ctx, s) },
 		); err != nil {
 			t.Fatal(err)
 		}
@@ -215,7 +199,7 @@ func TestSessions(t *testing.T) {
 	t.Run("a second active session is rejected by the partial unique index as ErrSessionRace", func(t *testing.T) {
 		err := store.InTx(
 			ctx,
-			func(uow application.UnitOfWork) error { return uow.Sessions().Insert(ctx, session("t2")) },
+			func(tx application.Tx) error { return tx.InsertSession(ctx, session("t2")) },
 		)
 		if !errors.Is(err, kernel.ErrSessionRace) {
 			t.Fatalf("err = %v", err)
@@ -225,7 +209,7 @@ func TestSessions(t *testing.T) {
 	t.Run("revoking every session of an account leaves none active", func(t *testing.T) {
 		err := store.InTx(
 			ctx,
-			func(uow application.UnitOfWork) error { return uow.Sessions().RevokeAll(ctx, acc, t0.Add(time.Minute)) },
+			func(tx application.Tx) error { return tx.RevokeSessions(ctx, acc, t0.Add(time.Minute)) },
 		)
 		if err != nil {
 			t.Fatal(err)
@@ -235,7 +219,7 @@ func TestSessions(t *testing.T) {
 		}
 		if err := store.InTx(
 			ctx,
-			func(uow application.UnitOfWork) error { return uow.Sessions().Insert(ctx, session("t3")) },
+			func(tx application.Tx) error { return tx.InsertSession(ctx, session("t3")) },
 		); err != nil {
 			t.Fatal(err)
 		}
@@ -246,19 +230,14 @@ func TestSessions(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := store.InTx(ctx, func(uow application.UnitOfWork) error {
-			return uow.Sessions().Revoke(ctx, got.ID, t0.Add(2*time.Minute))
-		}); err != nil {
+		if err := store.RevokeSession(ctx, got.ID, t0.Add(2*time.Minute)); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := store.FindActiveSession(ctx, hashOf("t3")); !errors.Is(err, kernel.ErrAccountNotFound) {
 			t.Fatalf("t3 still active: %v", err)
 		}
 		// Revoking again, or an unknown session, is not an error.
-		if err := store.InTx(
-			ctx,
-			func(uow application.UnitOfWork) error { return uow.Sessions().Revoke(ctx, got.ID, t0) },
-		); err != nil {
+		if err := store.RevokeSession(ctx, got.ID, t0); err != nil {
 			t.Fatalf("second revoke: %v", err)
 		}
 	})
@@ -286,28 +265,20 @@ func TestDeleteEndedSessions(t *testing.T) {
 	for i, tt := range tests {
 		acc, _ := insertAccount(t, store, fmt.Sprintf("user%d", i))
 		ids[i] = kernel.NewSessionID()
-		err := store.InTx(ctx, func(uow application.UnitOfWork) error {
-			if err := uow.Sessions().
-				Insert(ctx, model.Session{ID: ids[i], AccountID: acc, TokenHash: hashOf(tt.name), ExpiresAt: tt.expires}); err != nil {
-				return err
-			}
-			if tt.revoked.IsZero() {
-				return nil
-			}
-			return uow.Sessions().Revoke(ctx, ids[i], tt.revoked)
-		})
+		err := store.InsertSession(
+			ctx,
+			model.Session{ID: ids[i], AccountID: acc, TokenHash: hashOf(tt.name), ExpiresAt: tt.expires},
+		)
+		if err == nil && !tt.revoked.IsZero() {
+			err = store.RevokeSession(ctx, ids[i], tt.revoked)
+		}
 		if err != nil {
 			t.Fatal(err)
 		}
 	}
 	deleted := func() int64 {
 		t.Helper()
-		var n int64
-		err := store.InTx(ctx, func(uow application.UnitOfWork) error {
-			var err error
-			n, err = uow.Sessions().DeleteEnded(ctx, cutoff, 2)
-			return err
-		})
+		n, err := store.DeleteEndedSessions(ctx, cutoff, 2)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -333,10 +304,10 @@ func TestDeleteEndedSessionsSkipsOneAnotherTransactionHolds(t *testing.T) {
 	ids := []kernel.SessionID{kernel.NewSessionID(), kernel.NewSessionID()}
 	for i, id := range ids {
 		acc, _ := insertAccount(t, store, fmt.Sprintf("held%d", i))
-		err := store.InTx(ctx, func(uow application.UnitOfWork) error {
-			return uow.Sessions().
-				Insert(ctx, model.Session{ID: id, AccountID: acc, TokenHash: hashOf(id.String()), ExpiresAt: t0.Add(-time.Hour)})
-		})
+		err := store.InsertSession(
+			ctx,
+			model.Session{ID: id, AccountID: acc, TokenHash: hashOf(id.String()), ExpiresAt: t0.Add(-time.Hour)},
+		)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -351,12 +322,7 @@ func TestDeleteEndedSessionsSkipsOneAnotherTransactionHolds(t *testing.T) {
 	}
 	shortCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
-	var n int64
-	err = store.InTx(shortCtx, func(uow application.UnitOfWork) error {
-		var err error
-		n, err = uow.Sessions().DeleteEnded(shortCtx, t0, 10)
-		return err
-	})
+	n, err := store.DeleteEndedSessions(shortCtx, t0, 10)
 	if err != nil || n != 1 {
 		t.Fatalf("deleted %d (%v); want the free session gone and the held one skipped", n, err)
 	}

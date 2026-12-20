@@ -33,9 +33,9 @@ func sample(account kernel.AccountID, name string) model.Character {
 func insert(t *testing.T, store *Store, c model.Character) model.Character {
 	t.Helper()
 	var stored model.Character
-	err := store.InTx(context.Background(), func(uow application.UnitOfWork) error {
+	err := store.InTx(context.Background(), func(tx application.Tx) error {
 		var err error
-		stored, err = uow.Characters().Insert(context.Background(), c)
+		stored, err = tx.InsertCharacter(context.Background(), c)
 		return err
 	})
 	if err != nil {
@@ -61,8 +61,8 @@ func TestRepository(t *testing.T) {
 	}
 
 	t.Run("a duplicate name in different letter case gives ErrNameTaken", func(t *testing.T) {
-		err := store.InTx(ctx, func(uow application.UnitOfWork) error {
-			_, err := uow.Characters().Insert(ctx, sample(bob, "AYLA"))
+		err := store.InTx(ctx, func(tx application.Tx) error {
+			_, err := tx.InsertCharacter(ctx, sample(bob, "AYLA"))
 			return err
 		})
 		if !errors.Is(err, kernel.ErrNameTaken) {
@@ -100,9 +100,7 @@ func TestRepository(t *testing.T) {
 	t.Run("the skill bar is set only for its owner", func(t *testing.T) {
 		bar := []string{"strike", "", "", "", "", "spark", "", ""}
 		set := func(account kernel.AccountID, bar []string) error {
-			return store.InTx(ctx, func(uow application.UnitOfWork) error {
-				return uow.Characters().SetSkillBar(ctx, ayla.ID, account, bar)
-			})
+			return store.SetSkillBar(ctx, ayla.ID, account, bar)
 		}
 		if err := set(bob, bar); !errors.Is(err, kernel.ErrCharacterNotFound) {
 			t.Fatalf("someone else's: %v, want ErrNotFound", err)
@@ -166,7 +164,7 @@ func TestRepository(t *testing.T) {
 		}
 		if err := store.InTx(
 			ctx,
-			func(uow application.UnitOfWork) error { return uow.Characters().SaveCheckpoint(ctx, cp) },
+			func(tx application.Tx) error { return tx.SaveCheckpoint(ctx, cp) },
 		); err != nil {
 			t.Fatal(err)
 		}
@@ -197,7 +195,7 @@ func TestRepository(t *testing.T) {
 			cp := model.Checkpoint{ID: ayla.ID, MapID: "forest", Level: 2, Quests: quests}
 			if err := store.InTx(
 				ctx,
-				func(uow application.UnitOfWork) error { return uow.Characters().SaveCheckpoint(ctx, cp) },
+				func(tx application.Tx) error { return tx.SaveCheckpoint(ctx, cp) },
 			); err != nil {
 				t.Fatal(err)
 			}
@@ -247,9 +245,17 @@ func TestRepository(t *testing.T) {
 		if got := quests(t); len(got) != 0 {
 			t.Fatalf("quests %+v after an empty log", got)
 		}
-		err := store.InTx(ctx, func(uow application.UnitOfWork) error {
-			return uow.Characters().
-				SaveCheckpoint(ctx, model.Checkpoint{ID: ayla.ID, MapID: "forest", Level: 2, Quests: []model.Quest{{ID: "q", Status: model.QuestFinished, Progress: []int{}}}})
+		err := store.InTx(ctx, func(tx application.Tx) error {
+			return tx.
+				SaveCheckpoint(
+					ctx,
+					model.Checkpoint{
+						ID:     ayla.ID,
+						MapID:  "forest",
+						Level:  2,
+						Quests: []model.Quest{{ID: "q", Status: model.QuestFinished, Progress: []int{}}},
+					},
+				)
 		})
 		if err == nil {
 			t.Fatal("the table took a quest finished no times")
@@ -262,7 +268,7 @@ func TestRepository(t *testing.T) {
 			cp := model.Checkpoint{ID: ayla.ID, MapID: "forest", Level: 3, UnspentSkillPoints: unspent, Skills: skills}
 			if err := store.InTx(
 				ctx,
-				func(uow application.UnitOfWork) error { return uow.Characters().SaveCheckpoint(ctx, cp) },
+				func(tx application.Tx) error { return tx.SaveCheckpoint(ctx, cp) },
 			); err != nil {
 				t.Fatal(err)
 			}
@@ -327,7 +333,7 @@ func TestRepository(t *testing.T) {
 		} {
 			if err := store.InTx(
 				ctx,
-				func(uow application.UnitOfWork) error { return uow.Characters().SaveCheckpoint(ctx, bad) },
+				func(tx application.Tx) error { return tx.SaveCheckpoint(ctx, bad) },
 			); err == nil {
 				t.Fatalf("the table took %+v", bad)
 			}
@@ -343,7 +349,7 @@ func TestRepository(t *testing.T) {
 				cp := model.Checkpoint{ID: ayla.ID, MapID: "forest", Level: 2, Timers: timers}
 				return store.InTx(
 					ctx,
-					func(uow application.UnitOfWork) error { return uow.Characters().SaveCheckpoint(ctx, cp) },
+					func(tx application.Tx) error { return tx.SaveCheckpoint(ctx, cp) },
 				)
 			}
 			both := []model.SkillTimer{
@@ -403,7 +409,7 @@ func TestRepository(t *testing.T) {
 				cp := model.Checkpoint{ID: ayla.ID, MapID: "forest", Level: 2, Waypoints: found}
 				if err := store.InTx(
 					ctx,
-					func(uow application.UnitOfWork) error { return uow.Characters().SaveCheckpoint(ctx, cp) },
+					func(tx application.Tx) error { return tx.SaveCheckpoint(ctx, cp) },
 				); err != nil {
 					t.Fatal(err)
 				}
@@ -450,8 +456,8 @@ func TestRepository(t *testing.T) {
 	})
 
 	t.Run("saves for an unknown character give ErrNotFound", func(t *testing.T) {
-		err := store.InTx(ctx, func(uow application.UnitOfWork) error {
-			return uow.Characters().SaveCheckpoint(ctx, model.Checkpoint{ID: kernel.NewCharacterID(), MapID: "town"})
+		err := store.InTx(ctx, func(tx application.Tx) error {
+			return tx.SaveCheckpoint(ctx, model.Checkpoint{ID: kernel.NewCharacterID(), MapID: "town"})
 		})
 		if !errors.Is(err, kernel.ErrCharacterNotFound) {
 			t.Fatalf("checkpoint: %v", err)

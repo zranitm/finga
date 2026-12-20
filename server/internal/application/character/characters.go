@@ -52,15 +52,15 @@ func (m *Module) Create(ctx context.Context, account kernel.AccountID, name stri
 		SkillBar:  make([]string, model.SkillBarKeys),
 	}
 	var stored model.Character
-	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
-		n, err := uow.Characters().CountLocked(ctx, account)
+	err := m.store.InTx(ctx, func(tx Tx) error {
+		n, err := tx.CountCharactersLocked(ctx, account)
 		if err != nil {
 			return err
 		}
 		if n >= maxCharacters {
 			return kernel.ErrCharacterSlotsFull
 		}
-		stored, err = uow.Characters().Insert(ctx, c)
+		stored, err = tx.InsertCharacter(ctx, c)
 		return err
 	})
 	if err != nil {
@@ -149,8 +149,8 @@ func (m *Module) SaveCheckpoint(ctx context.Context, cp Checkpoint) error {
 	if !cp.Fits() {
 		return kernel.ErrBadCheckpoint
 	}
-	return m.store.InTx(ctx, func(uow UnitOfWork) error {
-		return uow.Characters().SaveCheckpoint(ctx, cp)
+	return m.store.InTx(ctx, func(tx Tx) error {
+		return tx.SaveCheckpoint(ctx, cp)
 	})
 }
 
@@ -163,7 +163,7 @@ func (m *Module) FindWaypoints(ctx context.Context, id kernel.CharacterID, found
 		}
 		seen[w.ID] = true
 	}
-	return m.store.Saves().SaveWaypoints(ctx, id, found)
+	return m.store.SaveWaypoints(ctx, id, found)
 }
 
 // SetSkillBar stores which skill sits on each key; each is empty or an active skill in the game data, whether or not the character has learned it, as the world refuses those it hasn't, and none a follow-up of the character's class, which rides on its root's key as the client keeps it.
@@ -186,7 +186,7 @@ func (m *Module) SetSkillBar(ctx context.Context, id kernel.CharacterID, account
 			return kernel.ErrBadSkillBar
 		}
 	}
-	return m.store.Saves().SetSkillBar(ctx, id, account, bar)
+	return m.store.SetSkillBar(ctx, id, account, bar)
 }
 
 // own is a character's own stats: the starting stats everyone shares, plus the points they spent.

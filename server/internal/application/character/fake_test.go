@@ -38,29 +38,25 @@ func newFakeStore() *fakeStore {
 	}
 }
 
-// Saves are the direct writes: each takes the lock a transaction would.
-func (s *fakeStore) Saves() application.Saves { return directSaves{s} }
-
-type directSaves struct{ s *fakeStore }
-
-func (d directSaves) SaveWaypoints(ctx context.Context, id kernel.CharacterID, found []model.Waypoint) error {
-	d.s.mu.Lock()
-	defer d.s.mu.Unlock()
-	return fakeRepo(d).SaveWaypoints(ctx, id, found)
+// The writes the store runs alone take the lock a transaction would.
+func (s *fakeStore) SaveWaypoints(ctx context.Context, id kernel.CharacterID, found []model.Waypoint) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return fakeRepo{s}.SaveWaypoints(ctx, id, found)
 }
 
-func (d directSaves) SetSkillBar(
+func (s *fakeStore) SetSkillBar(
 	ctx context.Context,
 	id kernel.CharacterID,
 	account kernel.AccountID,
 	bar []string,
 ) error {
-	d.s.mu.Lock()
-	defer d.s.mu.Unlock()
-	return fakeRepo(d).SetSkillBar(ctx, id, account, bar)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return fakeRepo{s}.SetSkillBar(ctx, id, account, bar)
 }
 
-func (s *fakeStore) InTx(_ context.Context, fn func(uow application.UnitOfWork) error) error {
+func (s *fakeStore) InTx(_ context.Context, fn func(tx application.Tx) error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.txCount++
@@ -74,7 +70,7 @@ func (s *fakeStore) InTx(_ context.Context, fn func(uow application.UnitOfWork) 
 		skills[id] = maps.Clone(sk)
 	}
 	order, timers, found := slices.Clone(s.order), maps.Clone(s.timers), maps.Clone(s.found)
-	if err := fn(fakeUOW{s}); err != nil {
+	if err := fn(fakeRepo{s}); err != nil {
 		s.chars, s.quests, s.skills, s.order, s.timers, s.found = chars, quests, skills, order, timers, found
 		return err
 	}
@@ -151,10 +147,6 @@ func (s *fakeStore) Load(_ context.Context, id kernel.CharacterID, account kerne
 	return c, nil
 }
 
-type fakeUOW struct{ s *fakeStore }
-
-func (u fakeUOW) Characters() application.Repository { return fakeRepo(u) }
-
 // fakeStarter records grants and fails the first failures calls with err.
 type fakeStarter struct {
 	mu             sync.Mutex
@@ -191,7 +183,7 @@ func (f *fakeStarter) Retryable(error) bool { return f.retryable }
 
 type fakeRepo struct{ s *fakeStore }
 
-func (r fakeRepo) CountLocked(_ context.Context, account kernel.AccountID) (int, error) {
+func (r fakeRepo) CountCharactersLocked(_ context.Context, account kernel.AccountID) (int, error) {
 	n := 0
 	for _, c := range r.s.chars {
 		if c.AccountID == account {
@@ -202,7 +194,7 @@ func (r fakeRepo) CountLocked(_ context.Context, account kernel.AccountID) (int,
 }
 
 // Insert and SaveCheckpoint stamp updated_at, as the database does.
-func (r fakeRepo) Insert(_ context.Context, c model.Character) (model.Character, error) {
+func (r fakeRepo) InsertCharacter(_ context.Context, c model.Character) (model.Character, error) {
 	for _, existing := range r.s.chars {
 		if strings.EqualFold(existing.Name, c.Name) {
 			return model.Character{}, kernel.ErrNameTaken

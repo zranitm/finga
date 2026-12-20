@@ -20,6 +20,7 @@ type fakeStore struct {
 	// what reached the repository, for assertions
 	insertedTokenHashes [][]byte
 	txCount             int
+	aloneCount          int   // writes run outside a transaction
 	failWrites          error // returned by InTx and every direct write when set
 }
 
@@ -27,55 +28,56 @@ func newFakeStore() *fakeStore {
 	return &fakeStore{accounts: map[kernel.AccountID]model.Credentials{}}
 }
 
-func (s *fakeStore) InTx(_ context.Context, fn func(uow application.UnitOfWork) error) error {
+func (s *fakeStore) InTx(_ context.Context, fn func(tx application.Tx) error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.txCount++
 	if s.failWrites != nil {
 		return s.failWrites
 	}
-	return fn(fakeUOW{s: s})
+	return fn(fakeWrites{s})
 }
 
-// Accounts and Sessions are the direct writes: each takes the lock a transaction would.
-func (s *fakeStore) Accounts() application.Writes        { return directAccounts{s} }
-func (s *fakeStore) Sessions() application.SessionWrites { return directSessions{s} }
-
-type directAccounts struct{ s *fakeStore }
-
-func (d directAccounts) Insert(ctx context.Context, a model.NewAccount) (created time.Time, err error) {
-	err = d.s.direct(func() (err error) { created, err = fakeAccounts(d).Insert(ctx, a); return })
+// The writes the store runs alone each take the lock a transaction would.
+func (s *fakeStore) InsertAccount(ctx context.Context, a model.NewAccount) (created time.Time, err error) {
+	err = s.direct(func() (err error) { created, err = fakeWrites{s}.InsertAccount(ctx, a); return })
 	return
 }
 
-func (d directAccounts) UpdateSettings(ctx context.Context, id kernel.AccountID, st model.Settings) error {
-	return d.s.direct(func() error { return fakeAccounts(d).UpdateSettings(ctx, id, st) })
+func (s *fakeStore) LockAccount(ctx context.Context, id kernel.AccountID) error {
+	return s.direct(func() error { return fakeWrites{s}.LockAccount(ctx, id) })
 }
 
-func (d directAccounts) ReplaceHash(ctx context.Context, id kernel.AccountID, old, hash string) error {
-	return d.s.direct(func() error { return fakeAccounts(d).ReplaceHash(ctx, id, old, hash) })
+func (s *fakeStore) UpdateSettings(ctx context.Context, id kernel.AccountID, st model.Settings) error {
+	return s.direct(func() error { return fakeWrites{s}.UpdateSettings(ctx, id, st) })
 }
 
-type directSessions struct{ s *fakeStore }
-
-func (d directSessions) RevokeAll(ctx context.Context, id kernel.AccountID, at time.Time) error {
-	return d.s.direct(func() error { return fakeSessions(d).RevokeAll(ctx, id, at) })
+func (s *fakeStore) ReplacePasswordHash(ctx context.Context, id kernel.AccountID, old, hash string) error {
+	return s.direct(func() error { return fakeWrites{s}.ReplacePasswordHash(ctx, id, old, hash) })
 }
 
-func (d directSessions) Revoke(ctx context.Context, id kernel.SessionID, at time.Time) error {
-	return d.s.direct(func() error { return fakeSessions(d).Revoke(ctx, id, at) })
+func (s *fakeStore) InsertSession(ctx context.Context, se model.Session) error {
+	return s.direct(func() error { return fakeWrites{s}.InsertSession(ctx, se) })
 }
 
-func (d directSessions) Rotate(ctx context.Context, id kernel.SessionID, hash []byte, at time.Time) error {
-	return d.s.direct(func() error { return fakeSessions(d).Rotate(ctx, id, hash, at) })
+func (s *fakeStore) RevokeSessions(ctx context.Context, id kernel.AccountID, at time.Time) error {
+	return s.direct(func() error { return fakeWrites{s}.RevokeSessions(ctx, id, at) })
 }
 
-func (d directSessions) Extend(ctx context.Context, id kernel.SessionID, until time.Time) error {
-	return d.s.direct(func() error { return fakeSessions(d).Extend(ctx, id, until) })
+func (s *fakeStore) RevokeSession(ctx context.Context, id kernel.SessionID, at time.Time) error {
+	return s.direct(func() error { return fakeWrites{s}.RevokeSession(ctx, id, at) })
 }
 
-func (d directSessions) DeleteEnded(ctx context.Context, before time.Time, limit int) (n int64, err error) {
-	err = d.s.direct(func() (err error) { n, err = fakeSessions(d).DeleteEnded(ctx, before, limit); return })
+func (s *fakeStore) RotateSession(ctx context.Context, id kernel.SessionID, hash []byte, at time.Time) error {
+	return s.direct(func() error { return fakeWrites{s}.RotateSession(ctx, id, hash, at) })
+}
+
+func (s *fakeStore) ExtendSession(ctx context.Context, id kernel.SessionID, until time.Time) error {
+	return s.direct(func() error { return fakeWrites{s}.ExtendSession(ctx, id, until) })
+}
+
+func (s *fakeStore) DeleteEndedSessions(ctx context.Context, before time.Time, limit int) (n int64, err error) {
+	err = s.direct(func() (err error) { n, err = fakeWrites{s}.DeleteEndedSessions(ctx, before, limit); return })
 	return
 }
 
@@ -83,6 +85,7 @@ func (d directSessions) DeleteEnded(ctx context.Context, before time.Time, limit
 func (s *fakeStore) direct(write func() error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.aloneCount++
 	if s.failWrites != nil {
 		return s.failWrites
 	}
@@ -134,15 +137,11 @@ func (s *fakeStore) activeSessions(id kernel.AccountID) int {
 	return n
 }
 
-type fakeUOW struct{ s *fakeStore }
+// fakeWrites is every write, run under the lock the caller holds.
+type fakeWrites struct{ s *fakeStore }
 
-func (u fakeUOW) Accounts() application.Repository        { return fakeAccounts(u) }
-func (u fakeUOW) Sessions() application.SessionRepository { return fakeSessions(u) }
-
-type fakeAccounts struct{ s *fakeStore }
-
-// Insert stamps created_at, as the database does.
-func (r fakeAccounts) Insert(_ context.Context, a model.NewAccount) (time.Time, error) {
+// InsertAccount stamps created_at, as the database does.
+func (r fakeWrites) InsertAccount(_ context.Context, a model.NewAccount) (time.Time, error) {
 	for _, existing := range r.s.accounts {
 		if strings.EqualFold(existing.Account.Username, a.Username) {
 			return time.Time{}, kernel.ErrUsernameTaken
@@ -156,14 +155,14 @@ func (r fakeAccounts) Insert(_ context.Context, a model.NewAccount) (time.Time, 
 	return created, nil
 }
 
-func (r fakeAccounts) Lock(_ context.Context, id kernel.AccountID) error {
+func (r fakeWrites) LockAccount(_ context.Context, id kernel.AccountID) error {
 	if _, ok := r.s.accounts[id]; !ok {
 		return kernel.ErrAccountNotFound
 	}
 	return nil
 }
 
-func (r fakeAccounts) UpdateSettings(_ context.Context, id kernel.AccountID, st model.Settings) error {
+func (r fakeWrites) UpdateSettings(_ context.Context, id kernel.AccountID, st model.Settings) error {
 	a, ok := r.s.accounts[id]
 	if !ok {
 		return kernel.ErrAccountNotFound
@@ -173,8 +172,8 @@ func (r fakeAccounts) UpdateSettings(_ context.Context, id kernel.AccountID, st 
 	return nil
 }
 
-// ReplaceHash swaps the hash only while it is still old, as the query does.
-func (r fakeAccounts) ReplaceHash(_ context.Context, id kernel.AccountID, old, hash string) error {
+// ReplacePasswordHash swaps the hash only while it is still old, as the query does.
+func (r fakeWrites) ReplacePasswordHash(_ context.Context, id kernel.AccountID, old, hash string) error {
 	if a, ok := r.s.accounts[id]; ok && a.PasswordHash == old {
 		a.PasswordHash = hash
 		r.s.accounts[id] = a
@@ -182,17 +181,15 @@ func (r fakeAccounts) ReplaceHash(_ context.Context, id kernel.AccountID, old, h
 	return nil
 }
 
-type fakeSessions struct{ s *fakeStore }
-
-// Insert stamps created_at, as the database does.
-func (r fakeSessions) Insert(_ context.Context, se model.Session) error {
+// InsertSession stamps created_at, as the database does.
+func (r fakeWrites) InsertSession(_ context.Context, se model.Session) error {
 	se.CreatedAt = time.Now()
 	r.s.sessions = append(r.s.sessions, se)
 	r.s.insertedTokenHashes = append(r.s.insertedTokenHashes, se.TokenHash)
 	return nil
 }
 
-func (r fakeSessions) RevokeAll(_ context.Context, id kernel.AccountID, at time.Time) error {
+func (r fakeWrites) RevokeSessions(_ context.Context, id kernel.AccountID, at time.Time) error {
 	for i := range r.s.sessions {
 		if r.s.sessions[i].AccountID == id && r.s.sessions[i].RevokedAt == nil {
 			t := at
@@ -202,7 +199,7 @@ func (r fakeSessions) RevokeAll(_ context.Context, id kernel.AccountID, at time.
 	return nil
 }
 
-func (r fakeSessions) Revoke(_ context.Context, id kernel.SessionID, at time.Time) error {
+func (r fakeWrites) RevokeSession(_ context.Context, id kernel.SessionID, at time.Time) error {
 	for i := range r.s.sessions {
 		if r.s.sessions[i].ID == id && r.s.sessions[i].RevokedAt == nil {
 			t := at
@@ -223,7 +220,7 @@ func (s *fakeStore) FindSession(_ context.Context, id kernel.SessionID) (model.S
 	return model.Session{}, kernel.ErrAccountNotFound
 }
 
-func (r fakeSessions) Rotate(_ context.Context, id kernel.SessionID, newHash []byte, at time.Time) error {
+func (r fakeWrites) RotateSession(_ context.Context, id kernel.SessionID, newHash []byte, at time.Time) error {
 	for i := range r.s.sessions {
 		if r.s.sessions[i].ID == id && r.s.sessions[i].RevokedAt == nil {
 			t := at
@@ -236,10 +233,12 @@ func (r fakeSessions) Rotate(_ context.Context, id kernel.SessionID, newHash []b
 	return kernel.ErrAccountNotFound
 }
 
-// DeleteEnded is a query; its rule is tested on real Postgres.
-func (r fakeSessions) DeleteEnded(context.Context, time.Time, int) (int64, error) { return 0, nil }
+// DeleteEndedSessions is a query; its rule is tested on real Postgres.
+func (r fakeWrites) DeleteEndedSessions(context.Context, time.Time, int) (int64, error) {
+	return 0, nil
+}
 
-func (r fakeSessions) Extend(_ context.Context, id kernel.SessionID, until time.Time) error {
+func (r fakeWrites) ExtendSession(_ context.Context, id kernel.SessionID, until time.Time) error {
 	for i := range r.s.sessions {
 		if r.s.sessions[i].ID == id {
 			r.s.sessions[i].ExpiresAt = until
