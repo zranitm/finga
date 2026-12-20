@@ -25,46 +25,59 @@ import (
 )
 
 type recorder struct {
-	mu       sync.Mutex
-	opened   int
-	closed   int
-	closeErr error
-	states   []string // the state each OnMessage and OnClose got
-	messages []wsconn.Message
-	onOpen   func(wsconn.Conn)
-	onMsg    func(wsconn.Conn, wsconn.Message)
-	onClose  func()
-	done     chan struct{} // closed on OnClose
+	mu         sync.Mutex
+	opened     int
+	closed     int
+	closeErr   error
+	states     []string // the state each OnMessage and OnClose got
+	messages   []wsconn.Message
+	onOpen     func(wsconn.Conn)
+	onMsg      func(wsconn.Conn, wsconn.Message)
+	onClose    func()
+	done       chan struct{} // closed on OnClose
+	served     chan struct{} // closed when Serve has returned
+	servedOnce sync.Once
 }
 
-func newRecorder() *recorder { return &recorder{done: make(chan struct{})} }
+func newRecorder() *recorder {
+	return &recorder{done: make(chan struct{}), served: make(chan struct{})}
+}
 
-// OnOpen's state is the connection's ID with a mark, so a test sees it come back.
-func (r *recorder) OnOpen(c wsconn.Conn) string {
+// receiver is the recorder's side of one connection; its state is the connection's ID with a mark, so a test sees it come back.
+type receiver struct {
+	r     *recorder
+	c     wsconn.Conn
+	state string
+}
+
+// OnOpen opens a receiver for the connection.
+func (r *recorder) OnOpen(c wsconn.Conn) wsconn.Receiver {
 	r.mu.Lock()
 	r.opened++
 	r.mu.Unlock()
 	if r.onOpen != nil {
 		r.onOpen(c)
 	}
-	return "state of " + c.ID()
+	return &receiver{r: r, c: c, state: "state of " + c.ID()}
 }
 
-func (r *recorder) OnMessage(c wsconn.Conn, state string, m wsconn.Message) {
+func (v *receiver) OnMessage(m wsconn.Message) {
+	r := v.r
 	r.mu.Lock()
 	r.messages = append(r.messages, m)
-	r.states = append(r.states, state)
+	r.states = append(r.states, v.state)
 	r.mu.Unlock()
 	if r.onMsg != nil {
-		r.onMsg(c, m)
+		r.onMsg(v.c, m)
 	}
 }
 
-func (r *recorder) OnClose(_ wsconn.Conn, state string, err error) {
+func (v *receiver) OnClose(err error) {
+	r := v.r
 	r.mu.Lock()
 	r.closed++
 	r.closeErr = err
-	r.states = append(r.states, state)
+	r.states = append(r.states, v.state)
 	n := r.closed
 	r.mu.Unlock()
 	if n == 1 {
@@ -106,6 +119,7 @@ func start(t *testing.T, rec *recorder, opts wsconn.Options) *server {
 		opts.Subprotocols = textOnly
 	}
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer rec.servedOnce.Do(func() { close(rec.served) })
 		wsconn.Serve(w, r, rec, opts)
 	}))
 	t.Cleanup(ts.Close)
@@ -674,7 +688,7 @@ func TestConnIDsAreDistinct(t *testing.T) {
 
 func TestNoHelloTimeoutIsTheHandlersJob(t *testing.T) {
 	// wsconn knows no Hello; the handler owns that timer.
-	var _ wsconn.Handler[string] = newRecorder()
+	var _ wsconn.Handler = newRecorder()
 }
 
 // TestMain checks for leaks once every test has ended; the parallel tests can't use checkLeaks, whose snapshot would catch each other's goroutines.
@@ -798,12 +812,13 @@ func TestAPanicInACallbackClosesTheConnectionAndIsRecorded(t *testing.T) {
 	checkLeaks(t)
 	boom := func() { panic("boom") }
 	tests := []struct {
-		name  string
-		setup func(*recorder)
-		send  bool
+		name    string
+		setup   func(*recorder)
+		send    bool
+		wantEnd bool // OnClose runs: a panic in OnOpen leaves no receiver to close
 	}{
-		{"in OnOpen", func(r *recorder) { r.onOpen = func(wsconn.Conn) { boom() } }, false},
-		{"in OnMessage", func(r *recorder) { r.onMsg = func(wsconn.Conn, wsconn.Message) { boom() } }, true},
+		{"in OnOpen", func(r *recorder) { r.onOpen = func(wsconn.Conn) { boom() } }, false, false},
+		{"in OnMessage", func(r *recorder) { r.onMsg = func(wsconn.Conn, wsconn.Message) { boom() } }, true, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -828,14 +843,31 @@ func TestAPanicInACallbackClosesTheConnectionAndIsRecorded(t *testing.T) {
 			if got := closeStatus(t, c); got != websocket.StatusInternalError {
 				t.Fatalf("close status %d, want 1011", got)
 			}
-			err := rec.waitClosed(t)
-			if ce, ok := errors.AsType[*wsconn.CloseError](err); !ok || ce.Code != wsconn.CloseInternal {
-				t.Fatalf("OnClose got %v, want CloseError %d", err, wsconn.CloseInternal)
+			if tt.wantEnd {
+				err := rec.waitClosed(t)
+				if ce, ok := errors.AsType[*wsconn.CloseError](err); !ok || ce.Code != wsconn.CloseInternal {
+					t.Fatalf("OnClose got %v, want CloseError %d", err, wsconn.CloseInternal)
+				}
+			} else {
+				select {
+				case <-rec.served:
+				case <-time.After(5 * time.Second):
+					t.Fatal("Serve never returned")
+				}
+				rec.mu.Lock()
+				closed := rec.closed
+				rec.mu.Unlock()
+				if closed != 0 {
+					t.Fatalf("OnClose ran %d times for a connection OnOpen never opened", closed)
+				}
 			}
 			for _, want := range []string{`"msg":"panic recovered"`, `"flow":"ws"`, `"panic":"boom"`, `"conn":`} {
 				if !strings.Contains(logs.String(), want) {
 					t.Fatalf("log %q lacks %s", logs.String(), want)
 				}
+			}
+			if n := strings.Count(logs.String(), `"msg":"panic recovered"`); n != 1 {
+				t.Fatalf("%d panics recorded, want only the callback's: %s", n, logs.String())
 			}
 		})
 	}
@@ -900,7 +932,7 @@ func TestAPanicInOnCloseIsRecorded(t *testing.T) {
 	eventually(t, func() bool { return strings.Contains(logs.String(), "late boom") })
 }
 
-func TestWithoutARecorderThePanicReachesTheHTTPServerAfterOnClose(t *testing.T) {
+func TestWithoutARecorderThePanicReachesTheHTTPServerOnceTheConnectionCloses(t *testing.T) {
 	var serverLog lockedBuffer
 	rec := newRecorder()
 	rec.onOpen = func(wsconn.Conn) { panic("boom") }
@@ -914,7 +946,6 @@ func TestWithoutARecorderThePanicReachesTheHTTPServerAfterOnClose(t *testing.T) 
 	if got := closeStatus(t, c); got != websocket.StatusInternalError {
 		t.Fatalf("close status %d, want 1011", got)
 	}
-	_ = rec.waitClosed(t)
 	eventually(t, func() bool { return strings.Contains(serverLog.String(), "boom") })
 }
 

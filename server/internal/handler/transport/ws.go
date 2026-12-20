@@ -23,8 +23,10 @@ type Server struct {
 	receive      *Receiver
 }
 
-// Connection is one socket's receiving side and its session: the state wsconn hands back to each callback.
+// Connection is one socket's receiving side and its session: what wsconn calls with the connection's messages and its end.
 type Connection struct {
+	server  *Server
+	id      string
 	in      *Inbox
 	session *online.Connection
 }
@@ -53,32 +55,30 @@ func (h *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 // OnOpen opens the connection's session, written to through its outbox, and starts its receiving side.
-func (h *Server) OnOpen(c wsconn.Conn) Connection {
+func (h *Server) OnOpen(c wsconn.Conn) wsconn.Receiver {
 	out := push.NewOutbox(c, h.opts.Observer, h.opts.Logger)
 	s := h.commands.Open(c.ID(), out)
-	return Connection{in: h.receive.Open(out, s), session: s}
+	return &Connection{server: h, id: c.ID(), in: h.receive.Open(out, s), session: s}
 }
 
 // OnMessage hands a message to the receiving side, on the read loop.
-func (h *Server) OnMessage(_ wsconn.Conn, conn Connection, m wsconn.Message) {
-	h.opts.Observer.MessageIn(m.Type)
-	h.receive.Dispatch(conn.in, m)
+func (c *Connection) OnMessage(m wsconn.Message) {
+	c.server.opts.Observer.MessageIn(m.Type)
+	c.server.receive.Dispatch(c.in, m)
 }
 
 // OnClose stops the connection's commands before ending its session; a push that failed to encode is logged as a bug.
-func (h *Server) OnClose(c wsconn.Conn, conn Connection, err error) {
-	if conn.in == nil {
-		return // OnOpen panicked
-	}
-	conn.in.Stop()
+func (c *Connection) OnClose(err error) {
+	h := c.server
+	c.in.Stop()
 	if errors.Is(err, wsconn.ErrEncode) {
-		h.opts.Logger.Error("a message could not be encoded", "conn", c.ID(), "err", err)
+		h.opts.Logger.Error("a message could not be encoded", "conn", c.id, "err", err)
 	}
 	if ce, ok := errors.AsType[*wsconn.CloseError](err); ok && ce.Code == wsconn.CloseSlowConsumer {
 		h.opts.Observer.SlowConsumer()
 	}
-	h.commands.Closed(conn.session)
-	h.opts.Logger.Info("ws closed", append([]any{"conn", c.ID()}, closeAttrs(err)...)...)
+	h.commands.Closed(c.session)
+	h.opts.Logger.Info("ws closed", append([]any{"conn", c.id}, closeAttrs(err)...)...)
 }
 
 // closeAttrs says which side ended a connection, with its close frame's code and reason; a drop has no frame, so it logs the code browsers report.
