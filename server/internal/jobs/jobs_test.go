@@ -48,14 +48,10 @@ func restartable(t *testing.T, cfg config.Config) []string {
 
 func TestEveryRestartableJobIsAddedUnderItsModule(t *testing.T) {
 	cfg := config.Config{Tracing: tracing.Config{FlushTimeout: time.Second}}
-	cfg.Item.Outbox.UnpublishedKeep = time.Hour
 	want := []string{
 		"account: session retention",
 		"item: idempotency key retention",
 		"item: market expiry",
-		"item: outbox gauge",
-		"item: outbox published retention",
-		"item: outbox unpublished retention",
 		"players: session check",
 		"pvp: match results",
 		"pvp: matcher",
@@ -65,12 +61,5 @@ func TestEveryRestartableJobIsAddedUnderItsModule(t *testing.T) {
 	}
 	if got := restartable(t, cfg); !slices.Equal(got, want) {
 		t.Fatalf("restartable jobs\n%q\nwant\n%q", got, want)
-	}
-}
-
-func TestUnpublishedRowsAreNotPrunedUnlessKept(t *testing.T) {
-	cfg := config.Config{Tracing: tracing.Config{FlushTimeout: time.Second}}
-	if got := restartable(t, cfg); slices.Contains(got, "item: outbox unpublished retention") || len(got) != 11 {
-		t.Fatalf("restartable jobs %q, want 11 and none pruning unpublished rows", got)
 	}
 }

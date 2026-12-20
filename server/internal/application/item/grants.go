@@ -551,10 +551,6 @@ func discardLocked(
 		Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventDiscarded, QuantityDelta: -quantity, FromOwner: &owner, Cause: model.Cause{Type: model.CausePlayer}, OccurredAt: now}); err != nil {
 		return model.Slot{}, err
 	}
-	if err := uow.Notices().
-		Send(ctx, model.Notice{Kind: model.NoticeDiscarded, Item: it, Quantity: -quantity, Cause: model.Cause{Type: model.CausePlayer}, OccurredAt: now}); err != nil {
-		return model.Slot{}, err
-	}
 	it.Quantity -= quantity
 	if it.Quantity == 0 {
 		if err := uow.Items().Destroy(ctx, it.ID); err != nil {
@@ -602,10 +598,6 @@ func (m *Module) use(ctx context.Context, uow UnitOfWork, owner kernel.Character
 	now := time.Now()
 	if err := uow.Events().
 		Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventUsed, QuantityDelta: -1, FromOwner: &owner, Cause: model.Cause{Type: model.CausePlayer}, OccurredAt: now}); err != nil {
-		return Changes{}, err
-	}
-	if err := uow.Notices().
-		Send(ctx, model.Notice{Kind: model.NoticeUsed, Item: it, Quantity: -1, Cause: model.Cause{Type: model.CausePlayer}, OccurredAt: now}); err != nil {
 		return Changes{}, err
 	}
 	it.Quantity--
@@ -883,10 +875,6 @@ func (m *Module) wear(
 		if err := uow.Events().Append(ctx, ev); err != nil {
 			return nil, err
 		}
-	}
-	if err := uow.Notices().
-		Send(ctx, model.Notice{Kind: model.NoticeGranted, Item: it, Quantity: 1, Cause: cause, OccurredAt: now}); err != nil {
-		return nil, err
 	}
 	return &model.WornSlot{Slot: slot, Item: &it}, nil
 }

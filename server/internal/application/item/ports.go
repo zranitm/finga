@@ -43,19 +43,12 @@ type Store interface {
 	) (model.Wallet, bool, error)
 	// PruneKeys deletes at most limit idempotency keys made before the time, and says how many.
 	PruneKeys(ctx context.Context, before time.Time, limit int) (int64, error)
-	// PrunePublished deletes at most limit outbox events published before the time, and says how many.
-	PrunePublished(ctx context.Context, before time.Time, limit int) (int64, error)
-	// PruneUnpublished deletes at most limit outbox events made before the time that no relay sent, and says how many.
-	PruneUnpublished(ctx context.Context, before time.Time, limit int) (int64, error)
-	// Unpublished is how many outbox events wait for a relay.
-	Unpublished(ctx context.Context) (int64, error)
 }
 
 // UnitOfWork is everything bound to one transaction.
 type UnitOfWork interface {
 	Items() Repository
 	Events() EventRepository
-	Notices() Notices
 	Idempotency() Idempotency
 	HandIns() HandIns
 	Wardrobe() Wardrobe
@@ -100,11 +93,6 @@ type Tries interface {
 // EventRepository appends to the item history.
 type EventRepository interface {
 	Append(ctx context.Context, e model.Event) error
-}
-
-// Notices tells other services about item changes, in the change's transaction.
-type Notices interface {
-	Send(ctx context.Context, n model.Notice) error
 }
 
 // Idempotency runs a command once per key and replays its Changes; one key with another fingerprint is ErrKeyReused.

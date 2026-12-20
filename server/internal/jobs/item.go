@@ -7,7 +7,6 @@ import (
 	"finga/config"
 	"finga/internal/application/item"
 	"finga/internal/process"
-	"finga/pkg/outbox/outboxprom"
 	"finga/pkg/retention"
 	"finga/pkg/retention/retentionprom"
 )
@@ -18,50 +17,18 @@ const expireBatch = 100
 // sweepEvery is how often the sweeper ends the listings past their life.
 const sweepEvery = time.Minute
 
-// outboxCountEvery is how often the finga_outbox_unpublished gauge is counted again.
-const outboxCountEvery = 15 * time.Second
-
-// addItem adds the item module's jobs: the outbox gauge, the retention of its idempotency keys and outbox rows, and the sweep of its expired listings.
+// addItem adds the item module's jobs: the retention of its idempotency keys, and the sweep of its expired listings.
 func addItem(p *process.Process, cfg config.Item, m *item.Module) error {
 	const module = "item"
-	gauge, err := outboxprom.New(p.Registry(), module)
-	if err != nil {
-		return err
-	}
 	metrics, err := retentionprom.New(p.Registry(), module)
 	if err != nil {
 		return err
 	}
 	log := p.Logger(module)
-	p.Task(module, "outbox gauge", func(ctx context.Context) error {
-		return gauge.Track(ctx, outboxCountEvery, m.Unpublished, log)
-	}, process.Restartable)
 	keys := cfg.IdempotencyKeys.Policy()
 	p.Task(module, "idempotency key retention", func(ctx context.Context) error {
 		return retention.Run(ctx, "idempotency_keys", keys, m.PruneKeys, metrics, log)
 	}, process.Restartable)
-	p.Task(module, "outbox published retention", func(ctx context.Context) error {
-		return retention.Run(
-			ctx,
-			"outbox",
-			cfg.Outbox.Policy(cfg.Outbox.PublishedKeep),
-			m.PrunePublished,
-			metrics,
-			log.With("rows", "published"),
-		)
-	}, process.Restartable)
-	if cfg.Outbox.UnpublishedKeep > 0 { // Stage 1 only: with Stage 2's relay it would delete events not yet sent
-		p.Task(module, "outbox unpublished retention", func(ctx context.Context) error {
-			return retention.Run(
-				ctx,
-				"outbox",
-				cfg.Outbox.Policy(cfg.Outbox.UnpublishedKeep),
-				m.PruneUnpublished,
-				metrics,
-				log.With("rows", "unpublished"),
-			)
-		}, process.Restartable)
-	}
 	p.Task(module, "market expiry", func(ctx context.Context) error {
 		sweep := time.NewTicker(sweepEvery)
 		defer sweep.Stop()

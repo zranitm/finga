@@ -272,8 +272,8 @@ func TestProblems(t *testing.T) {
 		},
 		{
 			"an update over lines",
-			"UPDATE outbox\n\tSET published_at = $1\n\tWHERE event_id = $2",
-			[]string{"an update of outbox leaves updated_at"},
+			"UPDATE ledger\n\tSET settled_at = $1\n\tWHERE entry_id = $2",
+			[]string{"an update of ledger leaves updated_at"},
 		},
 		{"an update with double spaces", `UPDATE  t  SET  n = 1`, []string{"an update of t leaves updated_at"}},
 		{"a comment inside a write", "UPDATE t /* the row */ SET n = 1 -- for now\n, updated_at = $1", nil},
@@ -505,7 +505,7 @@ func TestTheGoScanReadsSQLAsItIsBuilt(t *testing.T) {
 	for _, f := range found {
 		got = append(got, f.problems()...)
 	}
-	want := []string{"an update of outbox leaves updated_at", "an insert into keys leaves out updated_at", runTime}
+	want := []string{"an update of ledger leaves updated_at", "an insert into keys leaves out updated_at", runTime}
 	if !slices.Equal(got, want) {
 		t.Fatalf("problems %q, want %q", got, want)
 	}
@@ -522,7 +522,7 @@ var testSupport = []string{
 	"finga/test/e2etest",
 }
 
-// SQL written by hand in Go, such as the idempotency and outbox stores', is checked the same way; test support's, like the tests', is not.
+// SQL written by hand in Go, such as the idempotency store's, is checked the same way; test support's, like the tests', is not.
 func TestEveryHandWrittenWriteStampsItsRows(t *testing.T) {
 	t.Parallel()
 	pkgs, err := wholeModule()

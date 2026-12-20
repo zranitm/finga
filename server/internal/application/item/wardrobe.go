@@ -99,10 +99,6 @@ func (m *Module) addToWardrobe(
 		Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventCollected, QuantityDelta: -1, FromOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
 		return Changes{}, err
 	}
-	if err := uow.Notices().
-		Send(ctx, model.Notice{Kind: model.NoticeCollected, Item: it, Quantity: -1, Cause: cause, OccurredAt: now}); err != nil {
-		return Changes{}, err
-	}
 	it.Quantity--
 	if it.Quantity == 0 {
 		if err := uow.Items().Destroy(ctx, it.ID); err != nil {

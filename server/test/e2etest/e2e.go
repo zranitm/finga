@@ -115,12 +115,6 @@ const grace = time.Second
 // ItemConfig is the item module's, for the game and for the module a row calls directly.
 var ItemConfig = config.Item{
 	IdempotencyKeys: config.Retention{Keep: 24 * time.Hour, PruneEvery: time.Hour, PruneBatch: 1000},
-	Outbox: config.Outbox{
-		PublishedKeep:   24 * time.Hour,
-		UnpublishedKeep: 7 * 24 * time.Hour,
-		PruneEvery:      time.Hour,
-		PruneBatch:      1000,
-	},
 }
 
 // cheapPasswords keeps the stack's hashing fast; production's cost is in config/config.yaml.

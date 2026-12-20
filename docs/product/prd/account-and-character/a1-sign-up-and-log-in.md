@@ -7,8 +7,11 @@
 
 **Story:** As a player, I can create an account and log in, so my progress is kept.
 
-## Acceptance
+## Use cases
 
-- Sign up with a unique username and a password.
-- Log in to continue where I left off.
-- Too many wrong passwords in a row temporarily blocks further attempts.
+- **Sign up.** Choose a unique username and a password.
+- **Log in.** Continue where I left off.
+
+## Edge cases
+
+- **Too many wrong passwords in a row** temporarily block further attempts.

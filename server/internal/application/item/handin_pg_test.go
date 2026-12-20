@@ -137,12 +137,6 @@ func TestHandIn(t *testing.T) {
 		); n != 1 {
 			t.Fatalf("%d reward events", n)
 		}
-		if n := h.count(
-			t,
-			`SELECT count(*) FROM outbox WHERE type = 'ItemHandedIn' AND convert_from(payload, 'UTF8')::jsonb @> '{"quest_id": "sticky_samples", "quantity": -5, "cause": "quest"}'`,
-		); n != 1 {
-			t.Fatalf("%d hand-in notices", n)
-		}
 	})
 
 	t.Run("asking for more than the stacks hold changes nothing and records nothing", func(t *testing.T) {

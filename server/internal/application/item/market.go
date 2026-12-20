@@ -336,10 +336,6 @@ func (m *Module) marketBuy(
 	}
 	sold := it
 	sold.Owner = seller // the notice is the seller's
-	if err := uow.Notices().
-		Send(ctx, model.Notice{Kind: model.NoticeMarketSold, Item: sold, Quantity: l.Quantity, Cause: cause, Price: l.Price, Fee: fee, OccurredAt: now}); err != nil {
-		return Changes{}, err
-	}
 	it.Owner, it.Tab, it.Slot = buyer, tmpl.Tab, slot
 	return Changes{
 		Changed: []model.Slot{model.SlotOf(it)},
