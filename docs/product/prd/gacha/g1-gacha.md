@@ -5,4 +5,10 @@
 - **Priority:** TBD
 - **Status:** Draft
 
-Undefined until it is decided whether gacha is a game mechanic. Open questions are listed in Systems → Gacha.
+## Use cases
+
+- **Undefined** until it is decided whether gacha is a game mechanic. Open questions are listed in [Systems → Gacha](../systems/gacha.md).
+
+## Edge cases
+
+None written yet.
