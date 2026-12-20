@@ -7,21 +7,26 @@
 
 **Story:** As a player, I take tasks from NPCs, complete them while hunting, and hand them in for rewards.
 
-## Acceptance
+## Use cases
 
-- **Accepting:** take a quest at its NPC when its conditions are met. The NPC shows what the quest asks and what it gives.
-- **The quest log** (Q) lists active quests with each objective's progress, and lets the player abandon one.
-- **Progress:**
-  - It counts as it happens and survives map changes, deaths, and logouts.
+- **Accept.** Take a quest at its NPC when its conditions are met. The NPC shows what the quest asks and what it gives.
+- **Use the quest log.** The quest log (Q) lists active quests with each objective's progress, and lets the player abandon one.
+- **Make progress.**
+  - It counts as it happens.
   - The combat channel shows each step.
   - Kills count for everyone who gets EXP from them.
-- **Handing in:**
+- **Hand in.**
   - At the named NPC, once every objective is done.
   - Items the quest collects are taken, and the rewards arrive at once.
   - A quest can give an outfit piece, which goes straight into the wardrobe (D9).
-  - An item reward that doesn't fit refuses the hand-in, with nothing taken.
-- **Repeating:** a one-time quest can't be taken again once finished; a repeatable one can.
-- **Limit:** at most 20 quests are active at once (`max_active` in `server/data/quests.yaml`).
+- **Repeat.** A repeatable quest can be taken again once finished.
+
+## Edge cases
+
+- **Progress is kept** across map changes, deaths, and logouts.
+- **A reward item that doesn't fit** refuses the hand-in, with nothing taken.
+- **A one-time quest can't be taken again** once finished.
+- **At most 20 quests are active at once** (`max_active` in `server/data/quests.yaml`).
 - **Finished quests are kept,** since promotions and later quests can require them.
 
 ## Not in this feature
@@ -31,4 +36,4 @@
 
 ## Rules
 
-Systems → NPCs and quests
+[Systems → NPCs and quests](../systems/npcs-and-quests.md)

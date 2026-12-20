@@ -81,11 +81,11 @@ The game as built: one flow diagram per built feature, at the same path and ID a
 
 | Feature | Journey |
 | --- | --- |
-| [E1. Map chat](../prd/social/e1-map-chat.md) | to come |
-| [E2. Whispers](../prd/social/e2-whispers.md) | to come |
-| [E3. Party (up to 4)](../prd/social/e3-party-up-to-4.md) | to come |
-| [E4. Friends list](../prd/social/e4-friends-list.md) | to come |
-| [E5. Combat channel](../prd/social/e5-combat-channel.md) | to come |
+| E1. Map chat | [Journey](./social/e1-map-chat.md) · [PRD](../prd/social/e1-map-chat.md) |
+| [E2. Whispers](../prd/social/e2-whispers.md) | not built |
+| E3. Party (up to 4) | [Journey](./social/e3-party-up-to-4.md) · [PRD](../prd/social/e3-party-up-to-4.md) |
+| [E4. Friends list](../prd/social/e4-friends-list.md) | not built |
+| E5. Combat channel | [Journey](./social/e5-combat-channel.md) · [PRD](../prd/social/e5-combat-channel.md) |
 
 ## F. Economy
 
@@ -102,20 +102,20 @@ The game as built: one flow diagram per built feature, at the same path and ID a
 
 | Feature | Journey |
 | --- | --- |
-| [G1. Gacha](../prd/gacha/g1-gacha.md) | to come |
+| [G1. Gacha](../prd/gacha/g1-gacha.md) | not built |
 
 ## H. NPCs and quests
 
 | Feature | Journey |
 | --- | --- |
-| [H1. NPCs](../prd/npcs-and-quests/h1-npcs.md) | to come |
-| [H2. Task quests](../prd/npcs-and-quests/h2-task-quests.md) | to come |
+| H1. NPCs | [Journey](./npcs-and-quests/h1-npcs.md) · [PRD](../prd/npcs-and-quests/h1-npcs.md) |
+| H2. Task quests | [Journey](./npcs-and-quests/h2-task-quests.md) · [PRD](../prd/npcs-and-quests/h2-task-quests.md) |
 
 ## I. PvP
 
 | Feature | Journey |
 | --- | --- |
-| [I1. PvP matches](../prd/pvp/i1-pvp-matches.md) | to come |
-| [I2. Arena: 1v1 and 3v3](../prd/pvp/i2-arena.md) | to come |
-| [I3. Battlefield: 15v15](../prd/pvp/i3-battlefield.md) | to come |
-| [I4. PvP rating and ranks](../prd/pvp/i4-pvp-rating.md) | to come |
+| I1. PvP matches | [Journey](./pvp/i1-pvp-matches.md) · [PRD](../prd/pvp/i1-pvp-matches.md) |
+| I2. Arena: 1v1 and 3v3 | [Journey](./pvp/i2-arena.md) · [PRD](../prd/pvp/i2-arena.md) |
+| I3. Battlefield: 15v15 | [Journey](./pvp/i3-battlefield.md) · [PRD](../prd/pvp/i3-battlefield.md) |
+| I4. PvP rating and ranks | [Journey](./pvp/i4-pvp-rating.md) · [PRD](../prd/pvp/i4-pvp-rating.md) |

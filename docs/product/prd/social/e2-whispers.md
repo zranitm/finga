@@ -7,7 +7,10 @@
 
 **Story:** As a player, I can send a private message to another online player by name, on any map or channel.
 
-## Acceptance
+## Use cases
 
-- Only the sender and the recipient see the message.
-- Whispering an offline or unknown name shows a clear notice.
+- **Whisper by name.** Only the sender and the recipient see the message.
+
+## Edge cases
+
+- **Offline or unknown name.** Whispering an offline or unknown name shows a clear notice.
