@@ -67,7 +67,7 @@ func newRunner(t *testing.T, opts options, ls []Listener, tasks ...Task) *Proces
 	if opts.Drain != nil {
 		p.OnDrain(opts.Drain)
 	}
-	p.listeners = ls
+	p.listeners = append(ls, p.listeners...) // the ops listener New added, when its address is set
 	for _, task := range tasks {
 		if opts.Panics != nil {
 			p.recorders[task.Module] = opts.Panics

@@ -7,13 +7,11 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
-	"slices"
 	"sync"
 	"time"
 
 	"golang.org/x/sync/errgroup"
 
-	"finga/pkg/observability/metrics"
 	"finga/pkg/panics"
 	"finga/pkg/retry"
 )
@@ -157,7 +155,7 @@ func (p *Process) Run(ctx context.Context) error {
 			return fmt.Errorf("task %s: no kind: vital or restartable", t.Name)
 		}
 	}
-	listeners := p.servers()
+	listeners := p.listeners
 	lns, err := bind(listeners)
 	if err != nil {
 		return err
@@ -214,22 +212,6 @@ func (p *Process) Run(ctx context.Context) error {
 	stopTasks()
 	tasks.Wait()
 	return errors.Join(append(fatals, shutdownErr)...)
-}
-
-// servers are the listeners the process serves: those added, then the ops endpoints on cfg.Ops.Addr when it is set.
-func (p *Process) servers() []Listener {
-	listeners := slices.Clone(p.listeners)
-	if p.cfg.Ops.Addr != "" {
-		listeners = append(
-			listeners,
-			Listener{
-				Name:   opsListener,
-				Addr:   p.cfg.Ops.Addr,
-				Server: HTTP(Probes(p.Ready, metrics.Handler(p.registry)), p.log),
-			},
-		)
-	}
-	return listeners
 }
 
 // drain runs the modules' steps, in the order they were added.
