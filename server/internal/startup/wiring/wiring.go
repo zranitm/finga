@@ -5,6 +5,8 @@ import (
 	"context"
 	"fmt"
 
+	"finga/internal/infra/push/message"
+
 	"finga/config"
 	"finga/internal/infra/push"
 	"finga/internal/model/gamedata"
@@ -40,7 +42,7 @@ func build(ctx context.Context, p *process.Process, cfg config.Config, data *gam
 		return jobs.Modules{}, err
 	}
 	parties := buildSocial(data, router.Social())
-	maps, err := buildWorld(ctx, p, cfg, data, characters, items, parties, router.World())
+	maps, err := buildWorld(ctx, p, cfg, data, characters, items, parties, router.World(message.NewCache()))
 	if err != nil {
 		return jobs.Modules{}, err
 	}

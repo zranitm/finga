@@ -8,6 +8,8 @@ import (
 	"sync"
 	"testing"
 
+	"finga/internal/infra/push/message"
+
 	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
@@ -23,9 +25,9 @@ func TestOnlyTheFirstEndIsSent(t *testing.T) {
 	o := push.NewOutbox(s, s, slog.New(slog.DiscardHandler))
 	var wg sync.WaitGroup
 	for _, r := range []model.EndReason{model.EndSessionExpired, model.EndLoggedInElsewhere, model.EndServerRestart, model.EndRejoinFailed} {
-		wg.Go(func() { o.Finish(push.Ending(r)) })
+		wg.Go(func() { o.Finish(message.Ending(r)) })
 	}
-	wg.Go(func() { o.Finish(push.Kick(clientv1.KickReason_KICK_REASON_UNAUTHENTICATED)) })
+	wg.Go(func() { o.Finish(message.Kick(clientv1.KickReason_KICK_REASON_UNAUTHENTICATED)) })
 	wg.Wait()
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -61,7 +63,7 @@ func TestNothingFollowsTheEnd(t *testing.T) {
 			}
 		})
 	}
-	o.Finish(push.Ending(model.EndServerRestart))
+	o.Finish(message.Ending(model.EndServerRestart))
 	close(stop)
 	wg.Wait()
 	o.Deliver(model.Delivery{Event: &clientv1.Pong{}})
@@ -159,7 +161,7 @@ func TestAMessageTheModuleMadeIsSentAsItIs(t *testing.T) {
 
 // The players sent a frame's part share one encoding of it; each message adds only its player's own fields.
 func TestAFramesPlayersShareEachPartsEncoding(t *testing.T) {
-	frames := push.NewCache()
+	frames := message.NewCache()
 	frame := &world.Frame{
 		Parts: []world.Part{{Players: []world.PlayerView{{ID: id(1)}}}, {Mobs: []world.MobView{{ID: 2}}}},
 	}

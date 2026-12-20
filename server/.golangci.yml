@@ -126,6 +126,12 @@ linters:
               desc: the push packages make what goes out; the handlers take what comes in
             - pkg: finga/internal/adapter
               desc: the push packages are called by the application, never the adapters beside it
+        # The push package sends and the message package builds: message turns an event into the client's message and knows no router, no outbox and no queue, so it never imports the package that sends.
+        message-below-push:
+          files: ["**/internal/infra/push/message/**"]
+          deny:
+            - pkg: finga/internal/infra/push$
+              desc: message builds the client's messages; the push package, which sends them, imports it and never the reverse
         # A module only builds: the process manager (internal/startup/jobs) adds its background jobs to the process and runs them, so no application package takes the process.
         jobs-are-the-managers:
           files: ["**/internal/application/**"]
@@ -293,7 +299,7 @@ linters:
           deny:
             - pkg: finga/internal/handler
               desc: the players know no handler; the transport and the handlers call them
-        # The players declare the ports the push package implements (the address book, a connection's queue and the Welcome's parts), as a module declares its Store, so push imports their package for those types, and the players never import push. No other infra package, and no other application, model or adapter package, imports the players.
+        # The players declare the ports the push package implements (the address book, a connection's queue and the Welcome's parts), as a module declares its Store, so push and its message package, which names the Welcome's parts, import their package for those types, and the players never import push. No other infra package, and no other application, model or adapter package, imports the players.
         players-private:
           files: ["**/internal/application/**", "**/internal/model/**", "**/internal/infra/repository/**", "**/internal/infra/migration/**", "**/internal/infra/metrics/**", "**/internal/adapter/**", "!**/internal/application/online/**", "!**/internal/model/players/**"]
           deny:

@@ -3,16 +3,18 @@ package push
 import (
 	"fmt"
 	"log/slog"
-	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"finga/internal/infra/push/message"
 
 	"finga/internal/application/online"
 
 	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
+	"finga/internal/application/item"
 	"finga/internal/application/pvp"
 	"finga/internal/application/social"
 	"finga/internal/model/kernel"
@@ -108,7 +110,7 @@ func TestEndingTellsTheClientWhyWhenTheProtocolHasAReason(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(string(tt.reason), func(t *testing.T) {
 			o, s := outboxOver()
-			o.Finish(Ending(tt.reason))
+			o.Finish(message.Ending(tt.reason))
 			s.mu.Lock()
 			defer s.mu.Unlock()
 			switch {
@@ -122,15 +124,6 @@ func TestEndingTellsTheClientWhyWhenTheProtocolHasAReason(t *testing.T) {
 				t.Fatalf("closed %d %q, want %d %q", s.code, s.why, tt.code, tt.why)
 			}
 		})
-	}
-}
-
-// A kick the handlers choose is Kicked with the reason, and the close is named for it in short.
-func TestAKickIsNamedForItsReason(t *testing.T) {
-	last, code, why := Kick(clientv1.KickReason_KICK_REASON_OUTDATED_PROTOCOL)
-	if k, ok := last.(*clientv1.Kicked); !ok || k.GetReason() != clientv1.KickReason_KICK_REASON_OUTDATED_PROTOCOL ||
-		code != wsconn.CloseKicked || why != strings.ToLower("OUTDATED_PROTOCOL") {
-		t.Fatalf("kicked %v closed %d %q", last, code, why)
 	}
 }
 
@@ -295,6 +288,25 @@ func TestAnEventNoModuleDeliversIsAnErrorAndSendsNothing(t *testing.T) {
 		s.mu.Unlock()
 		if sent != 0 {
 			t.Errorf("%s: sent %d messages for it", name, sent)
+		}
+	}
+}
+
+// Each of the item module's deliveries is sent as one message, by the character's outbox.
+func TestAnItemDeliveryIsSentAsOneMessage(t *testing.T) {
+	for name, event := range map[string]any{
+		"slots": item.InventoryChanged{Changed: []item.Slot{{Tab: "gear", Slot: 2}}, Revision: 9},
+		"piece": item.PiecesAdded{Piece: "knight_plate"},
+	} {
+		o, s := outboxOver()
+		if err := Item(o, event); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		s.mu.Lock()
+		sent := len(s.sent)
+		s.mu.Unlock()
+		if sent != 1 {
+			t.Errorf("%s: sent %d messages", name, sent)
 		}
 	}
 }

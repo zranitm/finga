@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"finga/internal/infra/push/message"
+
 	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
@@ -33,7 +35,7 @@ type wire struct {
 	inst    *instance.Instance
 	frame   *model.Frame
 	to      []model.Recipient
-	cache   *push.Cache
+	cache   *message.Cache
 	snaps   map[kernel.CharacterID]model.Snapshot
 	clients map[kernel.CharacterID]*viewer
 	order   []*viewer            // by join, so a seed runs the same every time
@@ -135,7 +137,7 @@ func (w *wire) step(t testing.TB) {
 		}
 	}
 	w.away = w.away[:0]
-	w.cache = push.NewCache() // a tick's frame cache, shared by every client
+	w.cache = message.NewCache() // a tick's frame cache, shared by every client
 	for id, s := range w.snaps {
 		snap := world.Snapshot{}
 		for _, v := range s.Players {

@@ -1,29 +1,17 @@
-// Package push turns what the modules tell a player into the client's messages, and hands them to the player's outbox: each module's events, the Welcome a join answers with and the Kicked that ends a session. It holds no state and starts no goroutine.
-package push
+// Package message turns what the modules tell a player into the client's messages: each module's events, the Welcome a join answers with and the Kicked that ends a session. It knows no connection and no queue, holds no state of its own but the cache of a map event's shared encodings, and starts no goroutine.
+package message
 
 import (
 	"fmt"
-
-	"finga/internal/application/online"
 
 	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/social"
-	model "finga/internal/model/players"
 )
 
-// Social tells the player one of the social module's deliveries, as its client message; an event that is none of them is an error and tells nothing.
-func Social(o online.Queue, event any) error {
-	msg, err := socialMessage(event)
-	if err != nil {
-		return err
-	}
-	o.Deliver(model.Delivery{Event: msg})
-	return nil
-}
-
-func socialMessage(event any) (proto.Message, error) {
+// Social is the client message of one of the social module's deliveries; an event that is none of them is an error and has none.
+func Social(event any) (proto.Message, error) {
 	d, ok := event.(social.Delivery)
 	if !ok {
 		return nil, fmt.Errorf("push: %T is no social delivery", event)

@@ -1,4 +1,4 @@
-package push
+package message
 
 import (
 	"fmt"
@@ -110,7 +110,7 @@ func BenchmarkOneTicksCut(b *testing.B) {
 
 // cut is the message a frame is for one of its recipients.
 func cut(frames *Cache, frame *world.Frame, r world.Recipient) any {
-	m, err := worldMessage(frames, world.Framed{Frame: frame, To: r})
+	m, err := World(frames, world.Framed{Frame: frame, To: r})
 	if err != nil {
 		panic(err)
 	}

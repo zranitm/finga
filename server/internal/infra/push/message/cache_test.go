@@ -1,4 +1,4 @@
-package push
+package message
 
 import (
 	"runtime"
@@ -42,12 +42,12 @@ func TestAFramesEncodingsGoWithIt(t *testing.T) {
 func TestAnEventsPlayersShareItsMessage(t *testing.T) {
 	c := NewCache()
 	hit := world.Damage{Source: world.EntityRef{Mob: 7}, Amount: 21}
-	first, err := worldMessage(c, hit)
+	first, err := World(c, hit)
 	if err != nil {
 		t.Fatal(err)
 	}
-	again, _ := worldMessage(c, world.Damage{Source: world.EntityRef{Mob: 7}, Amount: 21})
-	other, _ := worldMessage(c, world.Damage{Source: world.EntityRef{Mob: 7}, Amount: 22})
+	again, _ := World(c, world.Damage{Source: world.EntityRef{Mob: 7}, Amount: 21})
+	other, _ := World(c, world.Damage{Source: world.EntityRef{Mob: 7}, Amount: 22})
 	if again != first || other == first {
 		t.Fatal("equal events made two messages, or unequal ones shared one")
 	}
@@ -57,11 +57,11 @@ func TestAnEventsPlayersShareItsMessage(t *testing.T) {
 func TestTheMessagesKeptAreBounded(t *testing.T) {
 	c := NewCache()
 	heard := world.Damage{Amount: -1}
-	first, _ := worldMessage(c, heard)
+	first, _ := World(c, heard)
 	for i := range 3 * eventsKept {
-		_, _ = worldMessage(c, world.Damage{Amount: i})
+		_, _ = World(c, world.Damage{Amount: i})
 		if i%100 == 0 {
-			if again, _ := worldMessage(c, heard); again != first {
+			if again, _ := World(c, heard); again != first {
 				t.Fatal("an event still heard was made again")
 			}
 		}

@@ -268,7 +268,7 @@ Compose and the deploy run that one binary:
   session's address, and the connection is closed.
 - **`players`** (`internal/application/online`) are the players connected to this server,
   and the one package nothing calls, so it can call the modules directly:
-  the Hello's join, the Welcome (built through `internal/infra/push`), the registry of live connections, which is the
+  the Hello's join, the Welcome (built by `internal/infra/push/message`), the registry of live connections, which is the
   address book's only writer, the session check and the drain. It checks tokens
   through the account module's own methods.
 - **`character`** holds the characters: REST lists and creates them through

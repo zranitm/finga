@@ -11,6 +11,7 @@ import (
 	"finga/internal/application/pvp"
 	"finga/internal/application/social"
 	"finga/internal/application/world"
+	"finga/internal/infra/push/message"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
 	"finga/pkg/panics"
@@ -20,7 +21,6 @@ import (
 type Router struct {
 	log    *slog.Logger
 	panics *panics.Recorder
-	cache  *Cache // what the world's events share between the connections they reach
 
 	mu          sync.RWMutex // pushes only read, so the maps' loops do not wait on each other
 	conns       map[string]*entry
@@ -42,7 +42,6 @@ func NewRouter(log *slog.Logger, rec *panics.Recorder) *Router {
 	return &Router{
 		log:         log,
 		panics:      rec,
-		cache:       NewCache(),
 		conns:       map[string]*entry{},
 		byCharacter: map[kernel.CharacterID]string{},
 		byAccount:   map[kernel.AccountID]string{},
@@ -206,8 +205,11 @@ func (p AccountPort) Push(to kernel.Address, e account.Event) bool {
 // Account is the account module's Push port over the router.
 func (r *Router) Account() AccountPort { return AccountPort{r} }
 
-// WorldPort is the world module's way to tell a connection.
-type WorldPort struct{ r *Router }
+// WorldPort is the world module's way to tell a connection; its cache shares what a map event's deliveries have in common among the connections they reach.
+type WorldPort struct {
+	r     *Router
+	cache *message.Cache
+}
 
 // Push tells the connection a world delivery, or for a Detached says so to the player's session; it reports whether the book held the connection, and the map drops a player it did not. The delivery's event must not change after this call: the connection's writer reads it later.
 func (p WorldPort) Push(to kernel.Address, d world.Delivery) bool {
@@ -219,9 +221,9 @@ func (p WorldPort) Push(to kernel.Address, d world.Delivery) bool {
 		e.Detached()
 		return true
 	}
-	World(e.Queue(), p.r.cache, model.Delivery{Tick: d.Tick, Event: d.Event, Starts: d.Starts, MapID: d.MapID})
+	World(e.Queue(), p.cache, model.Delivery{Tick: d.Tick, Event: d.Event, Starts: d.Starts, MapID: d.MapID})
 	return true
 }
 
-// World is the world module's Push port over the router.
-func (r *Router) World() WorldPort { return WorldPort{r} }
+// World is the world module's Push port over the router, sharing what a map event's deliveries have in common through cache: the one that builds the module owns it, so every connection a map's event reaches draws on the same.
+func (r *Router) World(cache *message.Cache) WorldPort { return WorldPort{r: r, cache: cache} }

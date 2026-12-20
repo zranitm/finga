@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"finga/internal/infra/push/message"
+
 	clientv1 "finga/api/gen/client/v1"
 	"finga/config"
 	adapter "finga/internal/adapter/world"
@@ -131,7 +133,7 @@ func (f *flakyItems) build(
 		return jobs.Modules{}, err
 	}
 	game, err := world.New(p.Logger("world"), rec, meters, p.Traces(), cfg.World, data, world.Ports{
-		Push:       router.World(),
+		Push:       router.World(message.NewCache()),
 		Social:     adapter.NewSocial(parties, rec),
 		Equipment:  adapter.NewEquipment(f),
 		Loot:       adapter.NewLoot(f),

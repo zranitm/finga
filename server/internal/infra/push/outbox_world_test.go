@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"finga/internal/infra/push/message"
+
 	"finga/internal/application/online"
 
 	"google.golang.org/protobuf/proto"
@@ -534,7 +536,7 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 			s := &socket{}
 			push.World(
 				push.NewOutbox(s, s, slog.New(slog.DiscardHandler)),
-				push.NewCache(),
+				message.NewCache(),
 				model.Delivery{Tick: 9, Event: tt.event},
 			)
 			s.mu.Lock()
@@ -609,7 +611,7 @@ func TestWelcomeCarriesTheCharacterItsItemsAtTheirRevisionItsQuestsAndItsSkillTi
 	welcome := online.WelcomeParts{
 		Token: "t-2", MapID: "town", ServerTime: at, Waypoints: []string{"town", "west"}, World: view, Items: inv,
 	}
-	push.NewOutbox(s, s, slog.New(slog.DiscardHandler)).Welcome(push.Welcome(welcome), nil)
+	push.NewOutbox(s, s, slog.New(slog.DiscardHandler)).Welcome(message.Welcome(welcome), nil)
 	want := &clientv1.Welcome{
 		Token: "t-2",
 		Character: &clientv1.CharacterView{
@@ -683,7 +685,7 @@ func TestARecipientsBytesAreTheSameSharedOrNot(t *testing.T) {
 		{Character: id(3), Connection: "c-3", Parts: []int{1, 2, 0}, AckSeq: 5},
 		{Character: id(4), Connection: "c-4", Parts: []int{2}, AckSeq: 6, Unseen: &world.Unseen{Mobs: []uint64{8}}},
 	}
-	sent := func(cache *push.Cache, r world.Recipient) wsconn.Message {
+	sent := func(cache *message.Cache, r world.Recipient) wsconn.Message {
 		t.Helper()
 		s := &socket{}
 		push.World(
@@ -698,7 +700,7 @@ func TestARecipientsBytesAreTheSameSharedOrNot(t *testing.T) {
 		}
 		return s.sent[0]
 	}
-	shared := push.NewCache()
+	shared := message.NewCache()
 	for _, format := range []wsconn.Format{wsconn.Binary, wsconn.JSON} {
 		codec := wsconn.NewProtoCodec(&clientv1.ClientMessage{}, &clientv1.ServerMessage{}, format)
 		for _, r := range to {
@@ -706,7 +708,7 @@ func TestARecipientsBytesAreTheSameSharedOrNot(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want, err := codec.Encode(sent(push.NewCache(), r))
+			want, err := codec.Encode(sent(message.NewCache(), r))
 			if err != nil {
 				t.Fatal(err)
 			}

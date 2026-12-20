@@ -10,6 +10,8 @@ import (
 	"testing/synctest"
 	"time"
 
+	"finga/internal/infra/push/message"
+
 	"go.opentelemetry.io/otel/trace/noop"
 
 	"finga/internal/application/account"
@@ -408,7 +410,7 @@ func (w *flowWorld) Join(_ context.Context, _ kernel.AccountID, p appworld.Prese
 		return appworld.View{}, err
 	}
 	for i := range flood {
-		router.World().Push(
+		router.World(message.NewCache()).Push(
 			kernel.ToConnection(conn),
 			appworld.Delivery{Conn: conn, Character: c, Starts: i == 0, Event: appworld.Damage{}},
 		)
@@ -427,7 +429,8 @@ func (w *flowWorld) reconnect() {
 	w.mu.Lock()
 	router := w.router
 	w.mu.Unlock()
-	router.World().Push(kernel.ToConnection("c-1"), appworld.Delivery{Conn: "c-1", Event: appworld.Detached{}})
+	router.World(message.NewCache()).
+		Push(kernel.ToConnection("c-1"), appworld.Delivery{Conn: "c-1", Event: appworld.Detached{}})
 }
 
 func (w *flowWorld) Leave(context.Context, appworld.Presence) error {
@@ -669,12 +672,14 @@ func TestADropIsNeverBeatenByARefusedPush(t *testing.T) {
 	for w.dropped() == 0 && time.Now().Before(deadline) {
 		time.Sleep(time.Millisecond)
 	}
-	if !g.router.World().Push(kernel.ToConnection("c-1"), appworld.Delivery{Conn: "c-1", Event: appworld.Damage{}}) {
+	if !g.router.World(message.NewCache()).
+		Push(kernel.ToConnection("c-1"), appworld.Delivery{Conn: "c-1", Event: appworld.Damage{}}) {
 		t.Fatal("a push while the drop was on its way to the world was refused")
 	}
 	close(gate)
 	<-closed
-	if w.dropped() != 1 || g.router.World().Push(kernel.ToConnection("c-1"), appworld.Delivery{Conn: "c-1"}) {
+	if w.dropped() != 1 ||
+		g.router.World(message.NewCache()).Push(kernel.ToConnection("c-1"), appworld.Delivery{Conn: "c-1"}) {
 		t.Fatalf("%d drops, or the connection is still held after its close", w.dropped())
 	}
 }
