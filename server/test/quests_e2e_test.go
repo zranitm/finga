@@ -16,7 +16,7 @@ import (
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
-	"finga/internal/process/processtest"
+	"finga/internal/startup/process/processtest"
 	"finga/pkg/uuidv7"
 	"finga/test/e2etest"
 )

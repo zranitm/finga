@@ -27,8 +27,8 @@ import (
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/load"
 	"finga/internal/model/kernel"
-	"finga/internal/process/processtest"
 	repository "finga/internal/repository/item"
+	"finga/internal/startup/process/processtest"
 	"finga/pkg/configload"
 	"finga/pkg/dbx"
 	"finga/pkg/dbx/dbxprom"
@@ -80,7 +80,7 @@ func postgres() *pgtest.Cluster {
 	return Cluster
 }
 
-// Run runs the game over cfg and the game data until ctx ends, as dependencies.Run does; a test may compose less.
+// Run runs the game over cfg and the game data until ctx ends, as wiring.Run does; a test may compose less.
 type Run func(ctx context.Context, log *slog.Logger, cfg config.Config, data *gamedata.Data) error
 
 // Stack is the game over a fresh database: cmd/finga's app, every module in one process, on loopback ports.

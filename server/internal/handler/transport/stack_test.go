@@ -31,6 +31,7 @@ import (
 	"finga/config"
 	"finga/internal/application/account"
 	"finga/internal/application/item"
+	"finga/internal/application/online"
 	"finga/internal/application/social"
 	"finga/internal/application/world"
 	hitem "finga/internal/handler/item"
@@ -45,7 +46,6 @@ import (
 	"finga/internal/model/progression"
 	"finga/internal/model/sim"
 	worldmodel "finga/internal/model/world"
-	"finga/internal/players"
 	"finga/internal/push"
 	"finga/pkg/configload"
 	"finga/pkg/observability/logger"
@@ -70,9 +70,9 @@ var (
 )
 
 type observer interface {
-	players.CommandsObserver
+	online.CommandsObserver
 	transport.WSObserver
-	players.ConnectionsObserver
+	online.ConnectionsObserver
 }
 
 // serverURL is where a client dials; the harness's transport ignores the address.
@@ -83,36 +83,36 @@ type harness struct {
 	world   *fakeWorld
 	account *fakeAccount
 	obs     *fakeObserver
-	keeper  *players.Keeper
+	keeper  *online.Keeper
 }
 
 // The modules as the adapters and the handlers call them, together.
 type (
 	worldModule interface {
-		players.ConnectionsWorld
+		online.ConnectionsWorld
 		hworld.World
 		hsocial.Says
 	}
 	itemModule interface {
-		players.ConnectionsItems
-		players.CommandsItems
+		online.ConnectionsItems
+		online.CommandsItems
 		hitem.Items
 	}
 	socialModule interface {
-		players.ConnectionsSocial
+		online.ConnectionsSocial
 		hsocial.Social
 		hsocial.Chat
 	}
 	pvpModule interface {
-		players.ConnectionsPvp
+		online.ConnectionsPvp
 		hpvp.Queue
 	}
 )
 
 // ownModule is the account module as the connections call it.
 type ownModule interface {
-	players.CommandsSessions
-	players.KeeperSessions
+	online.CommandsSessions
+	online.KeeperSessions
 }
 
 // deps are the modules the server calls, faked, and its settings.
@@ -134,7 +134,7 @@ type deps struct {
 }
 
 // build wires d as the composition root does, over the modules: one registry under both flows.
-func (d deps) build() (*players.Keeper, http.Handler) {
+func (d deps) build() (*online.Keeper, http.Handler) {
 	recorder := panics.NewRecorder(d.Logger, nil)
 	router := push.NewRouter(d.Logger, recorder)
 	for _, m := range []any{d.Account, d.Items, d.Social, d.Pvp, d.World} {
@@ -142,8 +142,8 @@ func (d deps) build() (*players.Keeper, http.Handler) {
 			r.useRouter(router)
 		}
 	}
-	sessions := players.NewConnections(
-		players.ConnectionsDeps{
+	sessions := online.NewConnections(
+		online.ConnectionsDeps{
 			World:    d.World,
 			Social:   d.Social,
 			Pvp:      d.Pvp,
@@ -154,23 +154,23 @@ func (d deps) build() (*players.Keeper, http.Handler) {
 			Observer: d.Observer,
 			Router:   router,
 		},
-		players.ConnectionsOptions{JoinTimeout: d.JoinTimeout},
+		online.ConnectionsOptions{JoinTimeout: d.JoinTimeout},
 	)
-	sends := players.CommandsDeps{
+	sends := online.CommandsDeps{
 		Sessions: d.Account,
 		Registry: sessions,
 		Items:    d.Items,
 		Logger:   d.Logger,
 		Observer: d.Observer,
 	}
-	pushes := players.KeeperDeps{
+	pushes := online.KeeperDeps{
 		Sessions: d.Account,
 		Registry: sessions,
 		Logger:   d.Logger,
 		Panics:   recorder,
 	}
-	sendServer := players.NewCommands(sends, players.CommandsOptions{JoinTimeout: d.JoinTimeout})
-	return players.NewKeeper(
+	sendServer := online.NewCommands(sends, online.CommandsOptions{JoinTimeout: d.JoinTimeout})
+	return online.NewKeeper(
 			pushes,
 		), newServer(
 			sendServer,

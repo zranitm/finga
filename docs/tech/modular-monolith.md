@@ -16,8 +16,8 @@
 - **A module's internals stay private.** Another module reaches it only through its facade, and the rule tests enforce it.
 - **The tick never waits on the database, and the read loop never blocks.** The `itemcalls` pool and its batching, world's party copy, and the transport's per-player command queue keep it so.
 - **A bug in one module doesn't take the game down.** A panic is recovered where the work came in (a request, a command, a task, a job, a stream message), counted and logged with its stack, and fails that piece of work, not the game.
-- **Every goroutine runs under `internal/process` or `panics.Recorder.Go`, or recovers its own panic,** so no panic goes unrecovered. A rule test enforces it over every package the binaries link:
-  - the `go` keyword appears only in `pkg/panics` and `internal/process`;
+- **Every goroutine runs under `internal/startup/process` or `panics.Recorder.Go`, or recovers its own panic,** so no panic goes unrecovered. A rule test enforces it over every package the binaries link:
+  - the `go` keyword appears only in `pkg/panics` and `internal/startup/process`;
   - every other call that starts a goroutine (`errgroup`'s and a `WaitGroup`'s `Go`, `context.AfterFunc`, `time.AfterFunc`) is a reviewed site, listed by function in the test. A new one has to be looked at before it joins the list.
 - **Streams keep their rules:** bounded queues, a publisher that never blocks, and a full subscriber closed, then resubscribed and resynced.
 - **What players see is the client protocol:** REST, `/ws`, and every error code, whatever the modules do inside.
@@ -33,14 +33,14 @@ The modules are account, character, item, pvp, social and world. Each is a packa
 - `internal/push`: everything that goes to a connection. Its router is the address book of the connections and the one place a module's `Push` lands; it makes the client's messages of the world's, social's, pvp's and item's events, the Welcome and the Kicked, and writes them to the connection's outbox, the sending side the transport makes when it accepts a socket. It also holds the item's view and roll the handlers' responses share (Pushes, below);
 - `internal/metrics/<package>`: the Prometheus metrics of a package that reports (the world's, the players' and the transport's); the wiring builds them and hands each package its observer, and no application package imports them or the client library (`metrics-are-the-wirings`); a library's own metrics stay beside it in `pkg/` (`dbxprom`, `retentionprom`);
 - `internal/adapter/<module>`: the in-process adapters that serve a module's ports with other modules' facades;
-- `internal/players`, with `internal/model/players`: the players connected to this server, beside the transport. They hold the registry of their connections, which is the address book's only writer, the Hello's join, the Welcome (built through `internal/push`), kicks, the session check and the drain, and call the account, world, item, social and pvp modules directly, through the narrow interfaces they declare. The transport and the handlers call them; no application, model or adapter imports them, and they import no handler;
-- `internal/dependencies`: the wiring, the one package that imports every layer of every module. A file per module builds it, in the order they call each other, and `dependencies.go` assembles them in one process, and `cmd/finga` runs it.
+- `internal/application/online`, with `internal/model/players`: the players connected to this server, the one application package above the modules: the session across them, which the modules stay peers of. They hold the registry of their connections, which is the address book's only writer, the Hello's join, the Welcome (built through `internal/push`), kicks, the session check and the drain, and call the account, world, item, social and pvp modules directly, through the narrow interfaces they declare. The transport and the handlers call them; no other application package, model or adapter imports them, and they import no handler or other layer of a module;
+- `internal/startup/wiring`: the wiring, the one package that imports every layer of every module. A file per module builds it, in the order they call each other, and `wiring.go` assembles them in one process, and `cmd/finga` runs it.
 
 Only a module's own layers and the wiring import below its facade; depguard holds that.
 
 ### The facade
 
-- **It exports** `New(…) (*Module, error)`, which only builds: it takes the plain inputs it uses, in the order logger, panic recorder, observer and tracer where it has them (the world takes its observer, the one interface its maps, loot and saves report to, and the wiring builds it on the process's registry), then config section, game data, store and ports (`Ports` is a struct of the other modules it calls, as the interfaces it defines). No application package imports `internal/process`, and depguard holds that (`jobs-are-the-managers`). It also exports the methods for what other modules and the transport ask of it, `Subscribe` for a stream, and a plain method for each job that runs on it (item's `ExpireDue`, social's `PruneMembers`, account's `PruneSessions`, world's `Run`, `Save`, `RunParties` and `RunItemCalls`, pvp's `Match` (one matcher step), `FollowParties`, `FollowResults` and `Record`). The timers, the follows and the worker limits are the jobs': pvp's matcher is `Match` each second, and each match result the world reports is stored with `Record` on its own goroutine, 16 at once.
+- **It exports** `New(…) (*Module, error)`, which only builds: it takes the plain inputs it uses, in the order logger, panic recorder, observer and tracer where it has them (the world takes its observer, the one interface its maps, loot and saves report to, and the wiring builds it on the process's registry), then config section, game data, store and ports (`Ports` is a struct of the other modules it calls, as the interfaces it defines). No application package imports `internal/startup/process`, and depguard holds that (`jobs-are-the-managers`). It also exports the methods for what other modules and the transport ask of it, `Subscribe` for a stream, and a plain method for each job that runs on it (item's `ExpireDue`, social's `PruneMembers`, account's `PruneSessions`, world's `Run`, `Save`, `RunParties` and `RunItemCalls`, pvp's `Match` (one matcher step), `FollowParties`, `FollowResults` and `Record`). The timers, the follows and the worker limits are the jobs': pvp's matcher is `Match` each second, and each match result the world reports is stored with `Record` on its own goroutine, 16 at once.
 - **Its types are its contract.** A facade declares its own Go type for a request, result or event where the contract differs from the model, and aliases the model's type where they match (item's `Item`, `Result`, `Slot`, `Wallet`, `Look`, `Enhanced` and `GoldCause`; world's events), so a change to an aliased type is a change to the contract. Identifiers, errors and anything already shared stay in `internal/model/kernel`. Where the facade converts, the copy tests pin the conversion: a rule test requires a row for every map event and every pvp and social delivery, in the test of the push package that makes its message.
 - **The use cases sit in the module's root package, beside the facade:** account's, character's, item's, pvp's and social's are methods on its `Module`, which holds its store and what else it needs directly, with no layer between a call and its use case; item's sit one file for each part (`grants.go`, `shop.go`, `market.go`, `wardrobe.go`, `trade.go`, `enhance.go`, `handin.go`), and its result is the stored idempotent reply's own type (`Result` is `Changes`). A module's API is its `Module` and what its contract declares. The facade does not build its storage: each module's `New` takes its `Store`, built by the wiring on the process's database (item's also prunes its idempotency keys), because a repository implements the use cases' ports and imports the root. World's subpackages are its domains (`instance`, `mobs`, `loot` and the rest) and stay.
 - **Errors are `kernel` values.** A model returns the kernel's rule as it is, with no table between them.
@@ -105,7 +105,7 @@ What goes to a player is a `Push`, not a stream. One stream is left, social's me
 
 ## 4. One process
 
-- **One process, which the wiring builds the modules on and `internal/jobs` adds their jobs to** (`internal/process`):
+- **One process, which the wiring builds the modules on and `internal/startup/jobs` adds their jobs to** (`internal/startup/process`):
   - one Prometheus registry;
   - one panic counter, labelled by module;
   - the Go and process collectors once;
@@ -147,14 +147,14 @@ The process decides what a failure does, by what the goroutine owns:
     - account's session watch and retention;
     - social's sweeps and retention;
     - world's party copy.
-  - The process restarts it with backoff, 100 ms to 5 s (`restartFirst` and `restartMax` in `internal/process/run.go`).
+  - The process restarts it with backoff, 100 ms to 5 s (`restartFirst` and `restartMax` in `internal/startup/process/run.go`).
   - It counts `finga_task_restarts_total{module,task}` and logs the panic with its stack.
   - Streams resync through `OnBreak`, as after any break.
 - **A vital task,** one that owns live game state: world's map tick loops, its persistence loop, and its `itemcalls` workers, which hold players' pending items.
   - A failure drains the process as on SIGTERM. The other maps flush their checkpoints and pending batches, and players are kicked with `server_restart`.
   - Then the process exits non-zero, and Compose's restart policy starts it again.
   - Players reconnect to the restarted process.
-- **Each task says which it is** when it's registered (`p.Task(module, name, run, process.Restartable)` or `process.Vital`; the module's recorder, `p.Recorder(module)`, records its panics). There's no default, so every new task chooses. Every module's jobs are registered in one place, `internal/jobs`, a file a module listing each job's name, kind and what it calls, which `dependencies.Run` adds after the modules are built and before the process runs; a module's constructor registers none. The players' streams and their drain are in `jobs/players.go`.
+- **Each task says which it is** when it's registered (`p.Task(module, name, run, process.Restartable)` or `process.Vital`; the module's recorder, `p.Recorder(module)`, records its panics). There's no default, so every new task chooses. Every module's jobs are registered in one place, `internal/startup/jobs`, a file a module listing each job's name, kind and what it calls, which `dependencies.Run` adds after the modules are built and before the process runs; a module's constructor registers none. The players' streams and their drain are in `jobs/players.go`.
 
 ## 5. Config
 
@@ -215,7 +215,7 @@ social: {...}
 
 ## 9. Tests
 
-- **End to end:** `newStack` builds the game on the harness in `server/test/e2etest` (the wiring of `internal/dependencies`), with real Postgres from `pgtest`. A restart in a test is a whole-app restart, and players reconnect with their sessions.
+- **End to end:** `newStack` builds the game on the harness in `server/test/e2etest` (the wiring of `internal/startup/wiring`), with real Postgres from `pgtest`. A restart in a test is a whole-app restart, and players reconnect with their sessions.
 - **Process tests:** they build the `finga` binary. A SIGTERM saves the players, and a `kill -9` during pickups loses and duplicates nothing; the game comes back from the last checkpoint.
 - **Fault injection:** an item failure during world's batches is tested by composing the game in the test with an item facade that fails a set number of calls (`TestGrantsTheItemModuleFailsLandOnceEach`). It's assembled in the test's composition, not as test-only API.
 - **Rule tests** (`test/rules`):

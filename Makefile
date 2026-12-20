@@ -47,7 +47,7 @@ down:          ## stop everything and drop the database volume (and containers o
 # run exports server/.env as Compose's env_file does, and turns on the admin API (on loopback) for go run ./cmd/tools/testers.
 run:           ## without Docker: server/.env exported, every module's migrations, then the game
 	cd $(SERVER) && set -a && if [ -f .env ]; then . ./.env; fi && set +a && $(GO) run ./cmd/migrate && \
-	$(GO) build -ldflags "-X finga/internal/dependencies.version=$(VERSION)" -o bin/ ./cmd/finga && \
+	$(GO) build -ldflags "-X finga/internal/startup/wiring.version=$(VERSION)" -o bin/ ./cmd/finga && \
 	FINGA_ADMIN_ENABLED=$${FINGA_ADMIN_ENABLED:-true} ./bin/finga
 
 test: test-go test-web   ## every Go test with the race detector, then the client tests

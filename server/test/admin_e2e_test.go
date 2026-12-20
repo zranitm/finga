@@ -10,10 +10,10 @@ import (
 	"time"
 
 	"finga/config"
-	"finga/internal/dependencies"
 	"finga/internal/handler/adminapi"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/progression"
+	"finga/internal/startup/wiring"
 	"finga/pkg/uuidv7"
 	"finga/test/e2etest"
 )
@@ -419,7 +419,7 @@ func TestTheAdminAPIIsOffUnlessEnabled(t *testing.T) {
 		e2etest.GameData(t),
 		func(ctx context.Context, log *slog.Logger, cfg config.Config, data *gamedata.Data) error {
 			cfg.Admin.Enabled = false
-			return dependencies.Run(ctx, log, cfg, data)
+			return wiring.Run(ctx, log, cfg, data)
 		},
 	)
 	if conn, err := net.DialTimeout("tcp", s.Cfg.Admin.Addr, time.Second); err == nil {

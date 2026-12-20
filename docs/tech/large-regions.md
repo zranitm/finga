@@ -359,7 +359,7 @@ biomes:
   - **Events** go to the watchers of either end: the source's cell or the target's. A mob attack's target is where it lands. A shot into a block shows its hit there, and a shot out of it the shooter's swing. Deaths, respawns, chat, the boss's notices and matches go to the whole map.
   - **A map nobody is on** isn't cut. The first player to come files every mob again, as some may have come or gone, and nobody is told of those who left before.
   - **The client** keeps drawing a body that comes back before its removal is drawn past, as at a cell line a player steps back and forth over.
-  - **Measured** on an Apple M3, 150 players walking a 1 km map among 400 mobs (`internal/dependencies/interestbench`):
+  - **Measured** on an Apple M3, 150 players walking a 1 km map among 400 mobs (`internal/startup/wiring/interestbench`):
 
     | Block | World's tick | Its allocations | Bytes to each client | The server, for all 150 |
     |---|---|---|---|---|
@@ -474,7 +474,7 @@ Built with step 1, which says who watches a cell.
   - **A sleeping mob** goes on with a push, an act and a walk home under way. One that was after someone gives up and walks home, as at its leash, and a standing boss still awake gives up and calms at its spot.
   - **An empty map** sleeps every mob the same way: `Rest` is a sleep for all, so #314's rule for a boss awake as its map empties is the one sleep uses.
   - **Waking** is the first tick a player's block holds the cell. Mobs asleep that overlap still drift apart, but two standing ones never do.
-  - **Measured** on an Apple M3, the 1 km region with 400 mobs (`internal/dependencies/interestbench`), against step 1b:
+  - **Measured** on an Apple M3, the 1 km region with 400 mobs (`internal/startup/wiring/interestbench`), against step 1b:
 
     | Channel | World's tick | Its allocations |
     |---|---|---|

@@ -514,7 +514,7 @@ func TestTheGoScanReadsSQLAsItIsBuilt(t *testing.T) {
 // testSupport are the packages only tests import, as .golangci.yml's test-support rule lists them.
 var testSupport = []string{
 	"finga/pkg/pgtest",
-	"finga/internal/process/processtest",
+	"finga/internal/startup/process/processtest",
 	"finga/pkg/copytest",
 	"finga/pkg/observability/metrics/promtest",
 	"finga/internal/repository/item/itemtest",

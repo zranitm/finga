@@ -12,9 +12,9 @@ import (
 	"testing"
 
 	clientv1 "finga/api/gen/client/v1"
-	"finga/internal/dependencies"
 	"finga/internal/handler/protocol"
-	"finga/internal/process/processtest"
+	"finga/internal/startup/process/processtest"
+	"finga/internal/startup/wiring"
 	"finga/pkg/wsconn"
 	"finga/test/e2etest"
 )
@@ -54,7 +54,7 @@ func newStack(t *testing.T) *e2etest.Stack {
 // newStackOver runs cmd/finga's app over the game data in data.
 func newStackOver(t *testing.T, data string) *e2etest.Stack {
 	t.Helper()
-	return e2etest.NewStackBuilt(t, data, dependencies.Run)
+	return e2etest.NewStackBuilt(t, data, wiring.Run)
 }
 
 func TestAcceptance(t *testing.T) {

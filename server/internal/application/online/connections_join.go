@@ -1,0 +1,384 @@
+package online
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"math/rand/v2"
+	"time"
+
+	"github.com/cenkalti/backoff/v5"
+
+	"finga/internal/application/social"
+	"finga/internal/application/world"
+	"finga/internal/model/kernel"
+	model "finga/internal/model/players"
+	"finga/internal/push"
+	"finga/pkg/retry"
+	"finga/pkg/transient"
+)
+
+const (
+	leaveTimeout     = 5 * time.Second
+	offlineTimeout   = 5 * time.Second
+	registerTimeout  = 5 * time.Second        // each try of a login's registration with social
+	registerRetry    = 500 * time.Millisecond // the pause after a failed one, doubled up to registerRetryMax
+	registerRetryMax = 30 * time.Second
+	joinRetryFirst   = 20 * time.Millisecond
+	joinRetryMax     = 500 * time.Millisecond
+	// Rejoins after a detach are spread and capped, so a world that detached many players at once is not hit by all of them together.
+	rejoinSpread  = 500 * time.Millisecond
+	rejoinsAtOnce = 32
+)
+
+// Join is a Hello's join in progress: the session holds the character and its deliveries wait until Finish or Release.
+type Join struct {
+	Joined world.View
+
+	r        *Connections
+	s        *Connection
+	previous *Connection // the character's session before this one
+	unlock   func()      // lets the character's next join go
+	done     bool        // Finish or Release ran
+}
+
+// Join joins character to the world and claims it for s, holding deliveries until Finish; an error undoes both.
+func (r *Connections) Join(
+	ctx context.Context,
+	s *Connection,
+	account kernel.AccountID,
+	sessionID kernel.SessionID,
+	character kernel.CharacterID,
+) (*Join, error) {
+	// The character's other joins wait, and deliveries are held so a Snapshot that beats the join follows Welcome.
+	unlock, err := r.joining.Lock(ctx, character)
+	if err != nil {
+		return nil, err
+	}
+	claimed := false
+	defer func() {
+		if !claimed {
+			unlock() // the join failed or panicked
+		}
+	}()
+	s.outbox.Hold()
+	r.mu.Lock()
+	s.id.Store(&identity{account: account, sessionID: sessionID, character: model.Player{ID: character}})
+	r.mu.Unlock()
+
+	joined, err := r.join(ctx, s.connID, account, character)
+	if err != nil {
+		s.outbox.Abort()
+		r.mu.Lock()
+		s.id.Store(nil)
+		older := r.byCharacter[character]
+		r.mu.Unlock()
+		if ctx.Err() != nil && older != nil && older != s {
+			r.Rejoin(older) // the world may have joined us anyway, taking the character from it
+		}
+		return nil, err
+	}
+	// Only once the world has loaded the character as the account's may its social deliveries reach s.
+	r.mu.Lock()
+	previous := r.byCharacter[character]
+	r.byCharacter[character] = s
+	r.deps.Router.Play(character, s.connID)
+	r.mu.Unlock()
+	claimed = true
+	return &Join{Joined: joined, r: r, s: s, previous: previous, unlock: unlock}, nil
+}
+
+// Finish makes s the active session, sends welcome ahead of the held deliveries, and returns the sessions s replaced.
+func (j *Join) Finish(player model.Player, welcome push.WelcomeParts) (replaced []*Connection) {
+	r, s := j.r, j.s
+	j.done = true
+	defer j.unlock()
+	r.mu.Lock()
+	who := s.who()
+	old := r.byAccount[who.account]
+	sameSession := r.bySession[who.sessionID]
+	r.byAccount[who.account] = s
+	r.bySession[who.sessionID] = s
+	r.deps.Router.Login(who.account, who.sessionID, s.connID)
+	s.id.Store(&identity{account: who.account, sessionID: who.sessionID, character: player})
+	s.tickRate.Store(int32(j.Joined.TickRateHz)) //nolint:gosec // a tick rate is small
+	s.joinSeq.Store(j.Joined.JoinSeq)
+	s.setActive()
+	r.mu.Unlock()
+	r.release(s, j.Joined.MapID, welcome)
+	for _, prev := range []*Connection{old, sameSession, j.previous} {
+		if prev != nil && prev != s {
+			replaced = append(replaced, prev)
+		}
+	}
+	return replaced
+}
+
+// Release gives up the join unless Finish ran, giving the character back to the older connection, whose presence it took, to join again if it is still open; calling it again does nothing.
+func (j *Join) Release() {
+	if j.done {
+		return
+	}
+	j.done = true
+	r, older := j.r, j.previous
+	if older == nil || older == j.s {
+		j.unlock()
+		return
+	}
+	r.mu.Lock()
+	open := !older.closed
+	if character := older.Character(); r.byCharacter[character] == j.s {
+		if open {
+			r.byCharacter[character] = older
+			r.deps.Router.Play(character, older.connID)
+		} else {
+			delete(r.byCharacter, character)
+			r.deps.Router.Unplay(character, j.s.connID)
+		}
+	}
+	r.mu.Unlock()
+	j.unlock()
+	if open {
+		r.Rejoin(older)
+	}
+}
+
+// Rejoin joins s again on its own goroutine, so the map's push that noticed the detach returns at once; one asked for while another waits to start is that one.
+func (r *Connections) Rejoin(s *Connection) {
+	if !s.rejoin.CompareAndSwap(false, true) {
+		return
+	}
+	r.job(s.ctx, "players.rejoin", func(ctx context.Context) {
+		select {
+		case <-time.After(rand.N(rejoinSpread)):
+		case <-ctx.Done():
+			return
+		}
+		select {
+		case r.rejoins <- struct{}{}:
+			defer func() { <-r.rejoins }()
+			s.rejoin.Store(false) // from here a new break needs a rejoin of its own
+			r.rejoin(ctx, s)
+		case <-ctx.Done():
+		}
+	}, "job", "rejoin", "character_id", s.Character())
+}
+
+// rejoin joins a player again after the world detached it, unless a newer connection joined the character since.
+func (r *Connections) rejoin(ctx context.Context, s *Connection) {
+	character := s.Character()
+	unlock, err := r.joining.Lock(ctx, character)
+	if err != nil {
+		return // closed while another join ran
+	}
+	defer unlock()
+	r.mu.Lock()
+	current := r.byCharacter[character] == s
+	r.mu.Unlock()
+	if !current {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, r.opts.JoinTimeout)
+	defer cancel()
+	before := s.mapID()
+	s.outbox.Hold()
+	who := s.who()
+	joined, err := r.join(ctx, s.connID, who.account, who.character.ID)
+	if err != nil {
+		s.outbox.Abort()
+		if s.ctx.Err() != nil {
+			r.leaveAs(ctx, s) // closed mid-join; the world may have joined it anyway
+			return
+		}
+		r.deps.Logger.ErrorContext(ctx, "rejoin failed", "character_id", s.Character(), "err", err)
+		s.finish(model.EndRejoinFailed)
+		return
+	}
+	s.tickRate.Store(int32(joined.TickRateHz)) //nolint:gosec // a tick rate is small
+	// The whole screen again, as a login gets it but with no token, ahead of the pushes that follow: those sent while it was detached are lost.
+	welcome, err := r.Welcome(ctx, who.character.ID, joined)
+	if err != nil {
+		s.outbox.Abort()
+		r.deps.Logger.ErrorContext(ctx, "rejoin failed", "character_id", s.Character(), "err", err)
+		s.finish(model.EndRejoinFailed) // the client logs in again, for a whole Welcome
+		return
+	}
+	r.mu.Lock()
+	s.id.Store(&identity{account: who.account, sessionID: who.sessionID, character: welcome.Player})
+	r.mu.Unlock()
+	s.joinSeq.Store(joined.JoinSeq)
+	r.release(s, joined.MapID, welcome)
+	r.mu.Lock()
+	closed := s.closed
+	r.mu.Unlock()
+	if closed {
+		r.leaveAs(ctx, s)
+		return
+	}
+	r.Register(s) // the Welcome emptied the client's party; Online sends it again, as after a login
+	r.deps.Logger.InfoContext(
+		ctx,
+		"ws rejoined",
+		"conn",
+		s.connID,
+		"character_id",
+		s.Character(),
+		"map_id",
+		joined.MapID,
+		"moved",
+		joined.MapID != before,
+	)
+}
+
+// join retries while the world cannot take the join yet, until ctx ends; a join is safe to repeat.
+func (r *Connections) join(
+	ctx context.Context,
+	conn string,
+	account kernel.AccountID,
+	character kernel.CharacterID,
+) (world.View, error) {
+	var last error
+	joined, err := backoff.Retry(
+		ctx,
+		func() (world.View, error) {
+			joined, err := r.deps.World.Join(ctx, account, world.Presence{Character: character, Conn: conn})
+			last = err
+			if err != nil && !waitable(err) {
+				return joined, backoff.Permanent(err)
+			}
+			return joined, err
+		},
+		backoff.WithBackOff(
+			retry.Backoff(joinRetryFirst, joinRetryMax),
+		),
+		backoff.WithMaxElapsedTime(0),
+	)
+	// The caller acts on why the world refused, not on the deadline.
+	if err != nil && last != nil && !errors.Is(err, last) {
+		return joined, fmt.Errorf("%w (last error: %w)", err, last)
+	}
+	return joined, err
+}
+
+func waitable(err error) bool {
+	return errors.Is(err, transient.ErrUnavailable)
+}
+
+// leaveAs takes the closed session's player off their map as its end was: a logout leaves, and anything else is a drop, which a match holds a while.
+func (r *Connections) leaveAs(ctx context.Context, s *Connection) {
+	r.leave(ctx, s.Presence(), !s.LoggedOut())
+}
+
+// leave takes the presence off its map, or for a dropped connection lets the world hold its place, retrying while the world is busy, for up to leaveTimeout even past ctx's end; failures are logged.
+func (r *Connections) leave(ctx context.Context, p world.Presence, drop bool) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), leaveTimeout)
+	defer cancel()
+	_, err := backoff.Retry(
+		ctx,
+		func() (struct{}, error) {
+			var err error
+			if drop {
+				err = r.deps.World.Drop(ctx, p)
+			} else {
+				err = r.deps.World.Leave(ctx, p)
+			}
+			if err != nil && !errors.Is(err, transient.ErrUnavailable) {
+				return struct{}{}, backoff.Permanent(err)
+			}
+			return struct{}{}, err
+		},
+		backoff.WithBackOff(
+			retry.Backoff(joinRetryFirst, joinRetryMax),
+		),
+		backoff.WithMaxElapsedTime(0),
+	)
+	if err != nil {
+		r.deps.Logger.WarnContext(
+			ctx,
+			"world leave failed",
+			"character_id",
+			p.Character,
+			"conn",
+			p.Conn,
+			"err",
+			err,
+		)
+	}
+}
+
+// Register registers a player who just logged in with the social module in the background, so a slow one holds up none of their commands; it retries while the session lives, as their party comes only from it.
+func (r *Connections) Register(s *Connection) {
+	r.deps.Observer.RegistrationsWaiting(1)
+	r.job(s.ctx, "players.register", func(ctx context.Context) {
+		defer r.deps.Observer.RegistrationsWaiting(-1)
+		failed := false
+		_, err := backoff.Retry(
+			ctx,
+			func() (struct{}, error) {
+				tryCtx, cancel := context.WithTimeout(ctx, registerTimeout)
+				defer cancel()
+				err := r.online(tryCtx, s)
+				if err != nil && !failed {
+					failed = true
+					r.deps.Logger.WarnContext(
+						ctx,
+						"social online failed; retrying",
+						"character_id",
+						s.Character(),
+						"err",
+						err,
+					)
+				}
+				return struct{}{}, err
+			},
+			backoff.WithBackOff(
+				retry.Backoff(registerRetry, registerRetryMax),
+			),
+			backoff.WithMaxElapsedTime(0),
+		)
+		if err == nil && failed {
+			r.deps.Logger.InfoContext(ctx, "social online after retrying", "character_id", s.Character())
+		}
+	}, "job", "register", "character_id", s.Character())
+}
+
+// Online registers the player with the social module unless its connection closed; failures are only logged.
+func (r *Connections) Online(ctx context.Context, s *Connection) {
+	if err := r.online(ctx, s); err != nil {
+		r.deps.Logger.WarnContext(ctx, "social online failed", "character_id", s.Character(), "err", err)
+	}
+}
+
+func (r *Connections) online(ctx context.Context, s *Connection) error {
+	if err := s.social.Acquire(ctx, 1); err != nil {
+		return err
+	}
+	defer s.social.Release(1)
+	r.mu.Lock()
+	closed := s.closed
+	current := r.byCharacter[s.Character()] == s
+	r.mu.Unlock()
+	if closed || !current {
+		return nil // its close's Offline has the last word, or a newer login took the character
+	}
+	return r.deps.Social.Online(
+		ctx,
+		social.Presence{ID: s.Character(), Name: s.Player().Name, Connection: s.connID, JoinSeq: s.joinSeq.Load()},
+	)
+}
+
+// offline tells the social module the player's connection closed, after any registration of it still on its way.
+func (r *Connections) offline(ctx context.Context, s *Connection) {
+	_ = s.social.Acquire(ctx, 1) // a registration holds it no longer than its own deadline
+	defer s.social.Release(1)
+	ctx, cancel := context.WithTimeout(ctx, offlineTimeout)
+	defer cancel()
+	if err := r.deps.Social.Offline(ctx, s.Character(), s.connID); err != nil {
+		r.deps.Logger.WarnContext(ctx, "social offline failed", "character_id", s.Character(), "err", err)
+	}
+}
+
+// release sends the join's Welcome and the deliveries held behind it.
+func (r *Connections) release(s *Connection, mapID string, w push.WelcomeParts) {
+	s.outbox.Release(mapID, push.Welcome(w), w.Written)
+}

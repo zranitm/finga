@@ -20,11 +20,11 @@ linters:
     depguard:
       rules:
         below-cmd:
-          files: ["**/internal/players/**", "**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "**/internal/model/**", "**/internal/repository/**", "**/internal/handler/**", "**/internal/metrics/**", "**/internal/adapter/**", "**/internal/push/**", "**/cmd/internal/**", "**/pkg/**"]
+          files: ["**/internal/application/online/**", "**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "**/internal/model/**", "**/internal/repository/**", "**/internal/handler/**", "**/internal/metrics/**", "**/internal/adapter/**", "**/internal/push/**", "**/cmd/internal/**", "**/pkg/**"]
           deny:
             - pkg: finga/cmd
               desc: only a binary and the tests import its composition root
-            - pkg: finga/internal/dependencies
+            - pkg: finga/internal/startup/wiring
               desc: only a binary and the tests import the wiring
         pkg:
           files: ["**/pkg/**"]
@@ -39,7 +39,7 @@ linters:
           deny:
             - pkg: finga/pkg/pgtest
               desc: test support; only tests import it
-            - pkg: finga/internal/process/processtest
+            - pkg: finga/internal/startup/process/processtest
               desc: test support; only tests import it
             - pkg: finga/pkg/copytest
               desc: test support; only tests import it
@@ -79,7 +79,7 @@ linters:
               desc: the shared kernel is below every module
             - pkg: finga/internal/adapter
               desc: the shared kernel is below every module
-            - pkg: finga/internal/dependencies
+            - pkg: finga/internal/startup/wiring
               desc: the shared kernel is below every module
             - pkg: finga/internal/migration
               desc: the shared kernel is below every module
@@ -91,7 +91,7 @@ linters:
               desc: the shared kernel is below protocol
             - pkg: github.com/prometheus/client_golang
               desc: the shared kernel records no metrics; the modules and the libraries' observers do
-            - pkg: finga/internal/process
+            - pkg: finga/internal/startup/process
               desc: the shared kernel takes plain values, never configuration or the process
             - pkg: net/http
               desc: the shared kernel knows no transport
@@ -99,9 +99,9 @@ linters:
               desc: the shared kernel knows no database
             - pkg: finga/pkg/dbx
               desc: the shared kernel knows no database
-        # What a module raises is an event of its own, which the module's Push port, filled by the wiring, hands to the push package to turn into the client's message; the packages that make the messages are above every layer that raises them, and no module or adapter imports them.
+        # What a module raises is an event of its own, which the module's Push port, filled by the wiring, hands to the push package to turn into the client's message; the packages that make the messages are above every layer that raises them, and no module or adapter imports them; online, the one application package that tells players, is the exception, as it sits above the modules.
         push-is-wired:
-          files: ["**/internal/application/**", "**/internal/adapter/**", "**/internal/model/**", "**/internal/repository/**"]
+          files: ["**/internal/application/**", "**/internal/adapter/**", "**/internal/model/**", "**/internal/repository/**", "!**/internal/application/online/**"]
           deny:
             - pkg: finga/internal/push
               desc: a module raises its own events; the players and the handlers tell the player through the push package
@@ -120,15 +120,15 @@ linters:
               desc: the push packages make what goes out; the handlers take what comes in
             - pkg: finga/internal/adapter
               desc: the push packages are called by the application, never the adapters beside it
-        # A module only builds: the process manager (internal/jobs) adds its background jobs to the process and runs them, so no application package takes the process.
+        # A module only builds: the process manager (internal/startup/jobs) adds its background jobs to the process and runs them, so no application package takes the process.
         jobs-are-the-managers:
           files: ["**/internal/application/**"]
           deny:
-            - pkg: finga/internal/process
-              desc: a module is built from plain inputs; internal/jobs adds its jobs to the process
+            - pkg: finga/internal/startup/process
+              desc: a module is built from plain inputs; internal/startup/jobs adds its jobs to the process
         # A module's inner layers, below its facade, are business logic and know nothing of the process: only the facade file that builds the module takes its config section. An adapter's test builds the module it adapts.
         modules:
-          files: ["**/internal/players/**", "**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/item/item.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "**/internal/model/**", "**/internal/repository/**", "**/internal/adapter/**", "!**/internal/adapter/*/*_test.go"]
+          files: ["**/internal/application/online/**", "**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/item/item.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "**/internal/model/**", "**/internal/repository/**", "**/internal/adapter/**", "!**/internal/adapter/*/*_test.go"]
           deny:
             - pkg: net/http
               desc: a module knows no transport; its handler speaks HTTP and gives each failure its status
@@ -136,11 +136,11 @@ linters:
               desc: a module declares observer interfaces; its own metrics package implements them
             - pkg: finga/config
               desc: a module takes plain values; its facade is given its section, and the wiring fills it from configuration
-            - pkg: finga/internal/process
+            - pkg: finga/internal/startup/process
               desc: a module knows nothing of how its process runs
         # The process sits below the modules, which build themselves on it: it imports none of them nor their handlers.
         process:
-          files: ["**/internal/process/**", "!$test"]
+          files: ["**/internal/startup/process/**", "!$test"]
           deny:
             - pkg: finga/internal/application
               desc: the process knows no module
@@ -150,10 +150,10 @@ linters:
               desc: the process knows no module
             - pkg: finga/internal/repository
               desc: the process knows no module
-            - pkg: finga/internal/dependencies
+            - pkg: finga/internal/startup/wiring
               desc: the process knows no module
         modules-no-contracts:
-          files: ["**/internal/players/**", "**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "**/internal/model/**", "**/internal/repository/**", "**/internal/metrics/**", "**/internal/adapter/**"]
+          files: ["**/internal/application/online/**", "**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "**/internal/model/**", "**/internal/repository/**", "**/internal/metrics/**", "**/internal/adapter/**"]
           deny:
             - pkg: finga/api/gen
               desc: a module returns its own types; its handler turns them into the client protocol's
@@ -192,7 +192,7 @@ linters:
         # Only a module's repository layer and sqlc's output talk to the database.
         # The tests that run a module's use cases on Postgres (a file ending _pg_test.go in its root) build its repository, which a use case never imports.
         modules-no-sql:
-          files: ["**/internal/players/**", "**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "**/internal/model/**", "**/internal/handler/**", "**/internal/metrics/**", "**/internal/adapter/**", "!$test", "!**/internal/application/*/*_pg_test.go"]
+          files: ["**/internal/application/online/**", "**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "**/internal/model/**", "**/internal/handler/**", "**/internal/metrics/**", "**/internal/adapter/**", "!$test", "!**/internal/application/*/*_pg_test.go"]
           deny:
             - pkg: github.com/jackc/pgx
               desc: only the repository layer talks to the database
@@ -210,7 +210,7 @@ linters:
               desc: model knows no transport
         # A module's use cases: account, character, item, pvp and social keep theirs in the root beside the facade, whose Module and New are the file named for the module; world's are its subpackages;
         layer-application:
-          files: ["**/internal/players/**", "**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "!**/internal/application/social/main_test.go", "!**/internal/application/*/*_pg_test.go"]
+          files: ["**/internal/application/online/**", "**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "!**/internal/application/social/main_test.go", "!**/internal/application/*/*_pg_test.go"]
           deny:
             - pkg: finga/internal/repository
               desc: application declares its Store; the repository implements it, and the wiring connects them
@@ -218,7 +218,7 @@ linters:
               desc: the handler calls application, never the reverse
         # An application, its facade and tests too, never imports an adapter: the wiring builds each adapter and hands it to the module as the interface the module itself defines.
         layer-application-adapters:
-          files: ["**/internal/players/**", "**/internal/application/**"]
+          files: ["**/internal/application/**"]
           deny:
             - pkg: finga/internal/adapter
               desc: the wiring builds the adapters and hands them to the module
@@ -240,7 +240,7 @@ linters:
             - pkg: finga/pkg/dbx
               desc: the handler never touches the database
         handlers-no-database:
-          files: ["**/internal/handler/{account,character,item,pvp,social,world,transport}/**", "**/internal/metrics/transport/**", "**/server/config/ws.go", "**/internal/dependencies/transport.go"]
+          files: ["**/internal/handler/{account,character,item,pvp,social,world,transport}/**", "**/internal/metrics/transport/**", "**/server/config/ws.go", "**/internal/startup/wiring/transport.go"]
           deny:
             - pkg: github.com/jackc/pgx
               desc: the handlers hold no database
@@ -252,7 +252,7 @@ linters:
               desc: the handlers' tests need no database
         # The players connected to this server sit beside the transport, on the protocol side: they call the push package, and never import a handler; only the transport, the handlers and the wiring import them.
         players-below-handlers:
-          files: ["**/internal/players/**", "!$test"]
+          files: ["**/internal/application/online/**", "!$test"]
           deny:
             - pkg: finga/internal/handler
               desc: the players know no handler; the transport and the handlers call them
@@ -260,19 +260,19 @@ linters:
         push-below-players:
           files: ["**/internal/push/**", "!$test"]
           deny:
-            - pkg: finga/internal/players
+            - pkg: finga/internal/application/online
               desc: the players call the push package, never the reverse
         players-private:
-          files: ["**/internal/application/**", "**/internal/model/**", "**/internal/repository/**", "**/internal/adapter/**", "!**/internal/model/players/**"]
+          files: ["**/internal/application/**", "**/internal/model/**", "**/internal/repository/**", "**/internal/adapter/**", "!**/internal/application/online/**", "!**/internal/model/players/**"]
           deny:
-            - pkg: finga/internal/players
+            - pkg: finga/internal/application/online
               desc: only the transport, the handlers and the wiring import them
             - pkg: finga/internal/model/players
               desc: only the transport, the handlers, the push packages and the wiring import the players' model
-        # A module's layers below its facade are its own: only its layers and the wiring, internal/dependencies, import them; the end-to-end tests have their own rule.
+        # A module's layers below its facade are its own: only its layers and the wiring, internal/startup/wiring, import them; the end-to-end tests have their own rule.
         # The transport's tests drive every module's handler together, as the wiring does.
         account-private:
-          files: ["$all", "!**/internal/application/account/**", "!**/internal/model/account/**", "!**/internal/repository/account/**", "!**/internal/handler/account/**", "!**/internal/players/**", "!**/internal/dependencies/**", "!**/server/test/**", "!**/internal/handler/{character,item,pvp,social,world,transport}/**", "!**/internal/push/**"]
+          files: ["$all", "!**/internal/application/account/**", "!**/internal/model/account/**", "!**/internal/repository/account/**", "!**/internal/handler/account/**", "!**/internal/startup/wiring/**", "!**/server/test/**", "!**/internal/handler/{character,item,pvp,social,world,transport}/**", "!**/internal/push/**"]
           deny:
             - pkg: finga/internal/application/account/
               desc: only the account module's own layers and the wiring import below its facade
@@ -283,7 +283,7 @@ linters:
             - pkg: finga/internal/handler/account
               desc: only the account module's own layers and the wiring import below its facade
         character-private:
-          files: ["$all", "!**/internal/application/character/**", "!**/internal/model/character/**", "!**/internal/repository/character/**", "!**/internal/handler/character/**", "!**/internal/metrics/character/**", "!**/internal/adapter/character/**", "!**/internal/dependencies/**", "!**/server/test/**", "!**/internal/handler/transport/*_test.go"]
+          files: ["$all", "!**/internal/application/character/**", "!**/internal/model/character/**", "!**/internal/repository/character/**", "!**/internal/handler/character/**", "!**/internal/metrics/character/**", "!**/internal/adapter/character/**", "!**/internal/startup/wiring/**", "!**/server/test/**", "!**/internal/handler/transport/*_test.go"]
           deny:
             - pkg: finga/internal/application/character/
               desc: only the character module's own layers and the wiring import below its facade
@@ -298,7 +298,7 @@ linters:
             - pkg: finga/internal/adapter/character
               desc: only the character module's own layers and the wiring import below its facade
         item-private:
-          files: ["$all", "!**/internal/application/item/**", "!**/internal/model/item/**", "!**/internal/repository/item/**", "!**/internal/handler/item/**", "!**/internal/metrics/item/**", "!**/internal/dependencies/**", "!**/server/test/**", "!**/internal/handler/transport/*_test.go"]
+          files: ["$all", "!**/internal/application/item/**", "!**/internal/model/item/**", "!**/internal/repository/item/**", "!**/internal/handler/item/**", "!**/internal/metrics/item/**", "!**/internal/startup/wiring/**", "!**/server/test/**", "!**/internal/handler/transport/*_test.go"]
           deny:
             - pkg: finga/internal/application/item/
               desc: only the item module's own layers and the wiring import below its facade
@@ -311,7 +311,7 @@ linters:
             - pkg: finga/internal/metrics/item
               desc: only the item module's own layers and the wiring import below its facade
         social-private:
-          files: ["$all", "!**/internal/application/social/**", "!**/internal/model/social/**", "!**/internal/repository/social/**", "!**/internal/handler/social/**", "!**/internal/metrics/social/**", "!**/internal/dependencies/**", "!**/server/test/**", "!**/internal/handler/transport/*_test.go"]
+          files: ["$all", "!**/internal/application/social/**", "!**/internal/model/social/**", "!**/internal/repository/social/**", "!**/internal/handler/social/**", "!**/internal/metrics/social/**", "!**/internal/startup/wiring/**", "!**/server/test/**", "!**/internal/handler/transport/*_test.go"]
           deny:
             - pkg: finga/internal/application/social/
               desc: only the social module's own layers and the wiring import below its facade
@@ -324,7 +324,7 @@ linters:
             - pkg: finga/internal/metrics/social
               desc: only the social module's own layers and the wiring import below its facade
         world-private:
-          files: ["$all", "!**/internal/application/world/**", "!**/internal/model/world/**", "!**/internal/repository/world/**", "!**/internal/handler/world/**", "!**/internal/metrics/world/**", "!**/internal/adapter/world/**", "!**/internal/dependencies/**", "!**/server/test/**", "!**/internal/handler/transport/*_test.go"]
+          files: ["$all", "!**/internal/application/world/**", "!**/internal/model/world/**", "!**/internal/repository/world/**", "!**/internal/handler/world/**", "!**/internal/metrics/world/**", "!**/internal/adapter/world/**", "!**/internal/startup/wiring/**", "!**/server/test/**", "!**/internal/handler/transport/*_test.go"]
           deny:
             - pkg: finga/internal/application/world/
               desc: only the world module's own layers and the wiring import below its facade
@@ -353,7 +353,7 @@ linters:
               desc: an end-to-end test drives the game through its API and the wiring
             - pkg: finga/internal/metrics/players
               desc: an end-to-end test drives the game through its API and the wiring
-            - pkg: finga/internal/players
+            - pkg: finga/internal/application/online
               desc: an end-to-end test drives the game through its API and the wiring
             - pkg: finga/internal/model/players
               desc: an end-to-end test drives the game through its API and the wiring
@@ -405,6 +405,7 @@ linters:
               desc: an end-to-end test drives the game through its API and the wiring
             - pkg: finga/internal/adapter/world
               desc: an end-to-end test drives the game through its API and the wiring
+        # online is the session across the modules, above them; the modules stay peers: no rule below lists online, so it calls their facades, and no other rule lets it past them (its layers' imports are the module rules above).
         # Only a module's in-process adapters, internal/adapter/<module>, call another module, and the wiring connects them; a handler's test fakes the modules behind the production adapters.
         account-facades:
           files: ["**/internal/application/account/**", "**/internal/model/account/**", "**/internal/repository/account/**", "**/internal/handler/account/**", "!**/internal/handler/*/http_admin*.go"]
@@ -507,7 +508,7 @@ linters:
               desc: the protocol imports no module
             - pkg: finga/internal/metrics
               desc: the protocol imports no module
-            - pkg: finga/internal/dependencies
+            - pkg: finga/internal/startup/wiring
               desc: the protocol imports no module
             - pkg: finga/internal/migration
               desc: the protocol imports no module
@@ -544,9 +545,9 @@ linters:
               desc: support packages never import the game's configuration; the host's tests load it
         # The wiring and the migrations sit at the top: only what runs them imports them.
         wiring:
-          files: ["$all", "!**/cmd/**", "!**/internal/dependencies/**", "!**/server/test/**"]
+          files: ["$all", "!**/cmd/**", "!**/internal/startup/wiring/**", "!**/server/test/**"]
           deny:
-            - pkg: finga/internal/dependencies
+            - pkg: finga/internal/startup/wiring
               desc: only a binary and the end-to-end tests import the wiring
         migration:
           files: ["$all", "!**/internal/migration/**", "!**/cmd/migrate/**", "!**/internal/repository/*/*_test.go", "!**/internal/repository/dbtest/**", "!**/server/test/**"]
@@ -568,14 +569,14 @@ linters:
               desc: the migrations know no code above them
             - pkg: finga/internal/adapter
               desc: the migrations know no code above them
-            - pkg: finga/internal/dependencies
+            - pkg: finga/internal/startup/wiring
               desc: the migrations know no code above them
             - pkg: finga/config
               desc: the migrations know no code above them
             - pkg: finga/cmd
               desc: the migrations know no code above them
         gin-at-the-edge:
-          files: ["$all", "!**/internal/handler/{account,character,item,pvp,social,world,transport}/**", "!**/internal/dependencies/transport.go"]
+          files: ["$all", "!**/internal/handler/{account,character,item,pvp,social,world,transport}/**", "!**/internal/startup/wiring/transport.go"]
           deny:
             - pkg: github.com/gin-gonic/gin
               desc: Gin stays in the handlers and the transport's wiring

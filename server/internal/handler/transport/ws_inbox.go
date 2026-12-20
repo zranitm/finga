@@ -9,7 +9,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"golang.org/x/time/rate"
 
-	"finga/internal/players"
+	"finga/internal/application/online"
 	"finga/internal/push"
 	"finga/pkg/panics"
 	"finga/pkg/wsconn"
@@ -41,7 +41,7 @@ type ReceiveOptions struct {
 
 // Receiver routes every connection's messages as the modules' routes say, through the middleware they share.
 type Receiver struct {
-	commands *players.Commands
+	commands *online.Commands
 	opts     ReceiveOptions
 	routes   map[string]route
 	failures *rate.Sometimes
@@ -51,7 +51,7 @@ type Receiver struct {
 }
 
 // NewReceiver routes messages to commands' use cases as routes register them, and fails if two routes take one message.
-func NewReceiver(commands *players.Commands, opts ReceiveOptions, routes ...WSRoutes) (*Receiver, error) {
+func NewReceiver(commands *online.Commands, opts ReceiveOptions, routes ...WSRoutes) (*Receiver, error) {
 	h := &Receiver{
 		commands: commands,
 		opts:     opts,
@@ -71,7 +71,7 @@ func NewReceiver(commands *players.Commands, opts ReceiveOptions, routes ...WSRo
 type Inbox struct {
 	recv       *Receiver
 	out        *push.Outbox
-	session    *players.Connection
+	session    *online.Connection
 	helloTimer *time.Timer
 
 	// Owned by the read loop.
@@ -90,7 +90,7 @@ type Inbox struct {
 }
 
 // Open starts a connection's receiving side for s: its Hello deadline and its command goroutine.
-func (h *Receiver) Open(out *push.Outbox, s *players.Connection) *Inbox {
+func (h *Receiver) Open(out *push.Outbox, s *online.Connection) *Inbox {
 	in := &Inbox{
 		recv:     h,
 		out:      out,
@@ -175,7 +175,7 @@ func (in *Inbox) allow(l Limit, now time.Time) bool {
 }
 
 // Session is the application's session of the connection, which a handler passes to the use cases.
-func (in *Inbox) Session() *players.Connection { return in.session }
+func (in *Inbox) Session() *online.Connection { return in.session }
 
 // Out is the connection's outbox, for the replies and the kicks a handler chooses.
 func (in *Inbox) Out() *push.Outbox { return in.out }
