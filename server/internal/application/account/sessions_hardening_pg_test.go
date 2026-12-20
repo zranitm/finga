@@ -3,7 +3,7 @@ package account_test
 import (
 	"context"
 	"errors"
-	"sync"
+	"slices"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -15,34 +15,51 @@ import (
 	"finga/internal/model/kernel"
 	repository "finga/internal/repository/account"
 	"finga/internal/repository/dbtest"
+	"finga/pkg/hub"
 )
 
-type notices struct {
-	mu             sync.Mutex
-	sessions       []kernel.SessionID
-	reasons        []string
-	accounts       []kernel.AccountID
-	accountReasons []string
+// heard is the session ends a module told its subscriber, as they come.
+type heard struct {
+	sub *hub.Sub[application.Event]
+	all []application.Event
 }
 
-func (h *notices) SessionRevoked(_ context.Context, id kernel.SessionID, reason string) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	h.sessions = append(h.sessions, id)
-	h.reasons = append(h.reasons, reason)
+func (h *heard) drain() {
+	for {
+		select {
+		case e := <-h.sub.C():
+			h.all = append(h.all, e)
+		default:
+			return
+		}
+	}
 }
 
-func (h *notices) AccountRevoked(_ context.Context, id kernel.AccountID, reason string) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	h.accounts = append(h.accounts, id)
-	h.accountReasons = append(h.accountReasons, reason)
+// sessions are the single sessions ended so far, and accounts the whole accounts' ones.
+func (h *heard) sessions() (out []application.SessionRevoked) {
+	h.drain()
+	for _, e := range h.all {
+		if s, ok := e.(application.SessionRevoked); ok {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func (h *heard) accounts() (out []application.Revoked) {
+	h.drain()
+	for _, e := range h.all {
+		if r, ok := e.(application.Revoked); ok {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 // underSynctest runs f on fake time against a fresh database, opening the pool inside the bubble as synctest requires.
 func underSynctest(
 	t *testing.T,
-	f func(t *testing.T, svc *application.Cases, store *repository.Store, hooks *notices),
+	f func(t *testing.T, svc *application.Module, store *repository.Store, hooks *heard),
 ) {
 	t.Helper()
 	url := dbtest.URL(t)
@@ -53,25 +70,22 @@ func underSynctest(
 		}
 		t.Cleanup(pool.Close)
 		store := repository.New(pool, nil)
-		hooks := &notices{}
-		svc, err := application.NewCases(
-			application.CasesDeps{Store: store, Notifier: hooks, Hasher: password.NewHasher(cheapHash, 4, time.Second)},
-		)
+		svc, err := application.NewModuleOver(store, password.NewHasher(cheapHash, 4, time.Second))
 		if err != nil {
 			t.Fatal(err)
 		}
-		f(t, svc, store, hooks)
+		f(t, svc, store, &heard{sub: svc.Subscribe()})
 	})
 }
 
-func loginAs(t *testing.T, svc *application.Cases, username string) (token string, accountID kernel.AccountID) {
+func loginAs(t *testing.T, svc *application.Module, username string) (token string, accountID kernel.AccountID) {
 	t.Helper()
 	ctx := context.Background()
-	acc, err := svc.Register(ctx, application.RegisterInput{Username: username, Password: "correct horse"})
+	acc, err := svc.Register(ctx, application.Credentials{Username: username, Password: "correct horse"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	token, err = svc.Login(ctx, application.LoginInput{Username: username, Password: "correct horse"})
+	token, err = svc.Login(ctx, application.Credentials{Username: username, Password: "correct horse"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +99,7 @@ func TestRotationGraceAndReuse(t *testing.T) {
 	t.Run(
 		"the retired token works any number of times inside the grace; a use after it is reuse and ends the session",
 		func(t *testing.T) {
-			underSynctest(t, func(t *testing.T, svc *application.Cases, _ *repository.Store, hooks *notices) {
+			underSynctest(t, func(t *testing.T, svc *application.Module, _ *repository.Store, hooks *heard) {
 				token, _ := loginAs(t, svc, "alice")
 				p, err := svc.Validate(ctx, token)
 				if err != nil {
@@ -111,8 +125,11 @@ func TestRotationGraceAndReuse(t *testing.T) {
 				if _, err := svc.Validate(ctx, rotated); !errors.Is(err, kernel.ErrUnauthenticated) {
 					t.Fatalf("the current token after a reuse: %v", err)
 				}
-				if len(hooks.sessions) != 1 || hooks.sessions[0] != p.SessionID || hooks.reasons[0] != "token reuse" {
-					t.Fatalf("hooks %v %v", hooks.sessions, hooks.reasons)
+				if got := hooks.sessions(); !slices.Equal(
+					got,
+					[]application.SessionRevoked{{Session: p.SessionID, Reason: application.RevokeTokenReuse}},
+				) {
+					t.Fatalf("session ends %+v", got)
 				}
 				if _, err := svc.Rotate(ctx, p.SessionID); !errors.Is(err, kernel.ErrUnauthenticated) {
 					t.Fatalf("rotating a revoked session: %v", err)
@@ -125,7 +142,7 @@ func TestRotationGraceAndReuse(t *testing.T) {
 	)
 
 	t.Run("the retired token used after the grace is reuse too", func(t *testing.T) {
-		underSynctest(t, func(t *testing.T, svc *application.Cases, _ *repository.Store, hooks *notices) {
+		underSynctest(t, func(t *testing.T, svc *application.Module, _ *repository.Store, hooks *heard) {
 			token, _ := loginAs(t, svc, "bob")
 			p, err := svc.Validate(ctx, token)
 			if err != nil {
@@ -142,14 +159,17 @@ func TestRotationGraceAndReuse(t *testing.T) {
 			if _, err := svc.Validate(ctx, current); !errors.Is(err, kernel.ErrUnauthenticated) {
 				t.Fatalf("the current token after a reuse: %v", err)
 			}
-			if len(hooks.sessions) != 1 || hooks.sessions[0] != p.SessionID || hooks.reasons[0] != "token reuse" {
-				t.Fatalf("hooks %v %v", hooks.sessions, hooks.reasons)
+			if got := hooks.sessions(); !slices.Equal(
+				got,
+				[]application.SessionRevoked{{Session: p.SessionID, Reason: application.RevokeTokenReuse}},
+			) {
+				t.Fatalf("session ends %+v", got)
 			}
 		})
 	})
 
 	t.Run("a second rotation retires the current token, not the one before", func(t *testing.T) {
-		underSynctest(t, func(t *testing.T, svc *application.Cases, _ *repository.Store, _ *notices) {
+		underSynctest(t, func(t *testing.T, svc *application.Module, _ *repository.Store, _ *heard) {
 			token, _ := loginAs(t, svc, "carol")
 			p, _ := svc.Validate(ctx, token)
 			second, _ := svc.Rotate(ctx, p.SessionID)
@@ -169,7 +189,7 @@ func TestRotationGraceAndReuse(t *testing.T) {
 
 func TestSlidingExpiry(t *testing.T) {
 	t.Parallel()
-	underSynctest(t, func(t *testing.T, svc *application.Cases, store *repository.Store, _ *notices) {
+	underSynctest(t, func(t *testing.T, svc *application.Module, store *repository.Store, _ *heard) {
 		ctx := context.Background()
 		start := time.Now()
 		at := func(d time.Duration) { time.Sleep(time.Until(start.Add(d))) }
@@ -236,7 +256,7 @@ func TestSlidingExpiry(t *testing.T) {
 
 func TestLogOutEverywhere(t *testing.T) {
 	t.Parallel()
-	underSynctest(t, func(t *testing.T, svc *application.Cases, _ *repository.Store, hooks *notices) {
+	underSynctest(t, func(t *testing.T, svc *application.Module, _ *repository.Store, hooks *heard) {
 		ctx := context.Background()
 		token, accountID := loginAs(t, svc, "alice")
 		p, err := svc.Validate(ctx, token)
@@ -255,13 +275,14 @@ func TestLogOutEverywhere(t *testing.T) {
 		if err := svc.Check(ctx, p.SessionID); !errors.Is(err, kernel.ErrUnauthenticated) {
 			t.Fatalf("check after logging out everywhere: %v", err)
 		}
-		// The login fired the account hook once; logging out everywhere fired it again.
-		if len(hooks.accounts) != 2 || hooks.accounts[1] != accountID ||
-			hooks.accountReasons[0] != application.ReasonNewLogin ||
-			hooks.accountReasons[1] != "logged out" {
-			t.Fatalf("account hook %v %v", hooks.accounts, hooks.accountReasons)
+		// The login ended the account's older sessions once; logging out everywhere ended them again.
+		if got := hooks.accounts(); !slices.Equal(got, []application.Revoked{
+			{Account: accountID, Reason: application.RevokeNewLogin},
+			{Account: accountID, Reason: application.RevokeLogout},
+		}) {
+			t.Fatalf("account ends %+v", got)
 		}
-		token2, err := svc.Login(ctx, application.LoginInput{Username: "alice", Password: "correct horse"})
+		token2, err := svc.Login(ctx, application.Credentials{Username: "alice", Password: "correct horse"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -269,8 +290,11 @@ func TestLogOutEverywhere(t *testing.T) {
 		if err := svc.Revoke(ctx, p2.SessionID); err != nil {
 			t.Fatal(err)
 		}
-		if len(hooks.sessions) != 1 || hooks.sessions[0] != p2.SessionID || hooks.reasons[0] != "logged out" {
-			t.Fatalf("session hook %v %v", hooks.sessions, hooks.reasons)
+		if got := hooks.sessions(); !slices.Equal(
+			got,
+			[]application.SessionRevoked{{Session: p2.SessionID, Reason: application.RevokeLogout}},
+		) {
+			t.Fatalf("session ends %+v", got)
 		}
 	})
 }

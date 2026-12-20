@@ -32,7 +32,7 @@ func (g Guard) Validate(ctx context.Context, token string) (accountmodel.Princip
 	if err != nil {
 		return accountmodel.Principal{}, wrap(err)
 	}
-	return accountmodel.Principal{AccountID: p.AccountID, SessionID: p.SessionID}, nil
+	return p, nil
 }
 
 // Rotate issues a session's next token.

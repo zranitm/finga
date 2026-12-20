@@ -25,32 +25,23 @@ var cheapHash = password.Params{Time: 1, Memory: 8 * 1024, Threads: 1, SaltLen: 
 // idleTTL is the session policy's idle lifetime; the tests that move time run under synctest.
 const idleTTL = 7 * 24 * time.Hour
 
-// unheard is a notifier for the tests that do not look at ended sessions.
-type unheard struct{}
-
-func (unheard) SessionRevoked(context.Context, kernel.SessionID, string) {}
-func (unheard) AccountRevoked(context.Context, kernel.AccountID, string) {}
-
-func newCases(t *testing.T, store application.Store) *application.Cases {
+func newModule(t *testing.T, store application.Store) *application.Module {
 	t.Helper()
-	return build(
-		t,
-		application.CasesDeps{Store: store, Notifier: unheard{}, Hasher: password.NewHasher(cheapHash, 4, time.Second)},
-	)
+	return build(t, store, password.NewHasher(cheapHash, 4, time.Second))
 }
 
-func build(t *testing.T, deps application.CasesDeps) *application.Cases {
+func build(t *testing.T, store application.Store, h *password.Hasher) *application.Module {
 	t.Helper()
-	svc, err := application.NewCases(deps)
+	svc, err := application.NewModuleOver(store, h)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return svc
 }
 
-func register(t *testing.T, svc *application.Cases, username, pw string) model.Account {
+func register(t *testing.T, svc *application.Module, username, pw string) application.Account {
 	t.Helper()
-	acc, err := svc.Register(context.Background(), application.RegisterInput{Username: username, Password: pw})
+	acc, err := svc.Register(context.Background(), application.Credentials{Username: username, Password: pw})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +52,7 @@ func TestRegister(t *testing.T) {
 	ctx := context.Background()
 	t.Run("valid", func(t *testing.T) {
 		store := newFakeStore()
-		svc := newCases(t, store)
+		svc := newModule(t, store)
 		acc := register(t, svc, "Alice_01", "correct horse")
 		stored := store.accounts[acc.ID]
 		// created_at is the store's, not a clock the use cases reads.
@@ -98,8 +89,8 @@ func TestRegister(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				store := newFakeStore()
-				svc := newCases(t, store)
-				_, err := svc.Register(ctx, application.RegisterInput{Username: tt.username, Password: tt.password})
+				svc := newModule(t, store)
+				_, err := svc.Register(ctx, application.Credentials{Username: tt.username, Password: tt.password})
 				if !errors.Is(err, tt.want) {
 					t.Fatalf("err = %v, want %v", err, tt.want)
 				}
@@ -111,15 +102,15 @@ func TestRegister(t *testing.T) {
 	})
 
 	t.Run("boundary lengths are accepted", func(t *testing.T) {
-		svc := newCases(t, newFakeStore())
+		svc := newModule(t, newFakeStore())
 		register(t, svc, "abc", "12345678")
 		register(t, svc, strings.Repeat("Z", 16), strings.Repeat("p", 128))
 	})
 
 	t.Run("a duplicate becomes conflict", func(t *testing.T) {
-		svc := newCases(t, newFakeStore())
+		svc := newModule(t, newFakeStore())
 		register(t, svc, "alice", "correct horse")
-		_, err := svc.Register(ctx, application.RegisterInput{Username: "ALICE", Password: "correct horse"})
+		_, err := svc.Register(ctx, application.Credentials{Username: "ALICE", Password: "correct horse"})
 		if !errors.Is(err, kernel.ErrUsernameTaken) {
 			t.Fatalf("err = %v", err)
 		}
@@ -128,7 +119,7 @@ func TestRegister(t *testing.T) {
 
 func TestVerify(t *testing.T) {
 	ctx := context.Background()
-	svc := newCases(t, newFakeStore())
+	svc := newModule(t, newFakeStore())
 	acc := register(t, svc, "alice", "correct horse")
 	tests := []struct {
 		name     string
@@ -161,18 +152,15 @@ func TestVerify(t *testing.T) {
 func TestALoginUpgradesAHashMadeAtAnotherCost(t *testing.T) {
 	ctx := context.Background()
 	store := newFakeStore()
-	acc := register(t, newCases(t, store), "alice", "correct horse")
+	acc := register(t, newModule(t, store), "alice", "correct horse")
 	old := store.accounts[acc.ID].PasswordHash
 	raised := cheapHash
 	raised.Time = 2
-	svc := build(
-		t,
-		application.CasesDeps{Store: store, Notifier: unheard{}, Hasher: password.NewHasher(raised, 4, time.Second)},
-	)
+	svc := build(t, store, password.NewHasher(raised, 4, time.Second))
 
 	if _, err := svc.Login(
 		ctx,
-		application.LoginInput{Username: "alice", Password: "wrong horse"},
+		application.Credentials{Username: "alice", Password: "wrong horse"},
 	); !errors.Is(
 		err,
 		kernel.ErrUnauthenticated,
@@ -182,7 +170,7 @@ func TestALoginUpgradesAHashMadeAtAnotherCost(t *testing.T) {
 	if store.accounts[acc.ID].PasswordHash != old {
 		t.Fatal("a failed login replaced the hash")
 	}
-	if _, err := svc.Login(ctx, application.LoginInput{Username: "alice", Password: "correct horse"}); err != nil {
+	if _, err := svc.Login(ctx, application.Credentials{Username: "alice", Password: "correct horse"}); err != nil {
 		t.Fatal(err)
 	}
 	upgraded := store.accounts[acc.ID].PasswordHash
@@ -192,7 +180,7 @@ func TestALoginUpgradesAHashMadeAtAnotherCost(t *testing.T) {
 	if ok, err := password.Verify(upgraded, "correct horse"); err != nil || !ok {
 		t.Fatalf("the upgraded hash does not verify: %v %v", ok, err)
 	}
-	if _, err := svc.Login(ctx, application.LoginInput{Username: "alice", Password: "correct horse"}); err != nil {
+	if _, err := svc.Login(ctx, application.Credentials{Username: "alice", Password: "correct horse"}); err != nil {
 		t.Fatal(err)
 	}
 	if store.accounts[acc.ID].PasswordHash != upgraded {
@@ -203,10 +191,10 @@ func TestALoginUpgradesAHashMadeAtAnotherCost(t *testing.T) {
 func TestLoginIssuesATokenAndStoresOnlyItsHash(t *testing.T) {
 	ctx := context.Background()
 	store := newFakeStore()
-	svc := newCases(t, store)
+	svc := newModule(t, store)
 	acc := register(t, svc, "alice", "correct horse")
 	before := time.Now()
-	token, err := svc.Login(ctx, application.LoginInput{Username: "alice", Password: "correct horse"})
+	token, err := svc.Login(ctx, application.Credentials{Username: "alice", Password: "correct horse"})
 	after := time.Now()
 	if err != nil {
 		t.Fatal(err)
@@ -235,7 +223,7 @@ func TestLoginIssuesATokenAndStoresOnlyItsHash(t *testing.T) {
 		t.Fatalf("validate = %+v, %v", p, err)
 	}
 	t.Run("a second login revokes the first session", func(t *testing.T) {
-		token2, err := svc.Login(ctx, application.LoginInput{Username: "alice", Password: "correct horse"})
+		token2, err := svc.Login(ctx, application.Credentials{Username: "alice", Password: "correct horse"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -253,10 +241,10 @@ func TestLoginIssuesATokenAndStoresOnlyItsHash(t *testing.T) {
 
 func TestValidateFailsTheSameWayForEveryBadToken(t *testing.T) {
 	ctx := context.Background()
-	login := func(t *testing.T, svc *application.Cases) string {
+	login := func(t *testing.T, svc *application.Module) string {
 		t.Helper()
 		register(t, svc, "alice", "correct horse")
-		token, err := svc.Login(ctx, application.LoginInput{Username: "alice", Password: "correct horse"})
+		token, err := svc.Login(ctx, application.Credentials{Username: "alice", Password: "correct horse"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -264,16 +252,16 @@ func TestValidateFailsTheSameWayForEveryBadToken(t *testing.T) {
 	}
 	tests := []struct {
 		name  string
-		token func(t *testing.T, svc *application.Cases) string
+		token func(t *testing.T, svc *application.Module) string
 	}{
-		{"unknown token", func(*testing.T, *application.Cases) string { return "not-a-token" }},
-		{"empty token", func(*testing.T, *application.Cases) string { return "" }},
-		{"expired token", func(t *testing.T, svc *application.Cases) string {
+		{"unknown token", func(*testing.T, *application.Module) string { return "not-a-token" }},
+		{"empty token", func(*testing.T, *application.Module) string { return "" }},
+		{"expired token", func(t *testing.T, svc *application.Module) string {
 			tok := login(t, svc)
 			time.Sleep(idleTTL) // exactly the lifetime: no longer valid
 			return tok
 		}},
-		{"revoked token", func(t *testing.T, svc *application.Cases) string {
+		{"revoked token", func(t *testing.T, svc *application.Module) string {
 			tok := login(t, svc)
 			p, err := svc.Validate(ctx, tok)
 			if err != nil {
@@ -288,7 +276,7 @@ func TestValidateFailsTheSameWayForEveryBadToken(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				svc := newCases(t, newFakeStore())
+				svc := newModule(t, newFakeStore())
 				_, err := svc.Validate(ctx, tt.token(t, svc))
 				if !errors.Is(err, kernel.ErrUnauthenticated) {
 					t.Fatalf("err = %v, want ErrUnauthenticated", err)
@@ -298,7 +286,7 @@ func TestValidateFailsTheSameWayForEveryBadToken(t *testing.T) {
 	}
 	t.Run("a token just before expiry still validates", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
-			svc := newCases(t, newFakeStore())
+			svc := newModule(t, newFakeStore())
 			tok := login(t, svc)
 			time.Sleep(idleTTL - time.Second)
 			if _, err := svc.Validate(ctx, tok); err != nil {
@@ -312,12 +300,12 @@ func TestLoginThrottling(t *testing.T) {
 	ctx := context.Background()
 	t.Run("too many attempts for one username give rate_limited, which resets after the window", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
-			svc := newCases(t, newFakeStore())
+			svc := newModule(t, newFakeStore())
 			register(t, svc, "alice", "correct horse")
 			for i := range 5 {
 				if _, err := svc.Login(
 					ctx,
-					application.LoginInput{Username: "alice", Password: "wrong"},
+					application.Credentials{Username: "alice", Password: "wrong"},
 				); !errors.Is(
 					err,
 					kernel.ErrUnauthenticated,
@@ -325,26 +313,26 @@ func TestLoginThrottling(t *testing.T) {
 					t.Fatalf("attempt %d: %v", i, err)
 				}
 			}
-			_, err := svc.Login(ctx, application.LoginInput{Username: "ALICE", Password: "correct horse"})
+			_, err := svc.Login(ctx, application.Credentials{Username: "ALICE", Password: "correct horse"})
 			if !errors.Is(err, kernel.ErrLoginRateLimited) {
 				t.Fatalf("sixth attempt: %v, want rate_limited even with the right password", err)
 			}
 			time.Sleep(time.Minute)
 			if _, err := svc.Login(
 				ctx,
-				application.LoginInput{Username: "alice", Password: "correct horse"},
+				application.Credentials{Username: "alice", Password: "correct horse"},
 			); err != nil {
 				t.Fatalf("after the window: %v", err)
 			}
 		})
 	})
 	t.Run("a username no registration could have made is bad credentials and takes no bucket", func(t *testing.T) {
-		svc := newCases(t, newFakeStore())
+		svc := newModule(t, newFakeStore())
 		for _, name := range []string{strings.Repeat("a", 64<<10), "ab", "has space", "bad-name"} {
 			for i := range 10 {
 				if _, err := svc.Login(
 					ctx,
-					application.LoginInput{Username: name, Password: "wrong"},
+					application.Credentials{Username: name, Password: "wrong"},
 				); !errors.Is(
 					err,
 					kernel.ErrUnauthenticated,
@@ -355,17 +343,17 @@ func TestLoginThrottling(t *testing.T) {
 		}
 	})
 	t.Run("one username's throttle leaves the others alone: per-IP limits are the edge's (nginx)", func(t *testing.T) {
-		svc := newCases(t, newFakeStore())
+		svc := newModule(t, newFakeStore())
 		register(t, svc, "alice", "correct horse")
 		for i := range 5 {
-			_, _ = svc.Login(ctx, application.LoginInput{Username: fmt.Sprintf("user%d", i), Password: "wrong"})
+			_, _ = svc.Login(ctx, application.Credentials{Username: fmt.Sprintf("user%d", i), Password: "wrong"})
 		}
-		if _, err := svc.Login(ctx, application.LoginInput{Username: "alice", Password: "correct horse"}); err != nil {
+		if _, err := svc.Login(ctx, application.Credentials{Username: "alice", Password: "correct horse"}); err != nil {
 			t.Fatalf("another username: %v", err)
 		}
 	})
 	t.Run("Verify itself is not throttled: the handler's job", func(t *testing.T) {
-		svc := newCases(t, newFakeStore())
+		svc := newModule(t, newFakeStore())
 		register(t, svc, "alice", "correct horse")
 		for range 10 {
 			if _, err := svc.Verify(ctx, "alice", "correct horse"); err != nil {
@@ -377,7 +365,7 @@ func TestLoginThrottling(t *testing.T) {
 
 func TestSettings(t *testing.T) {
 	ctx := context.Background()
-	svc := newCases(t, newFakeStore())
+	svc := newModule(t, newFakeStore())
 	acc := register(t, svc, "alice", "correct horse")
 	// Any action the client names: the server checks the shape, and a left Shift on its own is a key.
 	want := model.Settings{
@@ -448,7 +436,7 @@ func TestSettings(t *testing.T) {
 
 func TestUseCasesSurfaceTheirFailures(t *testing.T) {
 	t.Run("Issue for an unknown account fails", func(t *testing.T) {
-		svc := newCases(t, newFakeStore())
+		svc := newModule(t, newFakeStore())
 		if _, err := svc.Issue(
 			context.Background(),
 			kernel.NewAccountID(),
@@ -461,11 +449,11 @@ func TestUseCasesSurfaceTheirFailures(t *testing.T) {
 	})
 	t.Run("a store failure surfaces", func(t *testing.T) {
 		store := newFakeStore()
-		svc := newCases(t, store)
+		svc := newModule(t, store)
 		store.failWrites = errors.New("db down")
 		if _, err := svc.Register(
 			context.Background(),
-			application.RegisterInput{Username: "alice", Password: "correct horse"},
+			application.Credentials{Username: "alice", Password: "correct horse"},
 		); err == nil ||
 			!strings.Contains(err.Error(), "db down") {
 			t.Fatalf("err = %v", err)
@@ -475,21 +463,14 @@ func TestUseCasesSurfaceTheirFailures(t *testing.T) {
 
 // A burst of sign-ups past the hash slots answers busy once the wait runs out, instead of taking 64 MiB a hash.
 func TestSignUpsPastTheHashSlotsAreBusy(t *testing.T) {
-	svc := build(
-		t,
-		application.CasesDeps{
-			Store:    newFakeStore(),
-			Notifier: unheard{},
-			Hasher:   password.NewHasher(password.Default, 1, time.Millisecond),
-		},
-	)
+	svc := build(t, newFakeStore(), password.NewHasher(password.Default, 1, time.Millisecond))
 	var wg sync.WaitGroup
 	var ok, busy atomic.Int32
 	for k := range 16 {
 		wg.Go(func() {
 			_, err := svc.Register(
 				context.Background(),
-				application.RegisterInput{Username: fmt.Sprintf("player_%d", k), Password: "correct horse"},
+				application.Credentials{Username: fmt.Sprintf("player_%d", k), Password: "correct horse"},
 			)
 			switch {
 			case err == nil:
