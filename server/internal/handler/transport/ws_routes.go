@@ -17,7 +17,7 @@ import (
 type Context struct {
 	Session *Connection
 	Message wsconn.Message
-	// Ctx is Background until the chain runs: then the connection's, with the command's operation, trace and time.
+	// Ctx is the connection's, which ends with it, and the chain adds the command's operation, trace and time.
 	Ctx context.Context
 }
 

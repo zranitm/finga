@@ -19,18 +19,18 @@ import (
 
 // dispatch is the read loop's part of a message, in the order it runs: Hello first and only first, Ping answered here,
 // the route looked up, its limit charged, and the rest of the message queued for its turn.
-func (h *Server) dispatch(in *Connection, m wsconn.Message) {
-	c := &Context{Session: in, Message: m, Ctx: context.Background()}
+func (h *Server) dispatch(conn *Connection, m wsconn.Message) {
+	c := &Context{Session: conn, Message: m, Ctx: conn.ctx}
 	defer h.recovered(c)
 	switch {
-	case !in.helloSeen && m.Type != helloType:
-		in.out.Close(wsconn.CloseKicked, "hello expected")
+	case !conn.helloSeen && m.Type != helloType:
+		conn.out.Close(wsconn.CloseKicked, "hello expected")
 		return
-	case !in.helloSeen:
-		in.helloSeen = true
-		in.helloTimer.Stop()
+	case !conn.helloSeen:
+		conn.helloSeen = true
+		conn.helloTimer.Stop()
 	case m.Type == helloType:
-		in.out.Close(wsconn.CloseKicked, "hello twice")
+		conn.out.Close(wsconn.CloseKicked, "hello twice")
 		return
 	}
 	if m.Type == pingType {
@@ -39,17 +39,13 @@ func (h *Server) dispatch(in *Connection, m wsconn.Message) {
 	}
 	rt, ok := h.routes[m.Type]
 	if !ok {
-		h.enqueue(c, in.queue, h.refuse) // behind the commands queued before it
+		conn.enqueue(c, Commands, h.refuse) // behind the commands queued before it
 		return
 	}
 	if rt.Limit != (Limit{}) && !h.allowed(c, rt.Limit) {
 		return
 	}
-	queue := in.queue
-	if rt.Queue == Actions {
-		queue = in.actions
-	}
-	h.enqueue(c, queue, func(c *Context) { h.serve(c, rt) })
+	conn.enqueue(c, rt.Queue, func(c *Context) { h.serve(c, rt) })
 }
 
 // allowed charges the message type's bucket; over the limit, the message is refused, as any failure is: with an answer if it has a request ID.
@@ -75,20 +71,7 @@ func (h *Server) needRates(l Limit) {
 	}
 }
 
-// enqueue puts run on q, for the goroutine of that queue to run under the connection's context; a full q refuses with rate_limited.
-func (h *Server) enqueue(c *Context, q chan<- func(), run func(*Context)) {
-	select {
-	case q <- func() {
-		c.Ctx = c.Session.ctx
-		defer h.recovered(c)
-		run(c)
-	}:
-	default:
-		replyError(c, RateLimited)
-	}
-}
-
-// serve is the rest of a queued message, in the order it runs: measured, traced, dropped if the Hello failed, given the
+// serve is the queued part of a message, in the order it runs: measured, traced, dropped if the Hello failed, given the
 // command's time (all but Hello, whose join has its own), then the handler and its answer.
 func (h *Server) serve(c *Context, rt route) {
 	h.measured(c, func() error {
