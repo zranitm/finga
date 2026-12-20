@@ -13,7 +13,7 @@ client, with the proof-session checklist in `docs/proof-session.md`.
 ```txt
 server/   the Go module: the game (cmd/finga), its modules in layers
           (internal/application/, model/, repository/, handler/, metrics/,
-          adapter/), their wiring (internal/dependencies/), the migrations
+          adapter/), their wiring (internal/startup/wiring/), the migrations
           (internal/migration/), the generic code (pkg/), the
           tools, configuration (config/), the game content (data/), and the
           contracts (api/, testdata/)
@@ -213,7 +213,7 @@ instead, through `cmd/tools/pgtest`, and remove it when the run ends. Among them
   warning and restarted, every client reconnected and welcomed with what the
   database holds, and the item invariants checked;
 - the item failure test (`TestGrantsTheItemModuleFailsLandOnceEach`, in
-  `internal/dependencies`, beside the builders it wires the failing module
+  `internal/startup/wiring`, beside the builders it wires the failing module
   through): the world's grants meet an item module that fails some calls,
   before and after they commit, and every drop lands once. CI runs both with
   `make test`.
@@ -266,7 +266,7 @@ Compose and the deploy run that one binary:
   `server_restart`), then stops.
 - **`account`** holds accounts and sessions. When a session ends it pushes to the
   session's address, and the connection is closed.
-- **`players`** (`internal/players`) are the players connected to this server,
+- **`players`** (`internal/application/online`) are the players connected to this server,
   and the one package nothing calls, so it can call the modules directly:
   the Hello's join, the Welcome (built through `internal/push`), the registry of live connections, which is the
   address book's only writer, the session check and the drain. It checks tokens
@@ -298,10 +298,10 @@ events, and a method per call. A module that streams owns the stream's hub, and
 `kernel.Rule` per contract reason, or `transient.ErrUnavailable`, which
 a later try may clear. No retry passes a rule but a retryable one, a
 module busy or stopping, which is transient too.
-`server/internal/dependencies` is the game's composition root, a file per
+`server/internal/startup/wiring` is the game's composition root, a file per
 module, and the one package that imports every layer of every module (the
 end-to-end tests build the whole game from it, exactly as production does);
-`server/internal/jobs` is the process manager: every module's background jobs, a file a module, added to the process once the modules are built; `cmd/finga` loads the configuration and runs it. Each module's section of
+`server/internal/startup/jobs` is the process manager: every module's background jobs, a file a module, added to the process once the modules are built; `cmd/finga` loads the configuration and runs it. Each module's section of
 `server/config/config.yaml` has its type in `server/config/`, a file per
 module. A module's other code sits in the layers, one package per module in
 each: `internal/model/<name>` (entities, value types and the errors),

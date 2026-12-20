@@ -38,7 +38,7 @@ var rules = []rule{
 			"finga/internal/handler",
 			"finga/internal/metrics",
 			"finga/internal/adapter",
-			"finga/internal/dependencies",
+			"finga/internal/startup/wiring",
 			"finga/internal/migration",
 			"finga/api/gen",
 			"google.golang.org/grpc",

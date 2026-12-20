@@ -10,9 +10,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"finga/config"
-	"finga/internal/dependencies"
 	"finga/internal/model/gamedata"
-	"finga/internal/process/processtest"
+	"finga/internal/startup/process/processtest"
+	"finga/internal/startup/wiring"
 	"finga/pkg/uuidv7"
 	"finga/test/e2etest"
 )
@@ -58,7 +58,7 @@ func startedOver(t *testing.T) (*e2etest.Stack, seededStores) {
 			if seeded, err = seedStores(ctx, cfg.Database.URL); err != nil {
 				return err
 			}
-			return dependencies.Run(ctx, log, cfg, data)
+			return wiring.Run(ctx, log, cfg, data)
 		},
 	)
 	return s, seeded

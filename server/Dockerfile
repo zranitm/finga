@@ -12,7 +12,7 @@ ARG TARGETOS TARGETARCH
 ARG VERSION=dev
 # The three binaries in one build, which every image's stage shares.
 RUN --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath -ldflags="-s -w -X finga/internal/dependencies.version=${VERSION}" \
+    CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath -ldflags="-s -w -X finga/internal/startup/wiring.version=${VERSION}" \
       -o /out/ ./cmd/finga ./cmd/migrate ./cmd/tools/testers
 
 FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab AS runtime

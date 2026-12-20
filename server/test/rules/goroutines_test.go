@@ -1,4 +1,4 @@
-// No goroutine the game starts lets a panic end the process: go is for pkg/panics and internal/process, and every other way to start one is a reviewed site.
+// No goroutine the game starts lets a panic end the process: go is for pkg/panics and internal/startup/process, and every other way to start one is a reviewed site.
 
 package rules_test
 
@@ -117,11 +117,11 @@ func TestTheCheckFindsEveryGoroutineABinaryStarts(t *testing.T) {
 	}
 }
 
-// reviewedGoroutines are the places in the game's binaries, outside pkg/panics and internal/process, that start goroutines, by how many; each recovers its panics on that goroutine.
+// reviewedGoroutines are the places in the game's binaries, outside pkg/panics and internal/startup/process, that start goroutines, by how many; each recovers its panics on that goroutine.
 var reviewedGoroutines = map[string]int{
 	"finga/cmd/finga.untilSignalled":                              1, // AfterFunc: stop and cancel, which cannot panic, before any recorder exists
 	"finga/pkg/wsconn.(*conn).run":                                4, // the reader, the writer and the pinger under guard, and the goodbye timer under the recorder
-	"finga/internal/players.(*Keeper).CheckSessions":              1, // errgroup: each player's check under the recorder
+	"finga/internal/application/online.(*Keeper).CheckSessions":   1, // errgroup: each player's check under the recorder
 	"finga/internal/handler/transport.(*Receiver).Open":           1, // AfterFunc: the Hello deadline under the recorder
 	"finga/internal/application/world/itemcalls.(*Pool).Run":      1, // errgroup: each worker captures its panic, and the vital task fails
 	"finga/internal/application/world/party.(*Copy).Run":          2, // errgroup: both loops capture their panics, and the task restarts
@@ -129,7 +129,7 @@ var reviewedGoroutines = map[string]int{
 	"finga/internal/application/world/world.(*World).Transfer":    1, // WaitGroup: each transfer under the recorder
 	"finga/internal/application/world/world.(*opened).launch":     1, // WaitGroup: each instance's Run under panics.Capture, a panic stopping the World as a map's does
 	"finga/internal/application/world/world.(*World).persistence": 1, // WaitGroup: each flusher captures its panic, which Save returns
-	"finga/internal/jobs.recordEach":                              1, // errgroup: each result's store under the recorder
+	"finga/internal/startup/jobs.recordEach":                      1, // errgroup: each result's store under the recorder
 }
 
 // binaries are the game's, which the rule covers; the tools are left out.
@@ -142,7 +142,7 @@ func TestEveryGoroutineRecoversItsPanics(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := goroutineSites(built(pkgs), binaries, []string{"finga/pkg/panics", "finga/internal/process"})
+	got := goroutineSites(built(pkgs), binaries, []string{"finga/pkg/panics", "finga/internal/startup/process"})
 	for _, name := range slices.Sorted(maps.Keys(got)) {
 		if want, ok := reviewedGoroutines[name]; !ok || got[name] != want {
 			t.Errorf(

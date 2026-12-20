@@ -10,8 +10,8 @@ import (
 	"syscall"
 
 	"finga/config"
-	"finga/internal/dependencies"
 	"finga/internal/model/gamedata/load"
+	"finga/internal/startup/wiring"
 	"finga/pkg/observability/logger"
 )
 
@@ -52,7 +52,7 @@ func start(ctx context.Context, stderr io.Writer) int {
 		_, _ = fmt.Fprintln(stderr, service+": invalid log configuration:", err)
 		return 1
 	}
-	if err := dependencies.Run(ctx, log, *cfg, data); err != nil { // logged by Run
+	if err := wiring.Run(ctx, log, *cfg, data); err != nil { // logged by Run
 		return 1
 	}
 	return 0

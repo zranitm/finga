@@ -4,8 +4,8 @@ import (
 	"errors"
 	"net/http"
 
+	"finga/internal/application/online"
 	"finga/internal/handler/protocol"
-	"finga/internal/players"
 	"finga/internal/push"
 	"finga/pkg/wsconn"
 )
@@ -19,7 +19,7 @@ type ServerOptions struct {
 
 // Server serves /ws.
 type Server struct {
-	commands     *players.Commands
+	commands     *online.Commands
 	subprotocols []wsconn.Subprotocol
 	opts         ServerOptions
 	receive      *Receiver
@@ -28,11 +28,11 @@ type Server struct {
 // Connection is one socket's receiving side and its session: the state wsconn hands back to each callback.
 type Connection struct {
 	in      *Inbox
-	session *players.Connection
+	session *online.Connection
 }
 
 // NewServer serves commands' connections: each message is routed as routes say; it fails if two routes take a message.
-func NewServer(commands *players.Commands, opts ServerOptions, routes ...WSRoutes) (*Server, error) {
+func NewServer(commands *online.Commands, opts ServerOptions, routes ...WSRoutes) (*Server, error) {
 	receive, err := NewReceiver(commands, opts.ReceiveOptions, routes...)
 	if err != nil {
 		return nil, err

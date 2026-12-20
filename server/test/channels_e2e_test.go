@@ -7,8 +7,8 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/config"
-	"finga/internal/dependencies"
 	"finga/internal/model/gamedata"
+	"finga/internal/startup/wiring"
 	"finga/pkg/wsconn"
 	"finga/test/e2etest"
 )
@@ -19,7 +19,7 @@ func TestARegionsChannels(t *testing.T) {
 	s := e2etest.NewStackBuilt(
 		t,
 		e2etest.GameData(t),
-		dependencies.Run,
+		wiring.Run,
 		func(c *config.Config) { c.World.Channels.Cap = 2 },
 	)
 	join := func(user, name string, at gamedata.Point) (*e2etest.Looter, *clientv1.Snapshot, string) {

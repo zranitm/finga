@@ -4,21 +4,21 @@ import (
 	"errors"
 
 	clientv1 "finga/api/gen/client/v1"
+	"finga/internal/application/online"
 	"finga/internal/handler/protocol"
 	"finga/internal/handler/transport"
 	"finga/internal/model/kernel"
-	"finga/internal/players"
 	"finga/internal/push"
 	"finga/pkg/wsconn"
 )
 
 // ws is the module's client messages: client to server.
 type ws struct {
-	commands *players.Commands
+	commands *online.Commands
 }
 
 // WSRoutes adds the module's client messages to a Receiver.
-func WSRoutes(commands *players.Commands) transport.WSRoutes {
+func WSRoutes(commands *online.Commands) transport.WSRoutes {
 	h := &ws{commands: commands}
 	return func(r *transport.Receiver) {
 		r.Handle("Hello", h.hello, transport.Route{Queue: transport.Commands})

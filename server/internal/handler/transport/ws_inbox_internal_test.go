@@ -8,7 +8,7 @@ import (
 
 	"go.opentelemetry.io/otel/trace/noop"
 
-	"finga/internal/players"
+	"finga/internal/application/online"
 	"finga/internal/push"
 	"finga/pkg/panics"
 	"finga/pkg/wsconn"
@@ -52,12 +52,12 @@ func (t *panicTally) Inc(flow string) {
 func TestAPanicOnTheCommandGoroutineClosesTheSocket(t *testing.T) {
 	log := slog.New(slog.DiscardHandler)
 	count := &panicTally{n: map[string]int{}}
-	reg := players.NewConnections(
-		players.ConnectionsDeps{Logger: log, Traces: noop.NewTracerProvider(), Router: push.NewRouter(log, nil)},
-		players.ConnectionsOptions{},
+	reg := online.NewConnections(
+		online.ConnectionsDeps{Logger: log, Traces: noop.NewTracerProvider(), Router: push.NewRouter(log, nil)},
+		online.ConnectionsOptions{},
 	)
 	h, err := NewReceiver(
-		players.NewCommands(players.CommandsDeps{Logger: log, Registry: reg}, players.CommandsOptions{}),
+		online.NewCommands(online.CommandsDeps{Logger: log, Registry: reg}, online.CommandsOptions{}),
 		ReceiveOptions{
 			Logger:       log,
 			Traces:       noop.NewTracerProvider(),
