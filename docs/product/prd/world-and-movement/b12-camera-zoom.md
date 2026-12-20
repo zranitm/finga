@@ -27,4 +27,4 @@ None written yet.
 
 ## Rules
 
-Screens and controls.
+[Controls](../../journeys/controls.md).

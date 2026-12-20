@@ -79,4 +79,4 @@
 
 ## Rules
 
-[Systems → World](../systems/world.md), Screens and controls, and [Systems → Combat](../systems/combat.md), which describe the 3D game.
+[Systems → World](../systems/world.md), [Controls](../../journeys/controls.md), and [Systems → Combat](../systems/combat.md), which describe the 3D game.
