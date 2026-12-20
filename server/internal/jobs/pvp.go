@@ -9,6 +9,6 @@ import (
 func addPvp(p *process.Process, m *pvp.Module) {
 	const module = "pvp"
 	p.Task(module, "matcher", m.Run, process.Restartable)
-	p.Task(module, "parties", m.FollowParties, process.Restartable)
-	p.Task(module, "outcomes", m.FollowResults, process.Restartable)
+	p.Task(module, "party follow", m.FollowParties, process.Restartable)
+	p.Task(module, "match results", m.FollowResults, process.Restartable)
 }

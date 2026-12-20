@@ -35,6 +35,6 @@ func Add(p *process.Process, cfg config.Config, m Modules) error {
 	}
 	addWorld(p, m.World)
 	addPvp(p, m.Pvp)
-	addTransport(p, m.Streams)
+	addPlayers(p, m.Streams)
 	return nil
 }
