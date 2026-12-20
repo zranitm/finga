@@ -1,8 +1,8 @@
 # Journeys
 
-The game as built: for each built feature, what the player does step by step, what the game answers, and where the player goes from there. Each step is one action and its result, and a branch names the edge case in the feature's PRD that it follows. A feature that isn't built has no journey yet. The [controls](./controls.md) list the key bindings and the behaviours that belong to no one feature.
+The game as built: one flow diagram per built feature, at the same path and ID as its PRD. The [controls](./controls.md) list the key bindings and the behaviours that belong to no one feature.
 
-The table is the PRD table with each feature's journey beside it. A journey and its PRD share the same path and ID.
+**Legend:** `([ ])` entry or exit, `( )` what the player does, `[ ]` the game's answer, `{ }` a decision, dashed edge an interruption, edge label its condition.
 
 ## A. Account and character
 

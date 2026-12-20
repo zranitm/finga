@@ -1,6 +1,6 @@
 # Screens and controls
 
-The keys players use, and the behaviours that belong to no one feature. The walkthroughs of each built feature, screen by screen, are in [Journeys](./README.md).
+The keys players use, and the behaviours that belong to no one feature. The flow of each built feature is in [Journeys](./README.md).
 
 ## Screens
 
