@@ -11,11 +11,11 @@ import (
 type Policy struct {
 	Keep  time.Duration
 	Every time.Duration
-	Batch int           // so no one statement holds its locks long
+	Batch int           // rows per statement, so no one holds its locks long; 0 is one pass with no limit and no gap, for a store that has none
 	Gap   time.Duration // so other writers get the table between a pass's batches
 }
 
-// Delete removes at most limit rows from before before, and reports how many it removed.
+// Delete removes at most limit rows from before before, and reports how many it removed; a limit of 0 means no limit.
 type Delete func(ctx context.Context, before time.Time, limit int) (int64, error)
 
 // Observer hears how many rows each pass deleted.
@@ -54,9 +54,12 @@ func Run(ctx context.Context, store string, p Policy, del Delete, obs Observer, 
 	}
 }
 
-// pass deletes a batch at a time until one comes back short.
+// pass deletes a batch at a time until one comes back short, or once with no limit when the batch is 0.
 func pass(ctx context.Context, p Policy, del Delete) (int64, error) {
 	before := time.Now().Add(-p.Keep)
+	if p.Batch == 0 {
+		return del(ctx, before, 0)
+	}
 	var total int64
 	for {
 		n, err := del(ctx, before, p.Batch)

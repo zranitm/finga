@@ -2,7 +2,6 @@ package jobs
 
 import (
 	"context"
-	"log/slog"
 	"time"
 
 	"finga/internal/application/social"
@@ -18,11 +17,6 @@ const (
 	memberSweepEvery = time.Minute
 )
 
-// memberStore is what the job asks of social: the module's PruneMembers.
-type memberStore interface {
-	PruneMembers(ctx context.Context, before time.Time) (int64, error)
-}
-
 // addSocial adds the social module's job: the forgetting of its members offline and in no party.
 func addSocial(p *process.Process, m *social.Module) error {
 	const module = "social"
@@ -30,30 +24,10 @@ func addSocial(p *process.Process, m *social.Module) error {
 	if err != nil {
 		return err
 	}
-	log := p.Logger(module)
+	log, gone := p.Logger(module), retention.Policy{Keep: memberKeep, Every: memberSweepEvery}
+	prune := func(ctx context.Context, before time.Time, _ int) (int64, error) { return m.PruneMembers(ctx, before) }
 	p.Task(module, "member retention", func(ctx context.Context) error {
-		return forgetMembers(ctx, m, metrics, log)
+		return retention.Run(ctx, "members", gone, prune, metrics, log)
 	}, process.Restartable)
 	return nil
-}
-
-// forgetMembers forgets the members past memberKeep now and every memberSweepEvery until ctx ends; a failed sweep is logged and the next tries again.
-func forgetMembers(ctx context.Context, m memberStore, metrics retention.Observer, log *slog.Logger) error {
-	t := time.NewTicker(memberSweepEvery)
-	defer t.Stop()
-	for {
-		n, err := m.PruneMembers(ctx, time.Now().Add(-memberKeep))
-		metrics.Deleted("members", n)
-		switch {
-		case err != nil && ctx.Err() == nil:
-			log.WarnContext(ctx, "member retention failed", "err", err)
-		case n > 0:
-			log.InfoContext(ctx, "members forgotten", "deleted", n)
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-t.C:
-		}
-	}
 }
