@@ -21,7 +21,6 @@ type WSLimit struct {
 // HTTP is where the server serves players, and how hard each account may call the REST API there; FINGA_HTTP_<PATH> overrides a key.
 type HTTP struct {
 	Addr         string       `mapstructure:"addr" validate:"required"`
-	CORSOrigins  []string     `mapstructure:"cors_origins" validate:"dive,url"`
 	AccountLimit AccountLimit `mapstructure:"account_limit"`
 }
 

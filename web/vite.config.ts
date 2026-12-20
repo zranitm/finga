@@ -4,7 +4,7 @@ import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
-// The dev proxy makes the client same-origin with the server, so no CORS setup is needed.
+// The dev proxy makes the client same-origin with the server.
 const server = 'http://localhost:8080';
 
 const BABYLON = /[\\/]@babylonjs[\\/]/;

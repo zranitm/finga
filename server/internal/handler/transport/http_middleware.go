@@ -3,8 +3,6 @@ package transport
 import (
 	"log/slog"
 	"net/http"
-	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -27,14 +25,8 @@ const principalKey = "finga.principal"
 const serverName = "server"
 
 const (
-	bearerScheme   = "bearer"
-	corsMaxAge     = 600 // seconds a preflight answer may be cached
-	corsMethods    = "GET, POST, PUT, DELETE, OPTIONS"
-	corsHeaders    = "Authorization, Content-Type"
-	headerOrigin   = "Origin"
-	headerVary     = "Vary"
-	headerAllowOrg = "Access-Control-Allow-Origin"
-	headerReqID    = "X-Request-ID"
+	bearerScheme = "bearer"
+	headerReqID  = "X-Request-ID"
 )
 
 // PrincipalOf is the account and login session the request's bearer token resolved to.
@@ -113,31 +105,6 @@ func limitAccount(limit ratelimit.Limiter) gin.HandlerFunc {
 		if !limit.Allow(PrincipalOf(c).AccountID.String()) {
 			WritePublic(c, RateLimited)
 			c.Abort()
-			return
-		}
-		c.Next()
-	}
-}
-
-// cors answers allowed origins and refuses other preflights; with none allowed, same-origin only.
-func cors(origins []string) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		origin := c.GetHeader(headerOrigin)
-		allowed := origin != "" && slices.Contains(origins, origin)
-		if allowed {
-			c.Header(headerAllowOrg, origin)
-			c.Header("Access-Control-Expose-Headers", headerReqID)
-			c.Writer.Header().Add(headerVary, headerOrigin)
-		}
-		if c.Request.Method == http.MethodOptions && c.GetHeader("Access-Control-Request-Method") != "" {
-			if !allowed {
-				c.AbortWithStatus(http.StatusForbidden)
-				return
-			}
-			c.Header("Access-Control-Allow-Methods", corsMethods)
-			c.Header("Access-Control-Allow-Headers", corsHeaders)
-			c.Header("Access-Control-Max-Age", strconv.Itoa(corsMaxAge))
-			c.AbortWithStatus(http.StatusNoContent)
 			return
 		}
 		c.Next()

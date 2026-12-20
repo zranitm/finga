@@ -10,11 +10,9 @@ import (
 	"finga/pkg/wsconn"
 )
 
-// ServerOptions tune the WebSocket server: its receiving side and the browser origins it allows.
+// ServerOptions tune the WebSocket server: its receiving side. A browser's Origin must be the server's own host.
 type ServerOptions struct {
 	ReceiveOptions
-	// Origins are browser origins allowed besides the page's own.
-	Origins []string
 }
 
 // Server serves /ws.
@@ -50,7 +48,7 @@ func (h *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w,
 		r,
 		h,
-		wsconn.Options{Subprotocols: h.subprotocols, AllowedOrigins: h.opts.Origins, Panics: h.opts.Panics},
+		wsconn.Options{Subprotocols: h.subprotocols, Panics: h.opts.Panics},
 	)
 }
 

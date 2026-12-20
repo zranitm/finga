@@ -23,7 +23,6 @@ services:
     image: ${REGISTRY:?}/finga/finga:${IMAGE_TAG:?}
     environment:
       <<: *database-url
-      FINGA_HTTP_CORS_ORIGINS: ""   # same origin only; the base file allows the Vite dev server
       FINGA_ADMIN_ENABLED: "false"  # the admin API writes as any session's account: never in production, and CI checks it stays off
 
   web:

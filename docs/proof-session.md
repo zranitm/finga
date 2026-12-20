@@ -18,7 +18,7 @@ the test clients; the bot that drives the session is `server/cmd/tools/bot`
 Before the playtest with people:
 
 - [ ] `make up` from a clean clone, `make smoke` green
-- [ ] four accounts created, one per tester, on the same LAN: each opens `http://<the host's LAN address>:4173`, the client served by nginx under `make up` (same origin, so no CORS setting)
+- [ ] four accounts created, one per tester, on the same LAN: each opens `http://<the host's LAN address>:4173`, the client served by nginx under `make up` (the page and the server share an origin)
 - [ ] `/metrics` scraped or the bot's report run at the end for the tick p99
 - [ ] the crash test and the loot rows green on the commit being played (`make test`)
 

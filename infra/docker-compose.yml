@@ -55,7 +55,6 @@ services:
       - "127.0.0.1:${FINGA_OPS_PORT:-9100}:9100"
     environment:
       <<: [*database, *tracing]
-      FINGA_HTTP_CORS_ORIGINS: http://localhost:5173
       FINGA_ADMIN_ENABLED: "true"
       FINGA_ADMIN_ADDR: ":9200"   # published nowhere: testers reaches it as finga:9200
     env_file:

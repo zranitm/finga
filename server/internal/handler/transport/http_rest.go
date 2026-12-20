@@ -36,9 +36,7 @@ type Sessions interface {
 
 // RESTOptions are the use cases and settings the REST surface is built from.
 type RESTOptions struct {
-	// Origins are browser origins allowed besides the page's own.
-	Origins []string
-	Logger  *slog.Logger
+	Logger *slog.Logger
 	// Panics records a panic in a request.
 	Panics *panics.Recorder
 	// Traces starts each request's trace.
@@ -61,11 +59,11 @@ type REST struct {
 // RESTRoutes adds a module's routes to the REST groups.
 type RESTRoutes func(REST)
 
-// Mount serves what players reach on e: the REST API under /api, each module's routes added, and the WebSocket ws at GET /ws. Unrouted paths also pass the log and CORS, so any preflight is answered. The probes and /metrics are on the ops listener.
+// Mount serves what players reach on e: the REST API under /api, each module's routes added, and the WebSocket ws at GET /ws. Unrouted paths also pass the log. The probes and /metrics are on the ops listener.
 func Mount(e *gin.Engine, d RESTOptions, ws http.Handler, modules ...RESTRoutes) {
 	trace, measure := traced(d.Traces), measured(d.Observer)
 	edge := func(last gin.HandlerFunc) []gin.HandlerFunc {
-		return []gin.HandlerFunc{trace, measure, requestLog(d.Logger, d.Panics), cors(d.Origins), last}
+		return []gin.HandlerFunc{trace, measure, requestLog(d.Logger, d.Panics), last}
 	}
 
 	rest := e.Group(
@@ -74,7 +72,6 @@ func Mount(e *gin.Engine, d RESTOptions, ws http.Handler, modules ...RESTRoutes)
 		measure,
 		withErrors(d.Errors),
 		requestLog(d.Logger, d.Panics),
-		cors(d.Origins),
 	)
 	authed := rest.Group("", requireAuth(d.Sessions, d.Errors), limitAccount(d.Limit))
 	for _, add := range modules {

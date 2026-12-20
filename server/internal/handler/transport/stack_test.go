@@ -124,7 +124,6 @@ type deps struct {
 	Pvp              pvpModule
 	Logger           *slog.Logger
 	Observer         observer
-	CORSOrigins      []string
 	HelloTimeout     time.Duration
 	JoinTimeout      time.Duration
 	CommandQueue     int
@@ -183,7 +182,6 @@ func (d deps) build() (*online.Keeper, http.Handler) {
 				Logger:       d.Logger,
 				Panics:       recorder,
 				Traces:       d.Traces,
-				Origins:      d.CORSOrigins,
 			},
 		)
 }
@@ -815,22 +813,35 @@ func TestEachCommandIsMeasuredByItsTypeAndCode(t *testing.T) {
 	})
 }
 
+// A browser reaches the socket only from the server's own page: an Origin on the server's host is accepted, any other is refused.
 func TestOriginCheckAppliesToTheServer(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		h := newHarness(t, func(d *deps) { d.CORSOrigins = []string{"http://localhost:5173"} })
+	dial := func(h *harness, origin string) (*websocket.Conn, *http.Response, error) {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		_, res, err := websocket.Dial(
-			ctx,
-			serverURL,
-			&websocket.DialOptions{
-				HTTPClient: h.http,
-				HTTPHeader: http.Header{"Origin": []string{"http://evil.example"}},
-			},
-		)
-		if err == nil || res == nil || res.StatusCode != http.StatusForbidden {
-			t.Fatalf("err %v res %v", err, res)
-		}
+		return websocket.Dial(ctx, serverURL, &websocket.DialOptions{
+			HTTPClient:   h.http,
+			HTTPHeader:   http.Header{"Origin": []string{origin}},
+			Subprotocols: []string{protocol.SubprotocolProto},
+		})
+	}
+	t.Run("the server's own origin is accepted", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			h := newHarness(t)
+			c, _, err := dial(h, "http://server")
+			if err != nil {
+				t.Fatalf("an origin on the server's host was refused: %v", err)
+			}
+			_ = c.CloseNow()
+		})
+	})
+	t.Run("a foreign origin is refused", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			h := newHarness(t)
+			_, res, err := dial(h, "http://evil.example")
+			if err == nil || res == nil || res.StatusCode != http.StatusForbidden {
+				t.Fatalf("err %v res %v", err, res)
+			}
+		})
 	})
 }
 
