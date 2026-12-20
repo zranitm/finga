@@ -1,6 +1,6 @@
 # Underground and underwater
 
-> **Status: approved · 2026-11-19.** The high-level design for [B13. Underground and underwater](../product/features/world-and-movement/b13-underground-and-underwater.md). It builds on [Large regions](./large-regions.md): a place below is a small region to the code, entered through a gate. It changes the region plan, the generator and its bake, the gate hand-off, and the client's looks.
+> **Status: approved · 2026-11-19.** The high-level design for [B13. Underground and underwater](../product/prd/world-and-movement/b13-underground-and-underwater.md). It builds on [Large regions](./large-regions.md): a place below is a small region to the code, entered through a gate. It changes the region plan, the generator and its bake, the gate hand-off, and the client's looks.
 
 ## 1. What has to hold
 

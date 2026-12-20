@@ -1,6 +1,6 @@
 # Mobs fight back
 
-> **Status: approved · 2026-11-13.** The high-level design for [C12. Mobs fight back](../product/features/combat-and-progression/c12-mobs-fight-back.md) and [Systems → Combat → Mobs and Field bosses](../product/systems/combat.md). It describes the code as it stands on `main` (after C11's attack that frees a player from a skill) and the change it plans.
+> **Status: approved · 2026-11-13.** The high-level design for [C12. Mobs fight back](../product/prd/combat-and-progression/c12-mobs-fight-back.md) and [Systems → Combat → Mobs and Field bosses](../product/prd/systems/combat.md). It describes the code as it stands on `main` (after C11's attack that frees a player from a skill) and the change it plans.
 
 > **As built in 3D (2026-11-16).** The 3D rework ([3D world](./3d-world.md) sections 5 to 7 and 10) keeps this page's rules and changes how they're measured, moved and drawn. The page below is the 2D build's record; its file and function names are the 2D code's.
 > - **Units and shapes:** every length is in metres, at 32 px a metre (`sight: 9.375`, `bite.reach: 0.75`, `hop.distance: 2.25`, `react.push: 0.25`). A mob is a cylinder. Its attacks' areas are a 90° front arc, a landing circle, a lane as wide as the mob, a ball, and a circle round it.

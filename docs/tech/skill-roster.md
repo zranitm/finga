@@ -1,6 +1,6 @@
 # A fuller skill roster
 
-> **Status: approved · 2026-11-17.** The high-level design for [C17. A fuller skill roster](../product/features/combat-and-progression/c17-skill-roster.md). It adds the mechanics the new skills need, then the 26 skills as data. Traits and the skill window's new layout come after it.
+> **Status: approved · 2026-11-17.** The high-level design for [C17. A fuller skill roster](../product/prd/combat-and-progression/c17-skill-roster.md). It adds the mechanics the new skills need, then the 26 skills as data. Traits and the skill window's new layout come after it.
 
 ## 1. What has to hold
 

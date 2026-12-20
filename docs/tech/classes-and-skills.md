@@ -2,7 +2,7 @@
 
 > **Changed by [Outfits](./outfits.md):** each class gains `weapon`, the kind of weapon look it holds: `one_handed`, `knife`, `crossbow` or `staff`. A promotion clears a weapon look the new kind doesn't take.
 
-> **Status: approved · 2026-11-10.** The high-level design for [C8. Class promotion](../product/features/combat-and-progression/c8-class-promotion.md), [C5. Skills](../product/features/combat-and-progression/c5-skills.md), the new [A2](../product/features/account-and-character/a2-create-a-character.md), and [Systems → Classes and skills](../product/systems/classes-and-skills.md). It builds on `main`, after the [stat system](./stat-system.md) (PR #5 and #6), plus [NPCs and task quests](./npcs-and-quests.md), which comes first.
+> **Status: approved · 2026-11-10.** The high-level design for [C8. Class promotion](../product/prd/combat-and-progression/c8-class-promotion.md), [C5. Skills](../product/prd/combat-and-progression/c5-skills.md), the new [A2](../product/prd/account-and-character/a2-create-a-character.md), and [Systems → Classes and skills](../product/prd/systems/classes-and-skills.md). It builds on `main`, after the [stat system](./stat-system.md) (PR #5 and #6), plus [NPCs and task quests](./npcs-and-quests.md), which comes first.
 
 > **As built in 3D (2026-11-16).** The 3D rework ([3D world](./3d-world.md) sections 6 and 10) keeps the classes, promotion and skills below, and changes their looks and shapes. The YAML samples below are the 2D build's.
 > - **A look** is `{model, tint?}`: a player model, its tint on the cape alone. The loader demands a model.
@@ -178,12 +178,12 @@ skills:
 
 - **`UseSkill{skill}`** is sent on a skill-bar key and goes through the server to the world, with its own rate limit (5 a second, a burst of 6). **It's a request with a Response,** answered once the tick resolves it.
   - **Why a Response, not `SkillRefused`:** the approved design had a `SkillRefused{skill, reason}` message with its own reasons. A Response reuses the refusal path every other command has: area 33's codes, the server's error map and the client's words. A skill's cooldown is seconds long, so a reply per use costs little.
-- **One action at a time,** on the timeline [Animation cancel](animation-cancel.md) describes. A basic attack and a skill are each an action with its own length.
+- **One action at a time,** on the timeline [Animation cancel](./animation-cancel.md) describes. A basic attack and a skill are each an action with its own length.
   - A skill goes once the current action lets it: from a basic attack's cancel point, or at a skill's end. It has the same 150 ms slack as cooldowns, but its action, its cooldown, its hit and its `SkillUsed` count from that point, not from the early use.
   - Used before then, it waits and goes then, so it isn't refused.
   - Skills resolve before the attacks in the tick, so a skill goes ahead of a held attack. The attack waits for the skill's end, or its cancel point if the skill is cancelable.
   - One use waits per player. Another arriving meanwhile is refused with `SKILL_WAITING`, and one still waiting when the player leaves the map is answered as unavailable. The client never sends a second while its first waits, so this comes only when the two disagree on the turn. As the refused use never went, the client gives it its turn back and no cooldown.
-  - Damage a second now follows the skills' lengths and the cancels as well as the attack's length. [Animation cancel](animation-cancel.md#8-balance) says how the balance harness bounds it.
+  - Damage a second now follows the skills' lengths and the cancels as well as the attack's length. [Animation cancel](./animation-cancel.md#8-balance) says how the balance harness bounds it.
 - **On the tick,** after movement, so a skill sees where everyone stands. The world refuses, in this order, at once on arrival and again when the turn comes:
   1. `CHARACTER_DEAD` while dead;
   2. `SKILL_NOT_LEARNED` for a skill with no points, one the data doesn't have, or one the class can't learn;
@@ -196,7 +196,7 @@ skills:
   - **`damage`:** the stage's shape finds up to `targets` mobs, nearest first: a box in front of the feet, a line at half height along the facing, or a radius around the middle (in 3D, an arc, a lane along the aim, or a circle; see the note at the top). Each is resolved with the stat system's `Resolve`, using the skill's damage type and the matching attack × power. Kills give EXP and loot as attacks do.
   - **`heal`:** up to `targets` below full HP, each by the caster's magic attack × power, up to their maximum HP. The caster comes first if hurt, then the nearest hurt party members alive on the map in its shape. Those at full HP take no place, so a full ally standing nearer never keeps a hurt one from the heal.
   - **`buff`:** the stage's bonus on the caster, at the points it was used with, until its duration ends. A buff used again starts over. The loader holds a buff's `targets` to 1.
-  - The energy is spent as the skill is used, up to 150 ms before it starts, and the cooldown counts from its start. The player's `Delta` carries the energy left ([Energy](energy.md)). A buff's `StatsChanged` carries the new sheet.
+  - The energy is spent as the skill is used, up to 150 ms before it starts, and the cooldown counts from its start. The player's `Delta` carries the energy left ([Energy](./energy.md)). A buff's `StatsChanged` carries the new sheet.
 - **Cooldowns are per skill per player, in ticks:** *⌈cooldown × (1 − cooldown speed) ÷ tick⌉*, so the stat system's cooldown speed applies.
   - **A little early is let through.** A skill used up to 150 ms before its cooldown ends is used, and starts at the end: its hit lands and the next cooldown counts from there, not from the early use. A client timing the cooldown itself can be a tick ahead of the server; this way it's never refused for it, and gains nothing.
   - **The client counts them itself,** from the data and the sheet's cooldown speed, with the same formula. The sheet carries no skill cooldowns.
@@ -293,7 +293,7 @@ skills:
 - **input:** six `skill1`–`skill6` actions in both presets (keys 1 to 6), and a `skills` action (K). Since [Key bindings](./key-bindings.md), eight, on Q W E R A S D F by default, and no presets.
 - **game:**
   - **a skill key** (`SkillKeys`, beside the potion keys) checks what the client knows: points, a passive, its own cooldown count, and the energy shown. Each says why the key did nothing: a press during a cooldown once a cooldown, and one short of energy once until a press finds enough. Energy is checked at the press's moment (below), so a held press counts what the attack before it gave.
-    - **The action clock** (`game/systems/actions.ts`, from [Animation cancel](animation-cancel.md#7-client)) says when a skill may start. A key pressed before then is held, and checked again when its moment comes. A newer press takes its place, and the attack key, held or pressed, holds back while one waits.
+    - **The action clock** (`game/systems/actions.ts`, from [Animation cancel](./animation-cancel.md#7-client)) says when a skill may start. A key pressed before then is held, and checked again when its moment comes. A newer press takes its place, and the attack key, held or pressed, holds back while one waits.
     - Then it sends `UseSkill`, starts the skill's action and cooldown, takes its energy off the pips, and draws its shape, all at once.
     - **A refusal** gives the action and the energy back and shows the client's words for the code. It undoes the cooldown too, except for `SKILL_COOLING_DOWN`: the world says the skill isn't ready, so it doesn't look ready.
     - **No answer** keeps them, as the use may have landed. The first `Delta` that acks the input after the press has the world's count ([Energy](./energy.md), section 5).
@@ -301,7 +301,7 @@ skills:
 - **The NPC dialog** (from the NPCs design) shows a trainer's promotion: "Become a Warrior", the class's description, and each condition, with what the character has while it falls short. Its button waits for every one.
   - **The counts follow live state.** The dialog's needs come from the world. What the character has is counted again from the client's own state, as the world counts it (`features/npc/promotion.ts`), so spends, level-ups and quests show without talking again. The world checks again anyway.
   - **It asks first:** a promotion is for good, and the trainer hands over the first weapon. Then it sends `Promote`, and closes once it's done.
-  - **The weapon needs room, listed as the last condition:** it is one Equip-tab item, counted as a quest reward is ([NPCs and quests](npcs-and-quests.md#10-client)). With no free slot, the row reads "Room in your Equip tab for your weapon · free 3 slots" and the button waits, since the item module refuses the gift without one. A full tab's refusal from the server says what to free, counted again.
+  - **The weapon needs room, listed as the last condition:** it is one Equip-tab item, counted as a quest reward is ([NPCs and quests](./npcs-and-quests.md#10-client)). With no free slot, the row reads "Room in your Equip tab for your weapon · free 3 slots" and the button waits, since the item module refuses the gift without one. A full tab's refusal from the server says what to free, counted again.
 - **On `Promoted`,** the character's look, basic attack and learnable skills switch at once, and the trainer's dialog closes, even if the request's answer was lost. Others see the class from the next `Delta`. A toast and the combat channel say "You became a Warrior!".
 - **Auto-assign** for stat points is hidden while the character is a Beginner.
 
@@ -336,7 +336,7 @@ skills:
     - a heal on the caster and the nearest hurt party member in reach, not a farther one or a stranger; a full member nearer than the hurt ones, and a full caster, take no place;
     - a buff in the sheet until it ends, and ending at death;
     - cooldown ticks following cooldown speed, the early use let through, and the next cooldown from the end;
-    - one action at a time: a skill sent with an attack goes first; one used during an action waits; one waiting at a leave is answered. The cancels are in [Animation cancel](animation-cancel.md#11-testing);
+    - one action at a time: a skill sent with an attack goes first; one used during an action waits; one waiting at a leave is answered. The cancels are in [Animation cancel](./animation-cancel.md#11-testing);
   - `Promote`:
     - the trainer's dialog offering it, with what the character has;
     - each condition, and each refusal;

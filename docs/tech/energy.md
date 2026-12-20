@@ -1,6 +1,6 @@
 # Energy
 
-> **Status: approved · 2026-11-13, built · 2026-11-14.** The high-level design for [C14. Energy](../product/features/combat-and-progression/c14-energy.md) and [Systems → Combat → Energy](../product/systems/combat.md). It describes the change as built, in two PRs: energy in place of MP, and no attack speed. "Today" below is the code before it, after C12 and C13.
+> **Status: approved · 2026-11-13, built · 2026-11-14.** The high-level design for [C14. Energy](../product/prd/combat-and-progression/c14-energy.md) and [Systems → Combat → Energy](../product/prd/systems/combat.md). It describes the change as built, in two PRs: energy in place of MP, and no attack speed. "Today" below is the code before it, after C12 and C13.
 
 ## 1. What has to hold
 
