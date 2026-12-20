@@ -1,4 +1,4 @@
-package push
+package message
 
 import (
 	"testing"
@@ -168,11 +168,11 @@ func TestAMissedMatchKeepsItsFields(t *testing.T) {
 // Every delivery the pvp module tells a player is a message the client has, and what the module has no delivery for is an error, not silence.
 func TestEveryPvpDeliveryMakesAMessage(t *testing.T) {
 	for _, d := range []pvp.Delivery{pvp.Queued{}, pvp.Unqueued{}, pvp.Offered{}, pvp.OfferGone{}, pvp.Ended{}, pvp.PiecesAdded{}} {
-		if _, err := pvpMessage(d); err != nil {
+		if _, err := Pvp(d); err != nil {
 			t.Errorf("%T: %v", d, err)
 		}
 	}
-	if _, err := pvpMessage(struct{}{}); err == nil {
+	if _, err := Pvp(struct{}{}); err == nil {
 		t.Error("an event that is no pvp delivery made a message")
 	}
 }

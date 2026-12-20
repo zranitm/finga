@@ -1,4 +1,4 @@
-package push
+package message
 
 import (
 	"testing"
@@ -94,7 +94,7 @@ func TestTheSlotsACommandChangedKeepEveryField(t *testing.T) {
 	}
 }
 
-// Each of the item module's deliveries is a message the client has, sent as the module's own, by the character's outbox.
+// Each of the item module's deliveries is a message the client has, the module's own.
 func TestTheItemEventsMakeMessages(t *testing.T) {
 	changed := item.InventoryChanged{Changed: []item.Slot{{Tab: "gear", Slot: 2}}, Revision: 9}
 	for name, c := range map[string]struct {
@@ -104,18 +104,8 @@ func TestTheItemEventsMakeMessages(t *testing.T) {
 		"slots": {changed, &clientv1.InventoryChanged{Slots: []*clientv1.InventorySlot{{Tab: "gear", Slot: 2}}, Revision: 9}},
 		"piece": {item.PiecesAdded{Piece: "knight_plate"}, pieceAdded(item.PiecesAdded{Piece: "knight_plate"})},
 	} {
-		o, s := outboxOver()
-		if err := Item(o, c.event); err != nil {
-			t.Fatalf("%s: %v", name, err)
-		}
-		s.mu.Lock()
-		sent := len(s.sent)
-		s.mu.Unlock()
-		if sent != 1 {
-			t.Errorf("%s: sent %d messages", name, sent)
-		}
-		if got, err := itemMessage(c.event); err != nil || !proto.Equal(got, c.want) {
-			t.Errorf("%s: sent %v (%v), want %v", name, got, err, c.want)
+		if got, err := Item(c.event); err != nil || !proto.Equal(got, c.want) {
+			t.Errorf("%s: made %v (%v), want %v", name, got, err, c.want)
 		}
 	}
 }

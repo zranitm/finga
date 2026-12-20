@@ -1,4 +1,4 @@
-package push
+package message
 
 import (
 	"testing"
@@ -51,11 +51,11 @@ func TestAnInviteAndAPartyLineKeepEveryField(t *testing.T) {
 // Every delivery the social module tells a player is a message the client has, and what the module has no delivery for is an error, not silence.
 func TestEverySocialDeliveryMakesAMessage(t *testing.T) {
 	for _, d := range []social.Delivery{social.PartyState{}, social.Invited{}, social.ChatLine{}} {
-		if _, err := socialMessage(d); err != nil {
+		if _, err := Social(d); err != nil {
 			t.Errorf("%T: %v", d, err)
 		}
 	}
-	if _, err := socialMessage(struct{}{}); err == nil {
+	if _, err := Social(struct{}{}); err == nil {
 		t.Error("an event that is no social delivery made a message")
 	}
 }

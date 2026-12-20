@@ -3,10 +3,11 @@ package push
 import (
 	"fmt"
 	"log/slog"
-	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"finga/internal/infra/push/message"
 
 	"finga/internal/application/online"
 
@@ -108,7 +109,7 @@ func TestEndingTellsTheClientWhyWhenTheProtocolHasAReason(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(string(tt.reason), func(t *testing.T) {
 			o, s := outboxOver()
-			o.Finish(Ending(tt.reason))
+			o.Finish(message.Ending(tt.reason))
 			s.mu.Lock()
 			defer s.mu.Unlock()
 			switch {
@@ -122,15 +123,6 @@ func TestEndingTellsTheClientWhyWhenTheProtocolHasAReason(t *testing.T) {
 				t.Fatalf("closed %d %q, want %d %q", s.code, s.why, tt.code, tt.why)
 			}
 		})
-	}
-}
-
-// A kick the handlers choose is Kicked with the reason, and the close is named for it in short.
-func TestAKickIsNamedForItsReason(t *testing.T) {
-	last, code, why := Kick(clientv1.KickReason_KICK_REASON_OUTDATED_PROTOCOL)
-	if k, ok := last.(*clientv1.Kicked); !ok || k.GetReason() != clientv1.KickReason_KICK_REASON_OUTDATED_PROTOCOL ||
-		code != wsconn.CloseKicked || why != strings.ToLower("OUTDATED_PROTOCOL") {
-		t.Fatalf("kicked %v closed %d %q", last, code, why)
 	}
 }
 

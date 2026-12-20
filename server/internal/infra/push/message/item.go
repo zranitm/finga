@@ -1,29 +1,17 @@
-package push
+package message
 
 import (
 	"fmt"
-
-	"finga/internal/application/online"
 
 	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/item"
-	model "finga/internal/model/players"
 	"finga/internal/model/progression"
 )
 
-// Item tells the player one of the item module's deliveries, as its client message; an event that is none of them is an error and tells nothing.
-func Item(o online.Queue, event any) error {
-	msg, err := itemMessage(event)
-	if err != nil {
-		return err
-	}
-	o.Deliver(model.Delivery{Event: msg})
-	return nil
-}
-
-func itemMessage(event any) (proto.Message, error) {
+// Item is the client message of one of the item module's deliveries; an event that is none of them is an error and has none.
+func Item(event any) (proto.Message, error) {
 	d, ok := event.(item.Delivery)
 	if !ok {
 		return nil, fmt.Errorf("push: %T is no item delivery", event)

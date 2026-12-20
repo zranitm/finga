@@ -9,6 +9,7 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/online"
+	"finga/internal/infra/push/message"
 	model "finga/internal/model/players"
 	"finga/pkg/wsconn"
 )
@@ -150,10 +151,12 @@ func (o *Outbox) push(d model.Delivery) {
 }
 
 // Join sends the join's Welcome made of w, then the held deliveries in order.
-func (o *Outbox) Join(mapID string, w online.WelcomeParts) { o.Release(mapID, Welcome(w), w.Written) }
+func (o *Outbox) Join(mapID string, w online.WelcomeParts) {
+	o.Release(mapID, message.Welcome(w), w.Written)
+}
 
 // EndSession ends the connection, sending the player what the protocol says of the reason.
-func (o *Outbox) EndSession(reason model.EndReason) { o.Finish(Ending(reason)) }
+func (o *Outbox) EndSession(reason model.EndReason) { o.Finish(message.Ending(reason)) }
 
 // Welcome sends a join's Welcome: a login's, which has a token, or a rejoin's, which has none; written runs once it is written to the socket, never if it isn't, and may be nil.
 func (o *Outbox) Welcome(w *clientv1.Welcome, written func()) {
@@ -214,13 +217,8 @@ func (o *Outbox) write(m wsconn.Message) {
 		_ = o.ws.Send(m) // its message is counted when the writer makes it
 		return
 	}
-	if m.Type == "" {
-		switch data := m.Data.(type) {
-		case proto.Message:
-			m.Type = string(data.ProtoReflect().Descriptor().Name())
-		case wsconn.Spliced:
-			m.Type = string(data.Own.ProtoReflect().Descriptor().Name())
-		}
+	if name, ok := message.Name(m.Data); ok && m.Type == "" {
+		m.Type = name
 	}
 	o.obs.MessageOut(m.Type)
 	_ = o.ws.Send(m) // a full queue or a closed connection ends in OnClose, which reports it
@@ -241,14 +239,11 @@ func (d deferred) Resolve() (any, bool) {
 		d.o.log.Error("a push is no message", "conn", d.o.ws.ID(), "err", err)
 		return nil, false
 	}
-	switch m := data.(type) {
-	case proto.Message:
-		d.o.obs.MessageOut(string(m.ProtoReflect().Descriptor().Name()))
-	case wsconn.Spliced:
-		d.o.obs.MessageOut(string(m.Own.ProtoReflect().Descriptor().Name()))
-	default:
+	name, ok := message.Name(data)
+	if !ok {
 		d.o.log.Error("a push is no message", "conn", d.o.ws.ID(), "push", fmt.Sprintf("%T", data))
 		return nil, false
 	}
+	d.o.obs.MessageOut(name)
 	return data, true
 }

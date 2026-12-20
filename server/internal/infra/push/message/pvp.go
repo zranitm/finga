@@ -1,28 +1,16 @@
-package push
+package message
 
 import (
 	"fmt"
-
-	"finga/internal/application/online"
 
 	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/pvp"
-	model "finga/internal/model/players"
 )
 
-// Pvp tells the player one of the pvp module's deliveries, as its client message; an event that is none of them is an error and tells nothing.
-func Pvp(o online.Queue, event any) error {
-	msg, err := pvpMessage(event)
-	if err != nil {
-		return err
-	}
-	o.Deliver(model.Delivery{Event: msg})
-	return nil
-}
-
-func pvpMessage(event any) (proto.Message, error) {
+// Pvp is the client message of one of the pvp module's deliveries; an event that is none of them is an error and has none.
+func Pvp(event any) (proto.Message, error) {
 	d, ok := event.(pvp.Delivery)
 	if !ok {
 		return nil, fmt.Errorf("push: %T is no pvp delivery", event)

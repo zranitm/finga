@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"finga/internal/infra/push/message"
+
 	"finga/internal/application/world"
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
@@ -60,7 +62,7 @@ func BenchmarkACrowdedRegionsFrames(b *testing.B) {
 			bytes := 0
 			b.ReportAllocs()
 			for b.Loop() {
-				o, parts, frames := newOutbox(conn), facadeFrame(frame), push.NewCache()
+				o, parts, frames := newOutbox(conn), facadeFrame(frame), message.NewCache()
 				bytes = 0
 				for _, r := range to {
 					push.World(
@@ -432,7 +434,7 @@ func wireSizer(b testing.TB, tick uint64) func(f *world.Frame, r model.Recipient
 	codec := protocol.ServerCodec(wsconn.Binary)
 	conn := &discard{}
 	return func(f *world.Frame, r model.Recipient, withOwn bool) int {
-		o, frames := newOutbox(conn), push.NewCache()
+		o, frames := newOutbox(conn), message.NewCache()
 		fr := facadeRecipient(r)
 		if !withOwn {
 			fr.Own = nil
@@ -590,7 +592,7 @@ func BenchmarkACrowdedRegionsEvents(b *testing.B) {
 	s.out.record = true
 	conn := &discard{}
 	o := newOutbox(conn)
-	frames := push.NewCache()
+	frames := message.NewCache()
 	b.Run("tick", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {

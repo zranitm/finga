@@ -1,4 +1,4 @@
-package push
+package message
 
 import (
 	clientv1 "finga/api/gen/client/v1"
