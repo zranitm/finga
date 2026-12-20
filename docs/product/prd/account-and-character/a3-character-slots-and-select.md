@@ -7,7 +7,11 @@
 
 **Story:** As a player, I can have several characters and pick one before entering the world.
 
-## Acceptance
+## Use cases
 
-- The character list shows each character's name, level, and class.
-- Creating a character beyond the slot limit is not possible.
+- **See my characters.** The character list shows each character's name, level, and class.
+- **Pick one** before entering the world.
+
+## Edge cases
+
+- **Creating a character beyond the slot limit is not possible.**
