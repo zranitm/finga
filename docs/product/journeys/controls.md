@@ -6,15 +6,10 @@ The keys players use, and the behaviours that belong to no one feature. The flow
 
 | Screen | What the player does there | Priority |
 | --- | --- | --- |
-| **Sign up and log in** | Create an account, log in | P0 |
-| **Character creation** | Pick a name; every character starts as a Beginner | P0 |
 | **Game view and HUD** | Play: the map, seen from above, looking north at a fixed angle, the camera easing after the player; HP and EXP bars, the energy pips, and level at the top left; the locked mob's target window with its stats, at the top centre, under the match bar in a match (C15), and the field boss's bar at the top right under the buttons, with the enemies' frames in a match. The player's frame, the party's, and the target window share one look: a green edge and dot for the player and allies, a red edge and ✕ for enemies, and the unit's statuses as icons under its HP bar (C19), with, on the player's own frame, their buffs before them and the cooldowns of the follow-ups no key shows after (C22), and a walk icon first while walk mode is on (B11); Back to characters at the top right, and the party panel under the HUD at the left; the chat at the bottom left (see [Chat](#chat)); the minimap at the bottom right (B8) | P0 |
 | **Inventory** | See items by tab; drink potions; discard them, one at a time or several at once; preview an outfit item or add it to the wardrobe (D8) | P0 |
 | **Party window** | Invite, accept, leave, kick, hand over leadership | P0 |
 | **Settings** | Rebind keys in the Key bindings window (B6); turn on spending stat points automatically at level-up (off by default); show the minimap (on by default); Credits, naming the icons' and art's authors (C16) | P0 |
-| **Map window** | M: This region, the current region with pan and zoom: its areas with their levels, towns, camps, found and unfound waypoints, gates, cave mouths and dive spots, NPCs and party, and the channel to switch (B10, B11, B13); inside a cave or underwater, that place's map, dark but for the ground the character has uncovered, with how much is explored (B16); on an old map still in use, This map as before. World, the regions and old maps as a chart, with where the player and their party are. A found waypoint, or a region's main town, has a Teleport here button (B8, B9, B11) | P1 |
-| **Character select** | Pick a character to play | P1 |
-| **Channel select** | Pick or switch channel | P1 |
 | **Character window** | See level, EXP, HP, every stat, and the ten equipment slots around the character as it looks, in 3D (D8); equip and unequip; spend, auto-assign, and reset stat points | P1 |
 | **Loot window** | T near the player's pouches or boxes: one list of everything in reach, each item's card on hover; click to take, Take all or T again for everything (D1) | P0 |
 | **Wardrobe** | O: the account's outfit pieces by slot (outfit, headwear, face, weapon look, wings), collected ones lit and the rest greyed with how to get them; try any on the character shown, wear collected ones, hide headwear (D8, D9) | P1 |
