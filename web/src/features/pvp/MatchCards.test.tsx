@@ -177,7 +177,7 @@ describe('MatchResult', () => {
         ),
     );
 
-  it('shows the outcome, the rounds from the player’s side, the rating’s change and a new rank; Return closes it', () => {
+  it('shows the outcome, the rounds from the player’s side, the rating’s change and a new rank; Close closes it', () => {
     render(<MatchResult />);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     ended(MatchOutcome.WIN, {
@@ -192,7 +192,7 @@ describe('MatchResult', () => {
     expect(card).toHaveTextContent('Rounds 2 – 1');
     expect(card).toHaveTextContent('Rating 1180 → 1212 (+32)');
     expect(card).toHaveTextContent('New rank: Silver');
-    act(() => within(card).getByRole('button', { name: 'Return' }).click());
+    act(() => within(card).getByRole('button', { name: 'Close' }).click());
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 

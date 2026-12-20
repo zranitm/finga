@@ -23,7 +23,7 @@ export function MatchResult() {
         {outcome.score ? 'Score' : 'Rounds'} {mine} – {theirs}
       </span>
       {outcome.rating && <Rating change={outcome.rating} />}
-      <Button onClick={() => pvp.getState().dismissOutcome()}>Return</Button>
+      <Button onClick={() => pvp.getState().dismissOutcome()}>Close</Button>
     </div>
   );
 }
