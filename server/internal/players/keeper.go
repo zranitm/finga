@@ -3,7 +3,6 @@ package players
 import (
 	"context"
 	"log/slog"
-	"time"
 
 	"finga/internal/model/kernel"
 	"finga/pkg/panics"
@@ -22,30 +21,16 @@ type KeeperDeps struct {
 	Panics   *panics.Recorder // a round's call for one player, which runs on its own goroutine
 }
 
-// KeeperOptions tune the keeper.
-type KeeperOptions struct {
-	SessionCheckInterval time.Duration // how often every session is checked with KeeperSessions
-}
-
 // Keeper keeps the registry's sessions: it checks that their logins still hold, and drains them at a restart.
 type Keeper struct {
 	deps     KeeperDeps
-	opts     KeeperOptions
 	sessions *Connections
 }
 
 // NewKeeper builds the keeper over deps.
-func NewKeeper(deps KeeperDeps, opts KeeperOptions) *Keeper {
+func NewKeeper(deps KeeperDeps) *Keeper {
 	return &Keeper{
 		deps:     deps,
-		opts:     opts,
 		sessions: deps.Registry,
 	}
-}
-
-// Run checks the sessions every interval until ctx is done; a panic in a round ends it as an error.
-func (g *Keeper) Run(ctx context.Context) (err error) {
-	defer panics.Capture(&err)
-	g.checkSessionsEvery(ctx)
-	return nil
 }

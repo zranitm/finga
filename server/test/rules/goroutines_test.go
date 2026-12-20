@@ -121,7 +121,7 @@ func TestTheCheckFindsEveryGoroutineABinaryStarts(t *testing.T) {
 var reviewedGoroutines = map[string]int{
 	"finga/cmd/finga.untilSignalled":                              1, // AfterFunc: stop and cancel, which cannot panic, before any recorder exists
 	"finga/pkg/wsconn.(*conn).run":                                4, // the reader, the writer and the pinger under guard, and the goodbye timer under the recorder
-	"finga/internal/players.(*Keeper).checkSessions":              1, // errgroup: each player's check under the recorder
+	"finga/internal/players.(*Keeper).CheckSessions":              1, // errgroup: each player's check under the recorder
 	"finga/internal/handler/transport.(*Receiver).Open":           1, // AfterFunc: the Hello deadline under the recorder
 	"finga/internal/application/world/itemcalls.(*Pool).Run":      1, // errgroup: each worker captures its panic, and the vital task fails
 	"finga/internal/application/world/party.(*Copy).Run":          2, // errgroup: both loops capture their panics, and the task restarts

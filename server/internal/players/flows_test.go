@@ -45,14 +45,14 @@ type node struct {
 
 const joinTimeout = 5 * time.Second
 
-func newServer(w *flowWorld) node { return newServerWith(w, &guard{}, time.Hour) }
+func newServer(w *flowWorld) node { return newServerWith(w, &guard{}) }
 
-func newServerWith(w *flowWorld, g *guard, checkEvery time.Duration) node {
-	return newServerOver(w, g, checkEvery, idle{})
+func newServerWith(w *flowWorld, g *guard) node {
+	return newServerOver(w, g, idle{})
 }
 
 // newServerOver is newServerWith over items, which every Welcome reads the inventory from.
-func newServerOver(w *flowWorld, g *guard, checkEvery time.Duration, items players.ConnectionsItems) node {
+func newServerOver(w *flowWorld, g *guard, items players.ConnectionsItems) node {
 	log := slog.New(slog.DiscardHandler)
 	logins := players.CommandsItems(idle{})
 	if c, ok := items.(players.CommandsItems); ok {
@@ -96,7 +96,6 @@ func newServerOver(w *flowWorld, g *guard, checkEvery time.Duration, items playe
 				Logger:   log,
 				Panics:   panics.NewRecorder(log, nil),
 			},
-			players.KeeperOptions{SessionCheckInterval: checkEvery},
 		),
 	}
 }
@@ -210,7 +209,7 @@ var (
 // Only the account module saying errUnauthenticated rejects a Hello; anything else is a failure the client retries.
 func TestHelloAndTheAccountService(t *testing.T) {
 	t.Run("an account module that is down fails the Hello without rejecting it", func(t *testing.T) {
-		g := newServerWith(&flowWorld{}, &guard{validate: errUnavailable}, time.Hour)
+		g := newServerWith(&flowWorld{}, &guard{validate: errUnavailable})
 		c := pushtest.New(false)
 		err := g.Hello(t.Context(), g.Open("c-1", c.Out), token, ayla)
 		if err == nil || errors.Is(err, kernel.ErrHelloRejected) || c.Welcomed() != nil {
@@ -219,7 +218,7 @@ func TestHelloAndTheAccountService(t *testing.T) {
 	})
 	t.Run("a join that fails rotates no token, so the client's still works", func(t *testing.T) {
 		auth := &guard{}
-		g := newServerWith(&flowWorld{joinErr: errors.New("boom")}, auth, time.Hour)
+		g := newServerWith(&flowWorld{joinErr: errors.New("boom")}, auth)
 		if err := g.Hello(t.Context(), g.Open("c-1", pushtest.Quiet()), token, ayla); err == nil {
 			t.Fatal("the Hello joined")
 		}
@@ -237,7 +236,7 @@ func TestHelloAndTheAccountService(t *testing.T) {
 	} {
 		t.Run(tt.name+" welcomes nobody and takes the player off the map", func(t *testing.T) {
 			w := &flowWorld{}
-			g := newServerWith(w, &guard{rotate: tt.err}, time.Hour)
+			g := newServerWith(w, &guard{rotate: tt.err})
 			c := pushtest.New(false)
 			s := g.Open("c-1", c.Out)
 			err := g.Hello(t.Context(), s, token, ayla)
@@ -266,7 +265,7 @@ func TestAClosedConnectionDropsAndALogoutLeaves(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := &flowWorld{}
-			g := newServerWith(w, &guard{}, time.Hour)
+			g := newServerWith(w, &guard{})
 			s := g.Open("c-1", pushtest.Quiet())
 			if err := g.Hello(t.Context(), s, token, ayla); err != nil {
 				t.Fatal(err)
@@ -287,8 +286,7 @@ func TestTheSessionCheckKicksOnlyEndedSessions(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		auth := &guard{check: errUnavailable}
 		w := &flowWorld{}
-		g := newServerWith(w, auth, time.Minute)
-		go func() { _ = g.pushes.Run(t.Context()) }()
+		g := newServerWith(w, auth)
 		o := pushtest.New(true)
 		if err := g.Hello(t.Context(), g.Open("c-1", o.Out), token, ayla); err != nil {
 			t.Fatal(err)
@@ -299,15 +297,13 @@ func TestTheSessionCheckKicksOnlyEndedSessions(t *testing.T) {
 				t.Fatalf("ended as %s %s", r, when)
 			}
 		}
-		time.Sleep(time.Minute + time.Second)
-		synctest.Wait()
+		g.pushes.CheckSessions(t.Context())
 		still("while the account module was down")
 		auth.set(func(g *guard) { g.check, g.hang = nil, true })
-		time.Sleep(time.Minute + 10*time.Second)
-		synctest.Wait()
+		g.pushes.CheckSessions(t.Context())
 		still("while its check hung")
 		auth.set(func(g *guard) { g.check, g.hang = errUnauthenticated, false })
-		time.Sleep(time.Minute)
+		g.pushes.CheckSessions(t.Context())
 		synctest.Wait()
 		r, ended := o.EndedAlready()
 		if !ended {
@@ -463,9 +459,7 @@ func running(t *testing.T, w *flowWorld) node {
 // runningOver is running over items.
 func runningOver(t *testing.T, w *flowWorld, items players.ConnectionsItems) node {
 	t.Helper()
-	g := newServerOver(w, &guard{}, time.Hour, items)
-	go func() { _ = g.pushes.Run(t.Context()) }()
-	return g
+	return newServerOver(w, &guard{}, items)
 }
 
 func TestSessionsTheServerEnds(t *testing.T) {

@@ -103,7 +103,7 @@ func buildTransport(
 		Registry: sessions,
 		Logger:   playersLog,
 		Panics:   playersRec,
-	}, players.KeeperOptions{SessionCheckInterval: cfg.Players.Connections.CheckInterval})
+	})
 	ws, err := transport.NewServer(sendFlow, transport.ServerOptions{
 		HelloTimeout: cfg.WS.HelloTimeout,
 		CommandQueue: cfg.WS.CommandQueue,

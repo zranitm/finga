@@ -35,6 +35,6 @@ func Add(p *process.Process, cfg config.Config, m Modules) error {
 	}
 	addWorld(p, m.World)
 	addPvp(p, m.Pvp)
-	addPlayers(p, m.Keeper)
+	addPlayers(p, cfg.Players.Connections.CheckInterval, m.Keeper)
 	return nil
 }

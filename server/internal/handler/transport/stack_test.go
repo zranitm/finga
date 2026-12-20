@@ -83,7 +83,7 @@ type harness struct {
 	world   *fakeWorld
 	account *fakeAccount
 	obs     *fakeObserver
-	streams *players.Keeper
+	keeper  *players.Keeper
 }
 
 // The modules as the adapters and the handlers call them, together.
@@ -117,21 +117,20 @@ type ownModule interface {
 
 // deps are the modules the server calls, faked, and its settings.
 type deps struct {
-	Account              ownModule
-	World                worldModule
-	Items                itemModule
-	Social               socialModule
-	Pvp                  pvpModule
-	Logger               *slog.Logger
-	Observer             observer
-	CORSOrigins          []string
-	HelloTimeout         time.Duration
-	JoinTimeout          time.Duration
-	CommandQueue         int
-	Limits               map[string]transport.Rates
-	SessionCheckInterval time.Duration
-	Traces               trace.TracerProvider
-	WithoutPvpRoutes     bool // the pvp messages have no route, to meet one that is refused as not implemented
+	Account          ownModule
+	World            worldModule
+	Items            itemModule
+	Social           socialModule
+	Pvp              pvpModule
+	Logger           *slog.Logger
+	Observer         observer
+	CORSOrigins      []string
+	HelloTimeout     time.Duration
+	JoinTimeout      time.Duration
+	CommandQueue     int
+	Limits           map[string]transport.Rates
+	Traces           trace.TracerProvider
+	WithoutPvpRoutes bool // the pvp messages have no route, to meet one that is refused as not implemented
 }
 
 // build wires d as the composition root does, over the modules: one registry under both flows.
@@ -173,7 +172,6 @@ func (d deps) build() (*players.Keeper, http.Handler) {
 	sendServer := players.NewCommands(sends, players.CommandsOptions{JoinTimeout: d.JoinTimeout})
 	return players.NewKeeper(
 			pushes,
-			players.KeeperOptions{SessionCheckInterval: d.SessionCheckInterval},
 		), newServer(
 			sendServer,
 			d,
@@ -201,30 +199,25 @@ func newHarnessOn(t *testing.T, fw *fakeWorld, opts ...func(*deps)) *harness {
 	obs := newFakeObserver()
 	acc := newFakeAccount()
 	d := deps{
-		Account:              acc,
-		World:                fw,
-		Items:                &fakeItems{},
-		Social:               newFakeSocial(),
-		Pvp:                  newFakePvp(),
-		Logger:               slog.New(slog.DiscardHandler),
-		Observer:             obs,
-		HelloTimeout:         200 * time.Millisecond,
-		JoinTimeout:          time.Second, // room for two jittered backoffs: the stream's resubscribe and the join's retries
-		CommandQueue:         64,
-		Limits:               shippedLimits(),
-		SessionCheckInterval: time.Minute,
-		Traces:               traces,
+		Account:      acc,
+		World:        fw,
+		Items:        &fakeItems{},
+		Social:       newFakeSocial(),
+		Pvp:          newFakePvp(),
+		Logger:       slog.New(slog.DiscardHandler),
+		Observer:     obs,
+		HelloTimeout: 200 * time.Millisecond,
+		JoinTimeout:  time.Second, // room for two jittered backoffs: the stream's resubscribe and the join's retries
+		CommandQueue: 64,
+		Limits:       shippedLimits(),
+		Traces:       traces,
 	}
 	for _, o := range opts {
 		o(&d)
 	}
-	streams, handler := d.build()
+	keeper, handler := d.build()
 	client := serve(t, handler)
-	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan struct{})
-	go func() { defer close(done); _ = streams.Run(ctx) }()
-	t.Cleanup(func() { cancel(); <-done })
-	return &harness{http: client, world: fw, account: acc, obs: obs, streams: streams}
+	return &harness{http: client, world: fw, account: acc, obs: obs, keeper: keeper}
 }
 
 // client speaks one subprotocol: binary frames, or protojson text frames as finga.v1.json.
@@ -2909,12 +2902,13 @@ func TestSecondHelloOnTheSameSessionKicksTheFirst(t *testing.T) {
 
 func TestExpiredSessionIsKicked(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		h := newHarness(t, func(d *deps) { d.SessionCheckInterval = 20 * time.Millisecond })
+		h := newHarness(t)
 		c := h.dial(t)
 		c.hello(tokenAlice, aylaID)
 		c.expect("Snapshot")
-		time.Sleep(60 * time.Millisecond) // a few checks pass while the session is fine
+		h.keeper.CheckSessions(t.Context()) // a check passes while the session is fine
 		h.account.expire(sessAlice)
+		h.keeper.CheckSessions(t.Context())
 		c.expectKick(clientv1.KickReason_KICK_REASON_SESSION_EXPIRED)
 	})
 }
@@ -3323,7 +3317,7 @@ func TestDrainKicksEveryConnectionAsServerRestart(t *testing.T) {
 		bruno.expect("Snapshot")
 		silent := h.dial(t) // connected, no Hello yet
 		drained := make(chan struct{})
-		go func() { defer close(drained); h.streams.Drain(context.Background()) }()
+		go func() { defer close(drained); h.keeper.Drain(context.Background()) }()
 		for _, c := range []*client{ayla, bruno, silent} {
 			c.expectKick(clientv1.KickReason_KICK_REASON_SERVER_RESTART)
 		}
@@ -3354,7 +3348,7 @@ func TestDrainWaitsForEachClosesLeave(t *testing.T) {
 		h.world.leaveGate = gate
 		h.world.mu.Unlock()
 		drained := make(chan struct{})
-		go func() { defer close(drained); h.streams.Drain(context.Background()) }()
+		go func() { defer close(drained); h.keeper.Drain(context.Background()) }()
 		ayla.expectKick(clientv1.KickReason_KICK_REASON_SERVER_RESTART)
 		time.Sleep(time.Second) // Drain polls while the Leave waits in the world
 		select {

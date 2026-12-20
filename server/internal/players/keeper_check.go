@@ -12,27 +12,14 @@ import (
 	"finga/pkg/panics"
 )
 
-func (g *Keeper) checkSessionsEvery(ctx context.Context) {
-	ticker := time.NewTicker(g.opts.SessionCheckInterval)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-			g.checkSessions(ctx)
-		}
-	}
-}
-
 // The session check's limits: a slow account module delays the round, never stops it.
 const (
 	checkTimeout = 5 * time.Second
 	checksAtOnce = 16
 )
 
-// checkSessions ends player sessions whose login session ended while the stream was broken; a failed check ends none.
-func (g *Keeper) checkSessions(ctx context.Context) {
+// CheckSessions ends the player sessions whose login session has ended, which the account module says of each; a failed check ends none.
+func (g *Keeper) CheckSessions(ctx context.Context) {
 	var round errgroup.Group
 	round.SetLimit(checksAtOnce)
 	for _, s := range g.sessions.LoggedIn() {
