@@ -3,37 +3,16 @@ package social
 import (
 	"context"
 	"slices"
-	"sync"
 	"time"
 
 	"finga/internal/model/kernel"
 	model "finga/internal/model/social"
 )
 
-// partyCases runs the party rules over a PartyStore.
-type partyCases struct {
-	store PartyStore
-
-	notifier Notifier
-
-	// mu orders each change with its notifications, so members never hear an older state last.
-	mu sync.Mutex
-}
-
-// partyCasesDeps are what the party use cases is built over.
-type partyCasesDeps struct {
-	Store    PartyStore
-	Notifier Notifier // hears every change members must know of
-}
-
-// newPartyCases makes the use cases over deps.
-func newPartyCases(deps partyCasesDeps) *partyCases {
-	return &partyCases{store: deps.Store, notifier: deps.Notifier}
-}
-
 // Online records a character as connected through a connection, routes their deliveries there and tells them their party; one from an older join than theirs is an ended tab's late registration and changes nothing, deliveries included. It reads only the presence of in (ID, name, connection, join sequence): the world is the one writer of the member's map, channel, class, level and HP, which it reports (Update) as the member joins and changes.
-func (s *partyCases) Online(ctx context.Context, in model.Member) error {
-	return s.update(ctx, func(tx PartyTx, n *notes) error {
+func (m *Module) Online(ctx context.Context, p Presence) error {
+	in := p.model()
+	return m.update(ctx, func(tx PartyTx, n *notes) error {
 		m := model.Member{ID: in.ID}
 		if old, ok := tx.Member(in.ID); ok {
 			if in.JoinSeq < old.JoinSeq {
@@ -52,8 +31,8 @@ func (s *partyCases) Online(ctx context.Context, in model.Member) error {
 }
 
 // Offline marks a character disconnected, party kept, when conn is still the connection they are online through.
-func (s *partyCases) Offline(ctx context.Context, id kernel.CharacterID, conn string) error {
-	return s.update(ctx, func(tx PartyTx, n *notes) error {
+func (m *Module) Offline(ctx context.Context, id kernel.CharacterID, conn string) error {
+	return m.update(ctx, func(tx PartyTx, n *notes) error {
 		m, ok := tx.Member(id)
 		if !ok || m.Connection != conn {
 			return nil
@@ -66,9 +45,9 @@ func (s *partyCases) Offline(ctx context.Context, id kernel.CharacterID, conn st
 }
 
 // PruneMembers forgets every member offline since before before and in no party, and reports how many.
-func (s *partyCases) PruneMembers(ctx context.Context, before time.Time) (int64, error) {
+func (m *Module) PruneMembers(ctx context.Context, before time.Time) (int64, error) {
 	var n int64
-	err := s.update(ctx, func(tx PartyTx, _ *notes) error {
+	err := m.update(ctx, func(tx PartyTx, _ *notes) error {
 		n = 0
 		for _, m := range tx.Members() {
 			if m.Online || !m.OfflineAt.Before(before) {
@@ -85,9 +64,9 @@ func (s *partyCases) PruneMembers(ctx context.Context, before time.Time) (int64,
 	return n, err
 }
 
-// Update records a change the world saw: the map, level or HP of a member, kept for their login when social does not know them yet.
-func (s *partyCases) Update(ctx context.Context, u MemberUpdate) error {
-	return s.update(ctx, func(tx PartyTx, n *notes) error {
+// UpdateMember records a change the world saw: the map, level or HP of a member, kept for their login when social does not know them yet.
+func (m *Module) UpdateMember(ctx context.Context, u MemberUpdate) error {
+	return m.update(ctx, func(tx PartyTx, n *notes) error {
 		now := time.Now()
 		m, ok := tx.Member(u.ID)
 		if !ok {
@@ -118,11 +97,11 @@ func (s *partyCases) Update(ctx context.Context, u MemberUpdate) error {
 	})
 }
 
-// Invite asks a character on the inviter's map to join; a partyless inviter leads once it is accepted.
-func (s *partyCases) Invite(ctx context.Context, from, to kernel.CharacterID) (model.Invite, error) {
+// invite is Invite with the invite it made.
+func (m *Module) invite(ctx context.Context, from, to kernel.CharacterID) (model.Invite, error) {
 	var inv model.Invite
-	err := s.update(ctx, func(tx PartyTx, n *notes) error {
-		s.expire(tx)
+	err := m.update(ctx, func(tx PartyTx, n *notes) error {
+		m.expire(tx)
 		if from == to {
 			return kernel.ErrInviteSelf
 		}
@@ -166,18 +145,24 @@ func (s *partyCases) Invite(ctx context.Context, from, to kernel.CharacterID) (m
 	return inv, nil
 }
 
+// Invite asks a character on the inviter's map to join; a partyless inviter leads once it is accepted.
+func (m *Module) Invite(ctx context.Context, from, to kernel.CharacterID) (InviteID, error) {
+	inv, err := m.invite(ctx, from, to)
+	return inv.ID, err
+}
+
 // Respond accepts or declines an invite addressed to who. The invite is spent even if joining is refused.
-func (s *partyCases) Respond(ctx context.Context, who kernel.CharacterID, inviteID model.InviteID, accept bool) error {
+func (m *Module) Respond(ctx context.Context, who kernel.CharacterID, inviteID model.InviteID, accept bool) error {
 	var refused error
-	err := s.update(ctx, func(tx PartyTx, n *notes) error {
-		s.expire(tx)
+	err := m.update(ctx, func(tx PartyTx, n *notes) error {
+		m.expire(tx)
 		inv, ok := tx.Invite(inviteID)
 		if !ok || inv.To != who {
 			return kernel.ErrInviteExpired
 		}
 		tx.DeleteInvite(inviteID)
 		if accept {
-			refused = s.join(tx, n, inv)
+			refused = m.join(tx, n, inv)
 		}
 		return nil
 	})
@@ -187,7 +172,7 @@ func (s *partyCases) Respond(ctx context.Context, who kernel.CharacterID, invite
 	return refused
 }
 
-func (s *partyCases) join(tx PartyTx, n *notes, inv model.Invite) error {
+func (m *Module) join(tx PartyTx, n *notes, inv model.Invite) error {
 	if _, ok := tx.PartyOf(inv.To); ok {
 		return kernel.ErrAlreadyInParty
 	}
@@ -215,9 +200,9 @@ func (s *partyCases) join(tx PartyTx, n *notes, inv model.Invite) error {
 	return nil
 }
 
-// Leave removes who from their party; the longest-standing member replaces a leaving leader.
-func (s *partyCases) Leave(ctx context.Context, who kernel.CharacterID) error {
-	return s.update(ctx, func(tx PartyTx, n *notes) error {
+// LeaveParty removes who from their party; the longest-standing member replaces a leaving leader.
+func (m *Module) LeaveParty(ctx context.Context, who kernel.CharacterID) error {
+	return m.update(ctx, func(tx PartyTx, n *notes) error {
 		p, ok := tx.PartyOf(who)
 		if !ok {
 			return kernel.ErrNoParty
@@ -228,8 +213,8 @@ func (s *partyCases) Leave(ctx context.Context, who kernel.CharacterID) error {
 }
 
 // Kick removes a member; only the leader may, and not themselves.
-func (s *partyCases) Kick(ctx context.Context, leader, target kernel.CharacterID) error {
-	return s.update(ctx, func(tx PartyTx, n *notes) error {
+func (m *Module) Kick(ctx context.Context, leader, target kernel.CharacterID) error {
+	return m.update(ctx, func(tx PartyTx, n *notes) error {
 		p, err := ledBy(tx, leader, target)
 		if err != nil {
 			return err
@@ -240,8 +225,8 @@ func (s *partyCases) Kick(ctx context.Context, leader, target kernel.CharacterID
 }
 
 // Promote hands leadership to another member.
-func (s *partyCases) Promote(ctx context.Context, leader, target kernel.CharacterID) error {
-	return s.update(ctx, func(tx PartyTx, n *notes) error {
+func (m *Module) Promote(ctx context.Context, leader, target kernel.CharacterID) error {
+	return m.update(ctx, func(tx PartyTx, n *notes) error {
 		p, err := ledBy(tx, leader, target)
 		if err != nil {
 			return err
@@ -253,26 +238,35 @@ func (s *partyCases) Promote(ctx context.Context, leader, target kernel.Characte
 	})
 }
 
-// Of is the party of a character, or false.
-func (s *partyCases) Of(ctx context.Context, id kernel.CharacterID) (model.Party, bool, error) {
+// of is the party of a character, or false.
+func (m *Module) of(ctx context.Context, id kernel.CharacterID) (model.Party, bool, error) {
 	var p model.Party
 	var ok bool
-	err := s.store.InTx(ctx, func(tx PartyTx) error {
+	err := m.store.InTx(ctx, func(tx PartyTx) error {
 		p, ok = tx.PartyOf(id)
 		return nil
 	})
 	return p, ok && err == nil, err
 }
 
+// PartyOf is the character's party as its members see it, nil without one.
+func (m *Module) PartyOf(ctx context.Context, id kernel.CharacterID) (*Party, error) {
+	p, ok, err := m.of(ctx, id)
+	if err != nil || !ok {
+		return nil, err
+	}
+	return partyOf(&p), nil
+}
+
 // Memberships visits every party's ID and member IDs; nothing changes until it returns, and visit must not block.
-func (s *partyCases) Memberships(
+func (m *Module) Memberships(
 	ctx context.Context,
 	visit func(party model.PartyID, members []kernel.CharacterID),
 ) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	var parties []model.Party
-	if err := s.store.InTx(ctx, func(tx PartyTx) error {
+	if err := m.store.InTx(ctx, func(tx PartyTx) error {
 		parties = tx.Parties()
 		return nil
 	}); err != nil {
@@ -284,9 +278,9 @@ func (s *partyCases) Memberships(
 	return nil
 }
 
-// Members lists the IDs of a character's party, nil without one.
-func (s *partyCases) Members(ctx context.Context, id kernel.CharacterID) ([]kernel.CharacterID, error) {
-	p, ok, err := s.Of(ctx, id)
+// members lists the IDs of a character's party, nil without one.
+func (m *Module) members(ctx context.Context, id kernel.CharacterID) ([]kernel.CharacterID, error) {
+	p, ok, err := m.of(ctx, id)
 	if err != nil || !ok {
 		return nil, err
 	}
@@ -294,23 +288,23 @@ func (s *partyCases) Members(ctx context.Context, id kernel.CharacterID) ([]kern
 }
 
 // update runs fn as one transaction, then tells the notifier what fn queued.
-func (s *partyCases) update(ctx context.Context, fn func(tx PartyTx, n *notes) error) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+func (m *Module) update(ctx context.Context, fn func(tx PartyTx, n *notes) error) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	var n notes
-	if err := s.store.InTx(ctx, func(tx PartyTx) error {
+	if err := m.store.InTx(ctx, func(tx PartyTx) error {
 		n = notes{}
 		return fn(tx, &n)
 	}); err != nil {
 		return err
 	}
 	for _, send := range n {
-		send(s.notifier)
+		send(m)
 	}
 	return nil
 }
 
-func (s *partyCases) expire(tx PartyTx) {
+func (m *Module) expire(tx PartyTx) {
 	now := time.Now()
 	for _, inv := range tx.Invites() {
 		if !inv.Expires.After(now) {
@@ -386,22 +380,22 @@ func ids(p model.Party) []kernel.CharacterID {
 }
 
 // notes are the notifications of one change, sent once it commits.
-type notes []func(Notifier)
+type notes []func(*Module)
 
 func (n *notes) changed(p model.Party) {
 	members := ids(p)
 	state := &model.Party{ID: p.ID, Leader: p.Leader, Members: slices.Clone(p.Members)}
-	*n = append(*n, func(to Notifier) { to.PartyChanged(members, state) })
+	*n = append(*n, func(m *Module) { m.tellParty(members, state) })
 }
 
 func (n *notes) left(id kernel.CharacterID) {
-	*n = append(*n, func(to Notifier) { to.PartyChanged([]kernel.CharacterID{id}, nil) })
+	*n = append(*n, func(m *Module) { m.tellParty([]kernel.CharacterID{id}, nil) })
 }
 
 func (n *notes) alone(id kernel.CharacterID) {
-	*n = append(*n, func(to Notifier) { to.Alone(id) })
+	*n = append(*n, func(m *Module) { m.tellAlone(id) })
 }
 
 func (n *notes) invited(to kernel.CharacterID, inv model.Invite) {
-	*n = append(*n, func(nt Notifier) { nt.Invited(to, inv) })
+	*n = append(*n, func(m *Module) { m.tellInvited(to, inv) })
 }

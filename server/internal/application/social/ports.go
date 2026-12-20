@@ -33,15 +33,6 @@ type PartyTx interface {
 	NextJoinOrder() uint64
 }
 
-// Notifier is told what members must hear, in the order the changes happened; it must not block.
-type Notifier interface {
-	// PartyChanged sends the new state to each member; p is nil for one who left.
-	PartyChanged(members []kernel.CharacterID, p *model.Party)
-	// Alone tells a member they are in no party, which is no change to any membership.
-	Alone(id kernel.CharacterID)
-	Invited(to kernel.CharacterID, inv model.Invite)
-}
-
 // Push tells a player a delivery; it never blocks, and says whether they were there to hear it.
 type Push interface {
 	Push(to kernel.Address, d Delivery) bool
