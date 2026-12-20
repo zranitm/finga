@@ -11,9 +11,9 @@
 
 - **Open and close.** The C key, by default (B6), opens and closes the window; so does its close button.
 - **See who I am.** It shows the character's name, class, level, EXP toward the next level, and current and maximum HP.
-- **Read the stats.** It shows the five primary stats and the fifteen derived stats ([Progression](../systems/progression.md)), grouped as offense, defense, resources, and speed. Move speed is marked as applying in combat maps only.
+- **Read the stats.** It shows the five primary stats and the thirteen derived stats ([Progression](../systems/progression.md)), grouped as offense, defense, and speed. Move speed is marked as applying in combat maps only.
 - **Spend stat points.** While stat points are unspent, it shows them, with a **+** beside each primary stat (C6).
-- **See what gear adds.** Each stat shows its total and, beside it, the part that comes from equipment, for example "STR 25 (+4)".
+- **See what gear adds.** Each stat shows its total and, beside it, the part that comes from equipment and skills, for example "STR 25 (+4)".
 - **See what I wear.** It shows all ten equipment slots, arranged around a figure of the character (proposal). A worn item shows its icon framed in its star colour; an empty slot shows the slot's name.
 - **Inspect a worn item.** Hovering a worn item shows its details (D7).
 - **Change equipment.** Equipment changes from this window as D3 describes.

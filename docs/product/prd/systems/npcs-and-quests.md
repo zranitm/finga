@@ -40,7 +40,7 @@ There is no story: a quest is a task with a reward, and narrative quests stay a 
   - Items count while they're in the inventory, and handing in the quest takes them (proposal).
 - **Handing in:**
   - At the NPC the quest names, usually the one who gave it, once every objective is done.
-  - The rewards arrive at once: EXP, items, gold (F1), and anything the quest unlocks, such as a promotion condition or a next quest.
+  - The rewards arrive at once: EXP, items, gold (F1), outfit pieces, and anything the quest unlocks, such as a promotion condition or a next quest.
   - If there is no room for an item reward, the hand-in is refused, with nothing taken, until there is (the user's call of 2026-11-12):
     - The player is told how many slots to free in each tab: "Free 2 slots in your Equip tab and 1 in your Use tab to take this reward."
     - The count lets the quest's items leave first, but one frees a slot only if its whole stack goes. A reward that stacks fills the player's stacks of it first.

@@ -26,7 +26,7 @@
 
 - **New combat lines never switch the tab,** and never push what players say out of General or Party.
 - **The lines are for the player alone:** nobody else sees them, and they aren't kept after logging out.
-- **The tab keeps the most recent 200 lines** (proposal).
+- **The General and Party tabs keep the most recent 100 lines, the Combat tab 200** (proposal).
 
 ## Not in this feature
 

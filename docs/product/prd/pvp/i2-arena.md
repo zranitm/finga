@@ -13,10 +13,10 @@
 - **Prepare.** Before the first round: 10 seconds on the player's own side, to look at the opponents and change the arena build.
 - **Play a round.** A 3-second countdown, when no one can act, then the fight. Everyone starts at full HP, full energy and no cooldowns, with no buffs or statuses.
 - **Win a match.** A match is best of three rounds. The first side to win two rounds wins.
-- **Read the match bar,** at the top centre: the mode, a pip for each round won by each side, and the round's time left.
+- **Read the match bar,** at the top centre: "You", a pip for each round won by each side, the phase and the time left. It doesn't name the mode.
 - **Fight 3v3.** Teammates show as party frames on the left, with their HP and statuses. The three enemies show as small frames in a column on the right.
 - **Queue as a party.** Parties of two or three queue together.
-- **See the result.** The result screen shows Victory, Defeat or Draw, each round's winner, and the rating change and rank (I4). The player is taken back after 10 seconds, or at once with Return.
+- **See the result.** The result screen shows Victory, Defeat or Draw, the rounds as "Rounds a - b", and the rating change and rank (I4). The server takes the player back 10 seconds after the result; the Close button only closes the card. In 3v3 a player who leaves gets no card, only a chat line.
 
 ## Edge cases
 
@@ -25,6 +25,7 @@
 - **On time:** the side with the larger share of its total HP left wins the round. Each fighter's share counts, out of their own maximum.
 - **An even round** counts for neither side. A match is over after five rounds at most; if no side has won two by then, it's a draw.
 - **Between rounds:** 5 seconds showing who won the round, when the build can change.
+- **If some players don't arrive when prep ends,** or nobody does, the match closes; with nobody it has no result.
 - **A party of two** in 3v3 gets one more teammate: a player near their rating, or a bot.
 
 ## Not in this feature

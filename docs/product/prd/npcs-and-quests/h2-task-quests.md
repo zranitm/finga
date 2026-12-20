@@ -10,14 +10,14 @@
 ## Use cases
 
 - **Accept.** Take a quest at its NPC when its conditions are met. The NPC shows what the quest asks and what it gives.
-- **Use the quest log.** The quest log (Q) lists active quests with each objective's progress, and lets the player abandon one.
+- **Use the quest log.** The quest log (J) lists active quests with each objective's progress, and lets the player abandon one.
 - **Make progress.**
   - It counts as it happens.
   - The combat channel shows each step.
   - Kills count for everyone who gets EXP from them.
 - **Hand in.**
   - At the named NPC, once every objective is done.
-  - Items the quest collects are taken, and the rewards arrive at once.
+  - Items the quest collects are taken, and the rewards arrive at once: EXP, items, gold, and outfit pieces.
   - A quest can give an outfit piece, which goes straight into the wardrobe (D9).
 - **Repeat.** A repeatable quest can be taken again once finished.
 

@@ -7,17 +7,17 @@
 - **Whispers (P1):** one player, by name, anywhere.
 - **Combat channel (P1):** not players talking but what happens to you while you play: EXP gained and lost, items you take from pouches and boxes, currency once F1 exists, level-ups, what a pouch held when it was gone, and which party member took what. Only you see your lines.
 - The chat box has three tabs: **General** (everything players say, map and party), **Party** (party chat only), and **Combat** (the combat channel).
-- A player who sends messages too fast is muted for a short time.
+- A line over the limit, 1 a second with a burst of 3, is refused and shown as a toast. A line is at most 120 characters.
 
 ## Party
 
 - Up to 4 members, with one leader.
-- The leader invites; the invited player accepts or declines.
+- The leader invites; the invited player accepts or declines. An invite lasts 30 seconds, and the invited must be on the inviter's map. Once a party exists, only the leader can invite. A party of one still exists.
 - Any member can leave. The leader can kick members and hand over leadership. If the leader leaves, leadership passes to another member.
-- Members see each other's level, HP, and current map.
+- Members see each other's level, class, HP, and current map.
 - A member who logs out stays in the party and shows as offline (proposal).
 - The party stays together across maps and channels, and disbands when the last member leaves.
-- EXP sharing: open (default: equal split among members on the same map, plus a small party bonus).
+- EXP sharing: open (default: equal split among members on the same map, plus 10% extra for each sharer past the first).
 - Loot: round-robin.
   - The living members on the same map as the kill take turns, one pouch each. A member who is dead when the mob dies is skipped, and the pouch goes to the next living member.
   - The turn moves on with every pouch and carries over from one kill to the next.

@@ -26,7 +26,7 @@
   - the mountains round a region, which are the world's edge;
   - river banks and other steep ground.
 - **Letting go:** being hit, held by a status, or pressing attack or a skill lets go, and the player falls.
-- **Where:** out of combat only, not in PvP matches, and not in caves or underwater (B13).
+- **Where:** out of combat only (the combat window is 5 seconds), not in PvP matches, and not in caves or underwater (B13).
 - **Monsters give up** on a player they can't reach (C12): after 3 seconds, a monster turns to someone it can reach, or walks home at full HP, taking no damage until it's back. A blow on it then shows "Evade". So climbing a rock to hit monsters below gains nothing.
 
 ## Not in this feature

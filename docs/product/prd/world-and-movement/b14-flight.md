@@ -32,7 +32,7 @@
 - **Fliers land on whatever they come down on,** rocks and roofs included. Flight never crosses the mountains at a region's edge, or a lake or a river.
 - **Monsters give up** on a flier they can't reach (C12, B15).
 - **The flight ends,** and the player falls the rest of the way, when they land, are hit or hit something, use a skill, or a status holds them.
-- **Where:** out of combat only, as with sprint (B11). Not in PvP matches, and not in caves or underwater (B13).
+- **Where:** out of combat only (the combat window is 5 seconds), as with sprint (B11). Not in PvP matches, and not in caves or underwater (B13).
 
 ## Not in this feature
 

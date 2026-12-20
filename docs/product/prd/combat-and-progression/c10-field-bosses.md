@@ -17,7 +17,7 @@
 - **Watch its HP.** A boss HP bar at the top right of the screen shows its name and HP to everyone on the map.
 - **Fight it.** It fights like other mobs, with its family's attack, only much harder, and a slam all around it (C12).
 - **Share its EXP.** EXP is split by the damage each player dealt. A party's damage adds up, and its share is split among its members as for any kill.
-- **Open a treasure box of your own.** Each player whose damage, or whose party's, reached 1% of its HP gets their own box where it fell, holding their own roll on its drop list. Only they see it, and they open it with T (D1).
+- **Open a treasure box of your own.** Each player whose damage, or whose party's, reached 1% of its HP gets their own box where it fell, holding their own roll on its drop list, with a gold box beside it. Only they see them, and they open them with T (D1).
 - **Win outfit pieces.** A boss's drop list holds one or two rare pieces themed to it (D9).
 - **Meet it again.** Once beaten, it comes back to its spot 5 minutes later.
 
@@ -29,7 +29,7 @@
 - **Nobody else is told** when it appears: only players on the map.
 - **It waits.** It doesn't fight until someone hits it.
 - **Dead or away.** A player who is dead, or off the map, when it falls gets nothing, even if they hit it.
-- **Rewards go to players alive on the map** when it falls.
+- **Rewards go to players alive in its area, or within 16 metres of its spot,** when it falls.
 - **Server-side only.** Every player on the map sees the same boss, and the server decides when it returns, every hit, and every reward.
 
 ## Not in this feature

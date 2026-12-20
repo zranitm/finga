@@ -22,7 +22,7 @@
 
 - Regions behave the same for every player: a rock one player stands on is there for everyone.
 - Changing regions or channels never loses HP, items, currency or party.
-- A character who dies gets back up at the nearest waypoint or town in their region. See Systems → Combat.
+- A character who dies gets back up beside the nearest waypoint in their region, found or not. See Systems → Combat.
 
 ## The world
 
@@ -30,7 +30,7 @@
 | --- | --- | --- |
 | **Green region** (Willowmere) | 1–12 | Meadows, woods, a mushroom glade, a lake and the northern cliffs; the starting town in the south and a small town in the middle. Below it: a cave under the cliffs, lit by torches, and a shrine sunk under the lake |
 | **Desert** (Sunreach) | 12–22 | A shaded gorge of giant mushrooms in the south-west, terraces above it, an oasis town in the middle, dunes to the east and a sandstone mesa to the north. Below it: a fungus cave under the gorge and a temple buried under the mesa |
-| **Snow mountains** (Hoarfell) | 22–30 | A mountain climbed in terraces: a village and pine trails at its foot, cliffs of blue ice, a glacier with a lodge at the top of the climb, and the Fallen Keep on the summit as the endgame: a challenge for characters at the level cap |
+| **Snow mountains** (Hoarfell) | 22–30 | A mountain climbed in terraces: a village and pine trails at its foot, cliffs of blue ice, a glacier with a lodge at the top of the climb, and the Fallen Keep (levels 31–33) on the summit as the endgame: a challenge for characters at the level cap |
 
 - **Areas:** about five a region, each a few levels wide, each with its field boss.
 - **Mobs:** each type has one level, so a region's areas take the types whose levels fit them. Where none fit, new ones are made: the green region adds twelve for levels 5 to 14, a normal mob, an elite and a boss for each of four areas. Once a region replaces the old maps that held a mob's level, the mob can move: the desert takes the mushroom woods' and the desert maps' mobs three or four levels down, and the snow mobs move down to follow on.

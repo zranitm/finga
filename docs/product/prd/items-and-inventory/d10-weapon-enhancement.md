@@ -32,7 +32,7 @@
 
 - **A failed try up to +10** costs the gold and materials only, and the weapon keeps its level.
 - **A failed try from +11** can break the weapon for good: 5% of failures at +11, rising to 25% at +15.
-- **Warning before a risky try.** Before any try that can break, a warning names the weapon and the chance. It can be turned off until logging out.
+- **Warning before a risky try.** Before any try that can break, a warning names the weapon and the chance. It can be turned off until the player leaves the world.
 - **Shops don't sell the materials.**
 - **PvP matches:** stats are equal, so enhancement only shows.
 
