@@ -75,6 +75,9 @@ func New(cfg config.Config, log *slog.Logger, registry *prometheus.Registry, ver
 		defer cancel()
 		_ = traces.Shutdown(ctx)
 	})
+	if cfg.Ops.Addr != "" {
+		p.AddListener(opsListener, cfg.Ops.Addr, Probes(p.Ready, metrics.Handler(registry)))
+	}
 	return p, nil
 }
 
