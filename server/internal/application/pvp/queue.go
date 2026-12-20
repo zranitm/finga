@@ -5,12 +5,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"maps"
 	"math"
-	"math/rand/v2"
 	"slices"
-	"sync"
 	"time"
 
 	"github.com/cenkalti/backoff/v5"
@@ -18,7 +15,6 @@ import (
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/pvp"
-	"finga/pkg/panics"
 	"finga/pkg/rating"
 	"finga/pkg/transient"
 	"finga/pkg/uuidv7"
@@ -29,33 +25,6 @@ const (
 	openTimeout = 10 * time.Second
 	recordFor   = time.Minute
 )
-
-// casesDeps are what the use cases is built from; all are required.
-type casesDeps struct {
-	Data       *gamedata.Data
-	World      World
-	Social     Social
-	Characters Characters
-	Store      Store
-	Items      Items
-	Notifier   Notifier
-	Logger     *slog.Logger
-	Panics     *panics.Recorder
-	Rand       *rand.Rand // picks bots: their class, name and build
-}
-
-// cases is the queue: its tickets, the offers made from them, and the matcher that makes them; one mutex orders every change with what it tells.
-type cases struct {
-	d       casesDeps
-	rules   gamedata.PvpRules
-	mu      sync.Mutex
-	tickets map[kernel.CharacterID]*ticket // by each member
-	offers  map[string]*offer
-	opening map[kernel.CharacterID]bool // accepted, while the world opens their match
-	// openingBots are the bots of the matches the world is opening; room is how many more bots a step may offer.
-	openingBots, room int
-	boards            boards
-}
 
 // ticket is a player, or a party from its leader, waiting in a mode's queue: each member's rating there, and when they joined, which a requeue keeps.
 type ticket struct {
@@ -128,21 +97,9 @@ func players(ts []*ticket) int {
 	return n
 }
 
-// newCases builds the use cases; Run runs its matcher.
-func newCases(d casesDeps) *cases {
-	return &cases{
-		d:       d,
-		rules:   d.Data.Pvp(),
-		tickets: map[kernel.CharacterID]*ticket{},
-		offers:  map[string]*offer{},
-		opening: map[kernel.CharacterID]bool{},
-		boards:  boards{read: map[string]board{}},
-	}
-}
-
 // Queue puts the player in a mode's queue, with their party when the mode takes one, which only its leader queues; the world must say each of them can fight.
-func (s *cases) Queue(ctx context.Context, p model.Player, modeID string) error {
-	mode, ok := s.d.Data.PvpMode(modeID)
+func (s *Module) Queue(ctx context.Context, p model.Player, modeID string) error {
+	mode, ok := s.data.PvpMode(modeID)
 	if !ok {
 		return kernel.ErrPvpUnknownMode
 	}
@@ -155,7 +112,7 @@ func (s *cases) Queue(ctx context.Context, p model.Player, modeID string) error 
 		if err := s.free(m.ID); err != nil {
 			return asMember(k, err)
 		}
-		if err := s.d.World.CanFight(ctx, m.ID); err != nil {
+		if err := s.world.CanFight(ctx, m.ID); err != nil {
 			return asMember(k, err)
 		}
 		if m.rating, err = s.ratingOf(ctx, m.ID, mode); err != nil {
@@ -186,12 +143,12 @@ func (s *cases) Queue(ctx context.Context, p model.Player, modeID string) error 
 }
 
 // membersOf are who p's ticket holds: p alone in a mode of one a side, else p's party with p first, which only its leader queues.
-func (s *cases) membersOf(ctx context.Context, p model.Player, mode gamedata.PvpMode) ([]member, error) {
+func (s *Module) membersOf(ctx context.Context, p model.Player, mode gamedata.PvpMode) ([]member, error) {
 	out := []member{{Player: p}}
 	if mode.Party == 1 {
 		return out, nil
 	}
-	party, ok, err := s.d.Social.PartyOf(ctx, p.ID)
+	party, ok, err := s.social.PartyOf(ctx, p.ID)
 	switch {
 	case err != nil:
 		return nil, err
@@ -220,20 +177,20 @@ func asMember(k int, err error) error {
 }
 
 // tell pushes d to each of t's members. The caller holds mu.
-func (s *cases) tell(t *ticket, d Delivery) {
+func (s *Module) tell(t *ticket, d Delivery) {
 	for _, m := range t.members {
-		s.d.Notifier.Tell(m.ID, d)
+		s.push(m.ID, d)
 	}
 }
 
-func (s *cases) free(who kernel.CharacterID) error {
+func (s *Module) free(who kernel.CharacterID) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.taken(who)
 }
 
 // taken refuses a player queued already, or whose match is opening: until it opens, the world doesn't know they're in it. The caller holds mu.
-func (s *cases) taken(who kernel.CharacterID) error {
+func (s *Module) taken(who kernel.CharacterID) error {
 	switch {
 	case s.tickets[who] != nil:
 		return kernel.ErrPvpAlreadyQueued
@@ -247,20 +204,20 @@ func (s *cases) taken(who kernel.CharacterID) error {
 func ratedMode(mode gamedata.PvpMode) string { return cmp.Or(mode.RatingFrom, mode.ID) }
 
 // ratingOf is the player's rating in mode, a new one's when they have none.
-func (s *cases) ratingOf(ctx context.Context, who kernel.CharacterID, mode gamedata.PvpMode) (model.Rating, error) {
-	rt, ok, err := s.d.Store.Rating(ctx, who, ratedMode(mode))
+func (s *Module) ratingOf(ctx context.Context, who kernel.CharacterID, mode gamedata.PvpMode) (model.Rating, error) {
+	rt, ok, err := s.store.Rating(ctx, who, ratedMode(mode))
 	if err != nil || ok {
 		return rt, err
 	}
 	return s.fresh(), nil
 }
 
-func (s *cases) fresh() model.Rating {
+func (s *Module) fresh() model.Rating {
 	return model.Rating{Mu: s.rules.Rating.Mu, Sigma: s.rules.Rating.Sigma}
 }
 
-// Leave takes the player's ticket, their party's with them, out of the queue; with an offer standing, they decline it.
-func (s *cases) Leave(_ context.Context, who kernel.CharacterID) error {
+// LeaveQueue takes the player's ticket, their party's with them, out of the queue; with an offer standing, they decline it.
+func (s *Module) LeaveQueue(_ context.Context, who kernel.CharacterID) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	t, ok := s.tickets[who]
@@ -272,7 +229,7 @@ func (s *cases) Leave(_ context.Context, who kernel.CharacterID) error {
 }
 
 // Offline takes the ticket of a player who went offline out of the queue, as their leaving, declining any offer, and tells nobody but those it affects.
-func (s *cases) Offline(who kernel.CharacterID) {
+func (s *Module) Offline(who kernel.CharacterID) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if t, ok := s.tickets[who]; ok {
@@ -280,8 +237,8 @@ func (s *cases) Offline(who kernel.CharacterID) {
 	}
 }
 
-// PartyChanged takes out of the queue each ticket in a mode that takes parties whose members are no longer a character's party, now members, none for out of one: a member left, or one joined, or a player queued alone joined one.
-func (s *cases) PartyChanged(characters, members []kernel.CharacterID) {
+// partyChanged takes out of the queue each ticket in a mode that takes parties whose members are no longer a character's party, now members, none for out of one: a member left, or one joined, or a player queued alone joined one.
+func (s *Module) partyChanged(characters, members []kernel.CharacterID) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, id := range characters {
@@ -299,8 +256,8 @@ func (s *cases) PartyChanged(characters, members []kernel.CharacterID) {
 	}
 }
 
-// Resync looks again at each ticket in a mode that takes parties, as a break in the party stream may have hidden a change to one.
-func (s *cases) Resync(ctx context.Context) {
+// resync looks again at each ticket in a mode that takes parties, as a break in the party stream may have hidden a change to one.
+func (s *Module) resync(ctx context.Context) {
 	s.mu.Lock()
 	var check []kernel.CharacterID
 	for _, t := range s.unique() {
@@ -310,9 +267,9 @@ func (s *cases) Resync(ctx context.Context) {
 	}
 	s.mu.Unlock()
 	for _, id := range check {
-		party, ok, err := s.d.Social.PartyOf(ctx, id)
+		party, ok, err := s.social.PartyOf(ctx, id)
 		if err != nil {
-			s.d.Logger.WarnContext(
+			s.log.WarnContext(
 				ctx,
 				"a queued party couldn't be looked at again: its ticket goes out",
 				"character_id",
@@ -333,7 +290,7 @@ func (s *cases) Resync(ctx context.Context) {
 				members = append(members, m.ID)
 			}
 		}
-		s.PartyChanged([]kernel.CharacterID{id}, members)
+		s.partyChanged([]kernel.CharacterID{id}, members)
 	}
 }
 
@@ -351,7 +308,7 @@ func sameSet(a, b []kernel.CharacterID) bool {
 }
 
 // unique are the tickets standing, each once, oldest first. The caller holds mu.
-func (s *cases) unique() []*ticket {
+func (s *Module) unique() []*ticket {
 	var out []*ticket
 	for id, t := range s.tickets {
 		if t.members[0].ID == id {
@@ -365,7 +322,7 @@ func (s *cases) unique() []*ticket {
 }
 
 // out takes t out of the queue for reason; an offer it's in falls through, the others going back to the queue with their wait kept. The caller holds mu.
-func (s *cases) out(t *ticket, reason UnqueueReason) {
+func (s *Module) out(t *ticket, reason UnqueueReason) {
 	if o := t.offer; o != nil {
 		s.fail(o, GoneDeclined, func(o *ticket) bool { return o == t })
 	}
@@ -374,14 +331,14 @@ func (s *cases) out(t *ticket, reason UnqueueReason) {
 }
 
 // drop forgets t under each of its members. The caller holds mu.
-func (s *cases) drop(t *ticket) {
+func (s *Module) drop(t *ticket) {
 	for _, m := range t.members {
 		delete(s.tickets, m.ID)
 	}
 }
 
 // fail ends offer o for reason, telling each player: those leaving go out of the queue, and the rest back to it with their wait kept; it returns those leaving, for the caller to tell why. The caller holds mu.
-func (s *cases) fail(o *offer, reason GoneReason, leaving func(*ticket) bool) []*ticket {
+func (s *Module) fail(o *offer, reason GoneReason, leaving func(*ticket) bool) []*ticket {
 	delete(s.offers, o.id)
 	var gone []*ticket
 	for _, t := range o.tickets() {
@@ -397,7 +354,7 @@ func (s *cases) fail(o *offer, reason GoneReason, leaving func(*ticket) bool) []
 }
 
 // Answer accepts or declines an offer: a decline sends its player's ticket out of the queue, their party's with them, and the others back; the last accept opens the match.
-func (s *cases) Answer(ctx context.Context, who kernel.CharacterID, offerID string, accept bool) error {
+func (s *Module) Answer(ctx context.Context, who kernel.CharacterID, offerID string, accept bool) error {
 	s.mu.Lock()
 	t, o, err := s.offerOf(who, offerID)
 	if err != nil || !accept {
@@ -409,7 +366,7 @@ func (s *cases) Answer(ctx context.Context, who kernel.CharacterID, offerID stri
 		return err
 	}
 	s.mu.Unlock()
-	if err := s.d.World.CanFight(ctx, who); err != nil {
+	if err := s.world.CanFight(ctx, who); err != nil {
 		return err // a dead player's accept waits for them to rise
 	}
 	s.mu.Lock()
@@ -445,7 +402,7 @@ func (s *cases) Answer(ctx context.Context, who kernel.CharacterID, offerID stri
 }
 
 // offerOf is the player's ticket and the offer named id, if it stands for them. The caller holds mu.
-func (s *cases) offerOf(who kernel.CharacterID, id string) (*ticket, *offer, error) {
+func (s *Module) offerOf(who kernel.CharacterID, id string) (*ticket, *offer, error) {
 	t, ok := s.tickets[who]
 	o, has := s.offers[id]
 	if !ok || !has || t.offer != o {
@@ -455,15 +412,15 @@ func (s *cases) offerOf(who kernel.CharacterID, id string) (*ticket, *offer, err
 }
 
 // open asks the world to open the match; if it can't, its players are told the offer is gone and they're out of the queue.
-func (s *cases) open(ctx context.Context, spec model.Spec, o *offer) {
+func (s *Module) open(ctx context.Context, spec model.Spec, o *offer) {
 	ctx, cancel := context.WithTimeout(ctx, openTimeout)
 	defer cancel()
-	err := s.d.World.OpenMatch(ctx, spec)
+	err := s.world.OpenMatch(ctx, spec)
 	if err == nil {
 		s.sendBuilds(ctx, spec)
 		return
 	}
-	s.d.Logger.ErrorContext(ctx, "the world didn't open a match", "match_id", spec.ID, "err", err)
+	s.log.ErrorContext(ctx, "the world didn't open a match", "match_id", spec.ID, "err", err)
 	for _, t := range o.tickets() {
 		s.tell(t, OfferGone{Offer: o.id, Reason: GoneLapsed})
 		s.tell(t, Unqueued{Reason: UnqueueLapsed})
@@ -471,7 +428,7 @@ func (s *cases) open(ctx context.Context, spec model.Spec, o *offer) {
 }
 
 // Match lapses the offers past their time, then matches each mode's waiting tickets, oldest first: one a side in pairs, round modes' teams in sides, and a battle's dealt; every offer's bots within the room bots.most leaves beside the bots running, offered and opening.
-func (s *cases) Match(now time.Time) {
+func (s *Module) Match(now time.Time) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, o := range s.offersByAge() {
@@ -482,7 +439,7 @@ func (s *cases) Match(now time.Time) {
 			s.tell(t, Unqueued{Reason: UnqueueLapsed, By: o.silent(t)})
 		}
 	}
-	s.room = s.rules.Bots.Most - s.d.World.Bots() - s.openingBots
+	s.room = s.rules.Bots.Most - s.world.Bots() - s.openingBots
 	for _, o := range s.offers {
 		s.room -= o.bots()
 	}
@@ -506,7 +463,7 @@ func (s *cases) Match(now time.Time) {
 }
 
 // pair pairs each waiting ticket, oldest first, with the nearest in mu within both their windows, and one waiting past bots_after with a bot. The caller holds mu.
-func (s *cases) pair(waiting []*ticket, now time.Time) {
+func (s *Module) pair(waiting []*ticket, now time.Time) {
 	for _, a := range waiting {
 		if a.offer != nil {
 			continue
@@ -531,7 +488,7 @@ func (s *cases) pair(waiting []*ticket, now time.Time) {
 }
 
 // teams builds, for each waiting ticket oldest first, a match of the tickets within each other's windows, oldest first and parties whole: two full sides at the split that best balances their mean mu, or, once it has waited bots_after, the players found with bots in the places left. The caller holds mu.
-func (s *cases) teams(waiting []*ticket, now time.Time) {
+func (s *Module) teams(waiting []*ticket, now time.Time) {
 	team := waiting[0].mode.Team
 	for _, a := range waiting {
 		if a.offer != nil {
@@ -559,7 +516,7 @@ func (s *cases) teams(waiting []*ticket, now time.Time) {
 }
 
 // battle deals a battle once its waiting tickets hold both sides, or the oldest has waited bots_after: the oldest that fit both sides, parties whole, as deal sides them, with bots in the places left. It's an open queue, with no windows. The caller holds mu.
-func (s *cases) battle(waiting []*ticket, now time.Time) {
+func (s *Module) battle(waiting []*ticket, now time.Time) {
 	mode := waiting[0].mode
 	if players(waiting) < 2*mode.Team && now.Sub(waiting[0].joined) < s.rules.Queue.BotsAfter {
 		return
@@ -599,7 +556,7 @@ func deal(ts []*ticket, team int) [2][]*ticket {
 }
 
 // near reports whether b is within the window of every ticket in group, and each within b's.
-func (s *cases) near(b *ticket, group []*ticket, now time.Time) bool {
+func (s *Module) near(b *ticket, group []*ticket, now time.Time) bool {
 	return !slices.ContainsFunc(group, func(t *ticket) bool {
 		return math.Abs(b.mu()-t.mu()) > min(s.window(b, now), s.window(t, now))
 	})
@@ -641,7 +598,7 @@ func meanMu(ts []*ticket) float64 {
 	return sum / float64(n)
 }
 
-func (s *cases) offersByAge() []*offer {
+func (s *Module) offersByAge() []*offer {
 	out := make([]*offer, 0, len(s.offers))
 	for _, o := range s.offers {
 		out = append(out, o)
@@ -651,13 +608,13 @@ func (s *cases) offersByAge() []*offer {
 }
 
 // window is how far in mu t reaches after waiting since it joined.
-func (s *cases) window(t *ticket, now time.Time) float64 {
+func (s *Module) window(t *ticket, now time.Time) float64 {
 	w := s.rules.Queue.Window
 	return min(w.Start+w.PerSecond*now.Sub(t.joined).Seconds(), w.Most)
 }
 
 // offer makes an offer of sides, with bots in the places left, and tells each player; with no room for its bots, its tickets wait, each told once that it waits and again before its offer. A match of players alone never waits. The caller holds mu.
-func (s *cases) offer(mode gamedata.PvpMode, sides [2][]*ticket, now time.Time) {
+func (s *Module) offer(mode gamedata.PvpMode, sides [2][]*ticket, now time.Time) {
 	o := &offer{
 		id:    uuidv7.NewString(),
 		mode:  mode,
@@ -687,7 +644,7 @@ func (s *cases) offer(mode gamedata.PvpMode, sides [2][]*ticket, now time.Time) 
 }
 
 // spec is the match an accepted offer opens: each side's players, then bots in its places left, of the tier nearest its players' mean mu − sigma, else the other side's, with no class past the mode's cap on a side and every name unlike anyone's in it. A team mode's leaver's stand-in takes the tier nearest all the players'. The caller holds mu.
-func (s *cases) spec(o *offer) model.Spec {
+func (s *Module) spec(o *offer) model.Spec {
 	spec := model.Spec{ID: kernel.NewMatchID(), Mode: o.mode.ID}
 	var names []string
 	var classes [2][]kernel.Class
@@ -727,7 +684,7 @@ func mean(xs []float64) float64 {
 }
 
 // tierNear is the bot tier whose mu is nearest mu.
-func (s *cases) tierNear(mu float64) gamedata.BotTier {
+func (s *Module) tierNear(mu float64) gamedata.BotTier {
 	tiers := s.rules.Bots.Tiers
 	return slices.MinFunc(
 		tiers,
@@ -736,7 +693,7 @@ func (s *cases) tierNear(mu float64) gamedata.BotTier {
 }
 
 // bot is a bot of tier: a random promoted class its side holds fewer than most of, one of its builds, and a name not in taken.
-func (s *cases) bot(tier gamedata.BotTier, taken []string, side []kernel.Class, most int) *model.Bot {
+func (s *Module) bot(tier gamedata.BotTier, taken []string, side []kernel.Class, most int) *model.Bot {
 	classes := make([]kernel.Class, 0, len(s.rules.Bots.Builds))
 	for c := range s.rules.Bots.Builds {
 		if count(side, c) < most {
@@ -744,7 +701,7 @@ func (s *cases) bot(tier gamedata.BotTier, taken []string, side []kernel.Class, 
 		}
 	}
 	slices.Sort(classes)
-	class := classes[s.d.Rand.IntN(len(classes))]
+	class := classes[s.rand.IntN(len(classes))]
 	builds := s.rules.Bots.Builds[class]
 	free := slices.DeleteFunc(
 		slices.Clone(s.rules.Bots.Names),
@@ -752,10 +709,10 @@ func (s *cases) bot(tier gamedata.BotTier, taken []string, side []kernel.Class, 
 	)
 	return &model.Bot{
 		ID:    kernel.NewCharacterID(),
-		Name:  free[s.d.Rand.IntN(len(free))],
+		Name:  free[s.rand.IntN(len(free))],
 		Class: class,
 		Tier:  tier.ID,
-		Bar:   builds[s.d.Rand.IntN(len(builds))].Bar,
+		Bar:   builds[s.rand.IntN(len(builds))].Bar,
 	}
 }
 
@@ -770,10 +727,10 @@ func count(of []kernel.Class, c kernel.Class) int {
 }
 
 // Record stores a match's outcome and its ratings once, then tells each of its players how it went; a store that keeps failing leaves it unrated.
-func (s *cases) Record(ctx context.Context, r model.Result) {
-	mode, ok := s.d.Data.PvpMode(r.Mode)
+func (s *Module) Record(ctx context.Context, r model.Result) {
+	mode, ok := s.data.PvpMode(r.Mode)
 	if !ok {
-		s.d.Logger.ErrorContext(ctx, "an outcome of no mode", "match_id", r.Match, "mode", r.Mode)
+		s.log.ErrorContext(ctx, "an outcome of no mode", "match_id", r.Match, "mode", r.Mode)
 		return
 	}
 	var characters []kernel.CharacterID
@@ -797,14 +754,14 @@ func (s *cases) Record(ctx context.Context, r model.Result) {
 	}
 	match := model.Match{ID: r.Match, Mode: mode.ID, Started: r.Started, Ended: r.Ended, Winner: r.Winner}
 	fighters, err := backoff.Retry(ctx, func() ([]model.Fighter, error) {
-		fighters, err := s.d.Store.Record(ctx, match, characters, rate)
+		fighters, err := s.store.Record(ctx, match, characters, rate)
 		if err != nil && !errors.Is(err, transient.ErrUnavailable) {
 			return nil, backoff.Permanent(err)
 		}
 		return fighters, err
 	}, backoff.WithMaxElapsedTime(recordFor))
 	if err != nil {
-		s.d.Logger.ErrorContext(
+		s.log.ErrorContext(
 			ctx,
 			"a match's outcome wasn't stored; it goes unrated",
 			"match_id",
@@ -834,9 +791,9 @@ func (s *cases) Record(ctx context.Context, r model.Result) {
 					Away:    f.Away,
 				}
 				if f.Away {
-					s.d.Notifier.TellAway(f.Character, ended, r.Match)
+					s.pushAway(f.Character, ended, r.Match)
 				} else {
-					s.d.Notifier.Tell(f.Character, ended)
+					s.push(f.Character, ended)
 				}
 			}
 		}
@@ -860,9 +817,9 @@ func (s *cases) Record(ctx context.Context, r model.Result) {
 }
 
 // grantWins gives a winner's account the pieces of each feat their wins over every mode reach, and tells them of those new to it (outfits.md section 4), retrying till ctx ends; one lost to a failure comes with their next win's, which asks again.
-func (s *cases) grantWins(ctx context.Context, f model.Fighter) {
+func (s *Module) grantWins(ctx context.Context, f model.Fighter) {
 	var feats []gamedata.Feat
-	for _, ft := range s.d.Data.Feats() {
+	for _, ft := range s.data.Feats() {
 		if ft.When.PvpWins > 0 {
 			feats = append(feats, ft)
 		}
@@ -877,9 +834,9 @@ func (s *cases) grantWins(ctx context.Context, f model.Fighter) {
 		}
 		if err == nil {
 			var c model.Character
-			if c, err = s.d.Characters.Character(ctx, f.Character); err == nil {
+			if c, err = s.characters.Character(ctx, f.Character); err == nil {
 				var added []model.FeatPiece
-				if added, err = s.d.Items.GrantFeatPieces(ctx, c.Account, pieces); err == nil {
+				if added, err = s.items.GrantFeatPieces(ctx, c.Account, pieces); err == nil {
 					return added, nil
 				}
 			}
@@ -890,7 +847,7 @@ func (s *cases) grantWins(ctx context.Context, f model.Fighter) {
 		return nil, err
 	}, backoff.WithMaxElapsedTime(0))
 	if err != nil {
-		s.d.Logger.ErrorContext(
+		s.log.ErrorContext(
 			ctx,
 			"a win feat's piece wasn't granted; the next win grants it",
 			"character_id",
@@ -901,17 +858,17 @@ func (s *cases) grantWins(ctx context.Context, f model.Fighter) {
 		return
 	}
 	if len(added) > 0 {
-		s.d.Notifier.Tell(f.Character, PiecesAdded{Feats: added})
+		s.push(f.Character, PiecesAdded{Feats: added})
 	}
 }
 
 // winPieces is the pieces of each of feats the character's wins over every mode, this match's counted, reach.
-func (s *cases) winPieces(
+func (s *Module) winPieces(
 	ctx context.Context,
 	id kernel.CharacterID,
 	feats []gamedata.Feat,
 ) ([]model.FeatPiece, error) {
-	ratings, err := s.d.Store.Ratings(ctx, id)
+	ratings, err := s.store.Ratings(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -922,7 +879,7 @@ func (s *cases) winPieces(
 	var pieces []model.FeatPiece
 	for _, ft := range feats {
 		if ft.When.PvpWins <= wins {
-			for _, p := range s.d.Data.FeatPieces(ft.ID) {
+			for _, p := range s.data.FeatPieces(ft.ID) {
 				pieces = append(pieces, model.FeatPiece{Piece: p, Feat: ft.ID})
 			}
 		}
@@ -931,14 +888,14 @@ func (s *cases) winPieces(
 }
 
 // grantRanks gives the fighter's account the piece of each rank their shown rating reaches, once they're placed, and tells them of those new to it (outfits.md section 4), retrying till ctx ends; one lost to a failure comes with their next rated match's.
-func (s *cases) grantRanks(ctx context.Context, f model.Fighter) {
+func (s *Module) grantRanks(ctx context.Context, f model.Fighter) {
 	if f.After.Matches < s.rules.Rating.Placement {
 		return // placing: no rank yet
 	}
 	shown := s.shown(f.After)
 	var pieces []model.RankPiece
 	for _, r := range s.rules.Ranks {
-		if p, ok := s.d.Data.RankPiece(r.ID); ok && shown >= r.From {
+		if p, ok := s.data.RankPiece(r.ID); ok && shown >= r.From {
 			pieces = append(pieces, model.RankPiece{Piece: p.ID, Rank: r.ID})
 		}
 	}
@@ -946,10 +903,10 @@ func (s *cases) grantRanks(ctx context.Context, f model.Fighter) {
 		return
 	}
 	added, err := backoff.Retry(ctx, func() ([]model.RankPiece, error) {
-		c, err := s.d.Characters.Character(ctx, f.Character)
+		c, err := s.characters.Character(ctx, f.Character)
 		if err == nil {
 			var added []model.RankPiece
-			if added, err = s.d.Items.GrantRankPieces(ctx, c.Account, pieces); err == nil {
+			if added, err = s.items.GrantRankPieces(ctx, c.Account, pieces); err == nil {
 				return added, nil
 			}
 		}
@@ -959,7 +916,7 @@ func (s *cases) grantRanks(ctx context.Context, f model.Fighter) {
 		return nil, err
 	}, backoff.WithMaxElapsedTime(0))
 	if err != nil {
-		s.d.Logger.ErrorContext(
+		s.log.ErrorContext(
 			ctx,
 			"a rank's piece wasn't granted; the next rated match grants it",
 			"character_id",
@@ -970,7 +927,7 @@ func (s *cases) grantRanks(ctx context.Context, f model.Fighter) {
 		return
 	}
 	if len(added) > 0 {
-		s.d.Notifier.Tell(f.Character, PiecesAdded{Pieces: added})
+		s.push(f.Character, PiecesAdded{Pieces: added})
 	}
 }
 
@@ -983,7 +940,7 @@ func outcomeFor(f model.Outcome, winner, side int) Outcome {
 }
 
 // rate is what r does to the characters' ratings, from before: bots take part at their tier's mu and a sigma of 1, and keep it. A leaver is rated as their side losing; their side by the outcome, the stand-in that took their place counted at their rating. An unrated mode's rows count the record alone: mu and sigma stay, and they're never placed.
-func (s *cases) rate(r model.Result, rated bool, before map[kernel.CharacterID]model.Rating) model.Rated {
+func (s *Module) rate(r model.Result, rated bool, before map[kernel.CharacterID]model.Rating) model.Rated {
 	var sides [2][]rating.Rating
 	for k, side := range r.Sides {
 		for _, f := range side {
@@ -1053,7 +1010,7 @@ func (s *cases) rate(r model.Result, rated bool, before map[kernel.CharacterID]m
 }
 
 // ratingIn is a fighter's rating going into the match.
-func (s *cases) ratingIn(f model.Outcome, before map[kernel.CharacterID]model.Rating) rating.Rating {
+func (s *Module) ratingIn(f model.Outcome, before map[kernel.CharacterID]model.Rating) rating.Rating {
 	if f.Character.IsZero() {
 		for _, t := range s.rules.Bots.Tiers {
 			if t.ID == f.Tier {
@@ -1077,7 +1034,7 @@ func outcomeOf(winner, side int) Outcome {
 }
 
 // change is the shown rating and rank before and after, and the placement matches left.
-func (s *cases) change(before, after model.Rating) *RatingChange {
+func (s *Module) change(before, after model.Rating) *RatingChange {
 	b, a := s.shown(before), s.shown(after)
 	return &RatingChange{
 		Before:        b,
@@ -1089,13 +1046,13 @@ func (s *cases) change(before, after model.Rating) *RatingChange {
 }
 
 // shown is a rating as one number, by pvp.yaml's rule.
-func (s *cases) shown(rt model.Rating) int {
+func (s *Module) shown(rt model.Rating) int {
 	sh := s.rules.Rating.Shown
 	return rating.Shown(rating.Rating{Mu: rt.Mu, Sigma: rt.Sigma}, sh.Base, sh.PerPoint)
 }
 
 // rankOf is the rank a shown rating is in: the highest it reaches.
-func (s *cases) rankOf(shown int) string {
+func (s *Module) rankOf(shown int) string {
 	rank := s.rules.Ranks[0].ID
 	for _, r := range s.rules.Ranks {
 		if shown >= r.From {
