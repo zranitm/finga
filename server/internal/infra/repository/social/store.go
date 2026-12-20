@@ -34,7 +34,7 @@ func New() *Store {
 }
 
 // InTx runs fn on staged writes and applies them only if fn returns nil.
-func (s *Store) InTx(_ context.Context, fn func(application.PartyTx) error) error {
+func (s *Store) InTx(_ context.Context, fn func(application.Tx) error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	tx := &memoryTx{

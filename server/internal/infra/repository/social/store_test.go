@@ -29,7 +29,7 @@ func TestMemoryCommitsOnlyWhatSucceeds(t *testing.T) {
 	}
 
 	t.Run("a failed transaction leaves nothing behind", func(t *testing.T) {
-		err := s.InTx(ctx, func(tx application.PartyTx) error {
+		err := s.InTx(ctx, func(tx application.Tx) error {
 			tx.PutMember(model.Member{ID: ayla, Name: "Ayla"})
 			tx.PutParty(party)
 			tx.PutInvite(model.Invite{ID: inviteID, From: ayla, To: robin})
@@ -44,7 +44,7 @@ func TestMemoryCommitsOnlyWhatSucceeds(t *testing.T) {
 		if !errors.Is(err, errAbort) {
 			t.Fatalf("err = %v", err)
 		}
-		view(t, s, func(tx application.PartyTx) {
+		view(t, s, func(tx application.Tx) {
 			_, member := tx.Member(ayla)
 			_, inParty := tx.PartyOf(ayla)
 			_, invited := tx.Invite(inviteID)
@@ -55,12 +55,12 @@ func TestMemoryCommitsOnlyWhatSucceeds(t *testing.T) {
 		})
 	})
 	t.Run("a successful one lands, found by any member", func(t *testing.T) {
-		update(t, s, func(tx application.PartyTx) {
+		update(t, s, func(tx application.Tx) {
 			tx.PutMember(model.Member{ID: ayla, Name: "Ayla", Online: true})
 			tx.PutParty(party)
 			tx.PutInvite(model.Invite{ID: inviteID, From: ayla, To: robin})
 		})
-		view(t, s, func(tx application.PartyTx) {
+		view(t, s, func(tx application.Tx) {
 			for _, id := range []kernel.CharacterID{ayla, robin} {
 				if p, ok := tx.PartyOf(id); !ok || p.ID != partyID || len(p.Members) != 2 {
 					t.Fatalf("party of %s: %+v %v", id, p, ok)
@@ -78,7 +78,7 @@ func TestMemoryCommitsOnlyWhatSucceeds(t *testing.T) {
 		})
 	})
 	t.Run("a member the party no longer lists is no longer found by it", func(t *testing.T) {
-		update(t, s, func(tx application.PartyTx) {
+		update(t, s, func(tx application.Tx) {
 			p, _ := tx.PartyOf(ayla)
 			p.Members = p.Members[:1]
 			tx.PutParty(p)
@@ -86,7 +86,7 @@ func TestMemoryCommitsOnlyWhatSucceeds(t *testing.T) {
 				t.Error("inside the transaction, Robin still finds the party he left")
 			}
 		})
-		view(t, s, func(tx application.PartyTx) {
+		view(t, s, func(tx application.Tx) {
 			if _, ok := tx.PartyOf(robin); ok {
 				t.Fatal("Robin still finds the party he left")
 			}
@@ -96,22 +96,22 @@ func TestMemoryCommitsOnlyWhatSucceeds(t *testing.T) {
 		})
 	})
 	t.Run("reads are copies", func(t *testing.T) {
-		view(t, s, func(tx application.PartyTx) {
+		view(t, s, func(tx application.Tx) {
 			p, _ := tx.PartyOf(ayla)
 			p.Members[0].Name = "changed"
 		})
-		view(t, s, func(tx application.PartyTx) {
+		view(t, s, func(tx application.Tx) {
 			if p, _ := tx.PartyOf(ayla); p.Members[0].Name != "Ayla" {
 				t.Fatal("changing a read changed the store")
 			}
 		})
 	})
 	t.Run("deleting a party and an invite removes them for everyone", func(t *testing.T) {
-		update(t, s, func(tx application.PartyTx) {
+		update(t, s, func(tx application.Tx) {
 			tx.DeleteParty(partyID)
 			tx.DeleteInvite(inviteID)
 		})
-		view(t, s, func(tx application.PartyTx) {
+		view(t, s, func(tx application.Tx) {
 			_, inParty := tx.PartyOf(ayla)
 			_, invited := tx.Invite(inviteID)
 			if inParty || invited || len(tx.Parties()) != 0 || len(tx.Invites()) != 0 {
@@ -121,27 +121,27 @@ func TestMemoryCommitsOnlyWhatSucceeds(t *testing.T) {
 	})
 	t.Run("join orders keep increasing across transactions", func(t *testing.T) {
 		var first, second uint64
-		update(t, s, func(tx application.PartyTx) { first = tx.NextJoinOrder() })
-		update(t, s, func(tx application.PartyTx) { second = tx.NextJoinOrder() })
+		update(t, s, func(tx application.Tx) { first = tx.NextJoinOrder() })
+		update(t, s, func(tx application.Tx) { second = tx.NextJoinOrder() })
 		if first == 0 || second <= first {
 			t.Fatalf("join orders %d then %d", first, second)
 		}
 	})
 }
 
-func update(t *testing.T, s *repository.Store, fn func(application.PartyTx)) {
+func update(t *testing.T, s *repository.Store, fn func(application.Tx)) {
 	t.Helper()
-	if err := s.InTx(context.Background(), func(tx application.PartyTx) error { fn(tx); return nil }); err != nil {
+	if err := s.InTx(context.Background(), func(tx application.Tx) error { fn(tx); return nil }); err != nil {
 		t.Fatal(err)
 	}
 }
 
 // view reads in a transaction it then aborts, so it never changes the store.
-func view(t *testing.T, s *repository.Store, fn func(application.PartyTx)) {
+func view(t *testing.T, s *repository.Store, fn func(application.Tx)) {
 	t.Helper()
 	if err := s.InTx(
 		context.Background(),
-		func(tx application.PartyTx) error { fn(tx); return errAbort },
+		func(tx application.Tx) error { fn(tx); return errAbort },
 	); !errors.Is(
 		err,
 		errAbort,
@@ -154,11 +154,11 @@ func TestMemoryDeletesAMemberOnlyOnCommit(t *testing.T) {
 	ctx := t.Context()
 	s := repository.New()
 	ayla, robin := kernel.NewCharacterID(), kernel.NewCharacterID()
-	update(t, s, func(tx application.PartyTx) {
+	update(t, s, func(tx application.Tx) {
 		tx.PutMember(model.Member{ID: ayla, Name: "Ayla"})
 		tx.PutMember(model.Member{ID: robin, Name: "Robin"})
 	})
-	err := s.InTx(ctx, func(tx application.PartyTx) error {
+	err := s.InTx(ctx, func(tx application.Tx) error {
 		tx.DeleteMember(ayla)
 		if _, ok := tx.Member(ayla); ok || len(tx.Members()) != 1 {
 			t.Error("inside the transaction, the deleted member is still there")
@@ -168,13 +168,13 @@ func TestMemoryDeletesAMemberOnlyOnCommit(t *testing.T) {
 	if !errors.Is(err, errAbort) {
 		t.Fatalf("err = %v", err)
 	}
-	view(t, s, func(tx application.PartyTx) {
+	view(t, s, func(tx application.Tx) {
 		if _, ok := tx.Member(ayla); !ok || len(tx.Members()) != 2 {
 			t.Fatal("a failed transaction's delete landed")
 		}
 	})
-	update(t, s, func(tx application.PartyTx) { tx.DeleteMember(ayla) })
-	view(t, s, func(tx application.PartyTx) {
+	update(t, s, func(tx application.Tx) { tx.DeleteMember(ayla) })
+	view(t, s, func(tx application.Tx) {
 		if _, ok := tx.Member(ayla); ok || len(tx.Members()) != 1 || tx.Members()[0].ID != robin {
 			t.Fatalf("after the delete: %+v", tx.Members())
 		}

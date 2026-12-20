@@ -26,7 +26,7 @@ func newFakeStore() *fakeStore {
 	}
 }
 
-func (s *fakeStore) InTx(_ context.Context, fn func(application.PartyTx) error) error {
+func (s *fakeStore) InTx(_ context.Context, fn func(application.Tx) error) error {
 	if s.fail != nil {
 		return s.fail
 	}

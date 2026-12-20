@@ -53,7 +53,7 @@ func (m *Module) Register(ctx context.Context, in Credentials) (Account, error) 
 		return Account{}, busy(err)
 	}
 	a := model.NewAccount{ID: kernel.NewAccountID(), Username: in.Username, PasswordHash: hash}
-	created, err := m.store.Accounts().Insert(ctx, a)
+	created, err := m.store.InsertAccount(ctx, a)
 	if err != nil {
 		return Account{}, err
 	}
@@ -124,7 +124,7 @@ func (m *Module) rehash(ctx context.Context, creds model.Credentials, pw string)
 	if err != nil {
 		return err
 	}
-	return m.store.Accounts().ReplaceHash(ctx, creds.Account.ID, creds.PasswordHash, hash)
+	return m.store.ReplacePasswordHash(ctx, creds.Account.ID, creds.PasswordHash, hash)
 }
 
 // issue starts a session and returns its token, replacing older sessions under the account lock; a unique-index race retries once.
@@ -141,14 +141,14 @@ func (m *Module) issue(ctx context.Context, accountID kernel.AccountID) (string,
 		ExpiresAt: m.expiry(now, now),
 	}
 	for attempt := 0; ; attempt++ {
-		err = m.store.InTx(ctx, func(uow UnitOfWork) error {
-			if err := uow.Accounts().Lock(ctx, session.AccountID); err != nil {
+		err = m.store.InTx(ctx, func(tx Tx) error {
+			if err := tx.LockAccount(ctx, session.AccountID); err != nil {
 				return err
 			}
-			if err := uow.Sessions().RevokeAll(ctx, session.AccountID, now); err != nil {
+			if err := tx.RevokeSessions(ctx, session.AccountID, now); err != nil {
 				return err
 			}
-			return uow.Sessions().Insert(ctx, session)
+			return tx.InsertSession(ctx, session)
 		})
 		if errors.Is(err, kernel.ErrSessionRace) && attempt < loginMaxRetries {
 			continue
@@ -207,7 +207,7 @@ func (m *Module) Rotate(ctx context.Context, sessionID kernel.SessionID) (string
 		return "", err
 	}
 	now := time.Now()
-	if err = m.store.Sessions().Rotate(ctx, sessionID, hash, now); err != nil {
+	if err = m.store.RotateSession(ctx, sessionID, hash, now); err != nil {
 		if errors.Is(err, kernel.ErrAccountNotFound) {
 			return "", kernel.ErrUnauthenticated
 		}
@@ -239,7 +239,7 @@ func (m *Module) Revoke(ctx context.Context, sessionID kernel.SessionID) error {
 // RevokeAll logs out everywhere.
 func (m *Module) RevokeAll(ctx context.Context, accountID kernel.AccountID) error {
 	now := time.Now()
-	if err := m.store.Sessions().RevokeAll(ctx, accountID, now); err != nil {
+	if err := m.store.RevokeSessions(ctx, accountID, now); err != nil {
 		return err
 	}
 	m.push.Push(kernel.ToAccount(accountID), Revoked{Account: accountID, Reason: RevokeLogout})
@@ -247,7 +247,7 @@ func (m *Module) RevokeAll(ctx context.Context, accountID kernel.AccountID) erro
 }
 
 func (m *Module) revoke(ctx context.Context, id kernel.SessionID, now time.Time, reason RevokeReason) error {
-	if err := m.store.Sessions().Revoke(ctx, id, now); err != nil {
+	if err := m.store.RevokeSession(ctx, id, now); err != nil {
 		return err
 	}
 	m.push.Push(kernel.ToSession(id), SessionRevoked{Session: id, Reason: reason})
@@ -256,7 +256,7 @@ func (m *Module) revoke(ctx context.Context, id kernel.SessionID, now time.Time,
 
 // PruneSessions deletes at most limit sessions that ended, revoked or expired, before before; it reports how many.
 func (m *Module) PruneSessions(ctx context.Context, before time.Time, limit int) (int64, error) {
-	return m.store.Sessions().DeleteEnded(ctx, before, limit)
+	return m.store.DeleteEndedSessions(ctx, before, limit)
 }
 
 // expiry is the idle period from now, capped at the lifetime from creation.
@@ -278,7 +278,7 @@ func (m *Module) extend(ctx context.Context, session model.Session, now time.Tim
 	if !until.After(session.ExpiresAt) {
 		return nil
 	}
-	return m.store.Sessions().Extend(ctx, session.ID, until)
+	return m.store.ExtendSession(ctx, session.ID, until)
 }
 
 // Settings reads an account's settings.
@@ -291,7 +291,7 @@ func (m *Module) UpdateSettings(ctx context.Context, id kernel.AccountID, st Set
 	if err := st.Check(); err != nil {
 		return err
 	}
-	return m.store.Accounts().UpdateSettings(ctx, id, st)
+	return m.store.UpdateSettings(ctx, id, st)
 }
 
 func newToken() (token string, hash []byte, err error) {

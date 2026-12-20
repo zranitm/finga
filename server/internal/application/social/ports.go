@@ -10,11 +10,11 @@ import (
 // PartyStore keeps who has been online, the parties and the pending invites.
 type PartyStore interface {
 	// InTx runs fn atomically: its writes land only if fn returns nil and no store call failed.
-	InTx(ctx context.Context, fn func(tx PartyTx) error) error
+	InTx(ctx context.Context, fn func(tx Tx) error) error
 }
 
-// PartyTx reads and writes inside one InTx; a store failure is kept and returned by InTx.
-type PartyTx interface {
+// Tx reads and writes inside one InTx; a store failure is kept and returned by InTx.
+type Tx interface {
 	Member(id kernel.CharacterID) (model.Member, bool)
 	PutMember(m model.Member)
 	DeleteMember(id kernel.CharacterID)

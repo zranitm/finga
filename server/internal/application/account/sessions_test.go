@@ -266,6 +266,24 @@ func TestLoginIssuesATokenAndStoresOnlyItsHash(t *testing.T) {
 	})
 }
 
+// A login locks the account, ends its other sessions and starts the new one in one transaction, and writes nothing outside it.
+func TestALoginWritesInOneTransaction(t *testing.T) {
+	ctx := context.Background()
+	store := newFakeStore()
+	svc := newModule(t, store)
+	register(t, svc, "alice", "correct horse")
+	tx, alone := store.txCount, store.aloneCount
+	if _, err := svc.Login(ctx, application.Credentials{Username: "alice", Password: "correct horse"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := store.txCount - tx; got != 1 {
+		t.Fatalf("a login opened %d transactions, want 1", got)
+	}
+	if got := store.aloneCount - alone; got != 0 {
+		t.Fatalf("a login made %d writes outside its transaction", got)
+	}
+}
+
 func TestValidateFailsTheSameWayForEveryBadToken(t *testing.T) {
 	ctx := context.Background()
 	login := func(t *testing.T, svc *application.Module) string {

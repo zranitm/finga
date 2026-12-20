@@ -33,9 +33,9 @@ func New(pool *pgxpool.Pool, obs dbx.Observer) *Store {
 }
 
 // InTx runs fn in one transaction; fn may run more than once, so it must have no outside effects.
-func (p *Store) InTx(ctx context.Context, fn func(uow application.UnitOfWork) error) error {
-	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
-		return fn(unitOfWork{q: db.New(tx), now: dbx.Now()})
+func (p *Store) InTx(ctx context.Context, fn func(tx application.Tx) error) error {
+	err := dbx.InTx(ctx, p.pool, func(pt pgx.Tx) error {
+		return fn(repo{q: db.New(pt), now: dbx.Now()})
 	}, dbx.Observed(p.obs))
 	return failures.Classify(err)
 }
@@ -199,25 +199,24 @@ func toCharacter(r db.Character) model.Character {
 	}
 }
 
-// Saves is the single-statement writes bound to the pool, stamped at this call.
-func (p *Store) Saves() application.Saves { return repo{q: p.q, now: dbx.Now()} }
-
-// unitOfWork stamps every row it writes with now, the transaction's time on the app's clock.
-type unitOfWork struct {
-	q   *db.Queries
-	now dbx.Stamp
+// SaveWaypoints adds the waypoints the character has not found yet.
+func (p *Store) SaveWaypoints(ctx context.Context, id kernel.CharacterID, found []model.Waypoint) error {
+	return repo{q: p.q, now: dbx.Now()}.SaveWaypoints(ctx, id, found)
 }
 
-// Characters is the character repository bound to the transaction.
-func (u unitOfWork) Characters() application.Repository { return repo(u) }
+// SetSkillBar stores the account's character's skill bar.
+func (p *Store) SetSkillBar(ctx context.Context, id kernel.CharacterID, account kernel.AccountID, bar []string) error {
+	return repo{q: p.q, now: dbx.Now()}.SetSkillBar(ctx, id, account, bar)
+}
 
+// repo is every write of the module, stamping each row with now: the transaction's time on the app's clock, or the call's for a Store write.
 type repo struct {
 	q   *db.Queries
 	now dbx.Stamp
 }
 
-// CountLocked takes the account's advisory lock, then counts its characters.
-func (r repo) CountLocked(ctx context.Context, account kernel.AccountID) (int, error) {
+// CountCharactersLocked takes the account's advisory lock, then counts its characters.
+func (r repo) CountCharactersLocked(ctx context.Context, account kernel.AccountID) (int, error) {
 	if err := r.q.LockAccountCharacters(ctx, account.String()); err != nil {
 		return 0, failures.Classify(err)
 	}
@@ -225,8 +224,8 @@ func (r repo) CountLocked(ctx context.Context, account kernel.AccountID) (int, e
 	return int(n), failures.Classify(err)
 }
 
-// Insert adds a character row and returns it as stored.
-func (r repo) Insert(ctx context.Context, c model.Character) (model.Character, error) {
+// InsertCharacter adds a character row and returns it as stored.
+func (r repo) InsertCharacter(ctx context.Context, c model.Character) (model.Character, error) {
 	row, err := r.q.InsertCharacter(ctx, db.InsertCharacterParams{
 		ID:        uuid.UUID(c.ID),
 		AccountID: uuid.UUID(c.AccountID),

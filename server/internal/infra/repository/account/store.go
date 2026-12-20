@@ -31,9 +31,9 @@ func New(pool *pgxpool.Pool, obs dbx.Observer) *Store {
 }
 
 // InTx runs fn in one transaction; fn may be retried, so it must have no outside side effects.
-func (p *Store) InTx(ctx context.Context, fn func(uow application.UnitOfWork) error) error {
-	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
-		return fn(unitOfWork{q: db.New(tx), now: dbx.Now()})
+func (p *Store) InTx(ctx context.Context, fn func(tx application.Tx) error) error {
+	err := dbx.InTx(ctx, p.pool, func(pt pgx.Tx) error {
+		return fn(writes{q: db.New(pt), now: dbx.Now()})
 	}, dbx.Observed(p.obs))
 	return failures.Classify(err)
 }
@@ -85,31 +85,67 @@ func (p *Store) Settings(ctx context.Context, id kernel.AccountID) (model.Settin
 	return s, nil
 }
 
-// Accounts is the single-statement account writes bound to the pool, stamped at this call.
-func (p *Store) Accounts() application.Writes { return accountRepo{q: p.q, now: dbx.Now()} }
-
-// Sessions is the single-statement session writes bound to the pool, stamped at this call.
-func (p *Store) Sessions() application.SessionWrites { return sessionRepo{q: p.q, now: dbx.Now()} }
-
-// unitOfWork stamps every row it writes with now, the transaction's time on the app's clock.
-type unitOfWork struct {
+// writes is every write of the module, stamping each row with now: the transaction's time on the app's clock, or the call's for a Store write.
+type writes struct {
 	q   *db.Queries
 	now dbx.Stamp
 }
 
-// Accounts is the account repository bound to the transaction.
-func (u unitOfWork) Accounts() application.Repository { return accountRepo(u) }
+// at is the writes of one Store call, stamped now.
+func (p *Store) at() writes { return writes{q: p.q, now: dbx.Now()} }
 
-// Sessions is the session repository bound to the transaction.
-func (u unitOfWork) Sessions() application.SessionRepository { return sessionRepo(u) }
-
-type accountRepo struct {
-	q   *db.Queries
-	now dbx.Stamp
+// InsertAccount adds an account row and returns its created_at.
+func (p *Store) InsertAccount(ctx context.Context, a model.NewAccount) (time.Time, error) {
+	return p.at().InsertAccount(ctx, a)
 }
 
-// Insert adds an account row and returns its created_at.
-func (r accountRepo) Insert(ctx context.Context, a model.NewAccount) (time.Time, error) {
+// LockAccount takes the account row lock; it holds only for the statement, so it serialises nothing outside a transaction.
+func (p *Store) LockAccount(ctx context.Context, id kernel.AccountID) error {
+	return p.at().LockAccount(ctx, id)
+}
+
+// UpdateSettings replaces the settings JSON.
+func (p *Store) UpdateSettings(ctx context.Context, id kernel.AccountID, s model.Settings) error {
+	return p.at().UpdateSettings(ctx, id, s)
+}
+
+// ReplacePasswordHash swaps the password hash while it is still old.
+func (p *Store) ReplacePasswordHash(ctx context.Context, id kernel.AccountID, old, hash string) error {
+	return p.at().ReplacePasswordHash(ctx, id, old, hash)
+}
+
+// InsertSession adds a session row.
+func (p *Store) InsertSession(ctx context.Context, s model.Session) error {
+	return p.at().InsertSession(ctx, s)
+}
+
+// RevokeSessions ends every active session of the account.
+func (p *Store) RevokeSessions(ctx context.Context, accountID kernel.AccountID, at time.Time) error {
+	return p.at().RevokeSessions(ctx, accountID, at)
+}
+
+// RevokeSession ends one session.
+func (p *Store) RevokeSession(ctx context.Context, id kernel.SessionID, at time.Time) error {
+	return p.at().RevokeSession(ctx, id, at)
+}
+
+// RotateSession retires the current token and installs a new hash.
+func (p *Store) RotateSession(ctx context.Context, id kernel.SessionID, newHash []byte, at time.Time) error {
+	return p.at().RotateSession(ctx, id, newHash, at)
+}
+
+// ExtendSession moves the expiry.
+func (p *Store) ExtendSession(ctx context.Context, id kernel.SessionID, until time.Time) error {
+	return p.at().ExtendSession(ctx, id, until)
+}
+
+// DeleteEndedSessions deletes the sessions over since before, oldest first, limit at a time.
+func (p *Store) DeleteEndedSessions(ctx context.Context, before time.Time, limit int) (int64, error) {
+	return p.at().DeleteEndedSessions(ctx, before, limit)
+}
+
+// InsertAccount adds an account row and returns its created_at.
+func (r writes) InsertAccount(ctx context.Context, a model.NewAccount) (time.Time, error) {
 	settings, err := json.Marshal(a.Settings)
 	if err != nil {
 		return time.Time{}, err
@@ -120,14 +156,14 @@ func (r accountRepo) Insert(ctx context.Context, a model.NewAccount) (time.Time,
 	return r.now.Time(), failures.Classify(err)
 }
 
-// Lock takes the account row lock.
-func (r accountRepo) Lock(ctx context.Context, id kernel.AccountID) error {
+// LockAccount takes the account row lock.
+func (r writes) LockAccount(ctx context.Context, id kernel.AccountID) error {
 	_, err := r.q.LockAccount(ctx, uuid.UUID(id))
 	return err
 }
 
 // UpdateSettings replaces the settings JSON.
-func (r accountRepo) UpdateSettings(ctx context.Context, id kernel.AccountID, s model.Settings) error {
+func (r writes) UpdateSettings(ctx context.Context, id kernel.AccountID, s model.Settings) error {
 	settings, err := json.Marshal(s)
 	if err != nil {
 		return err
@@ -139,8 +175,8 @@ func (r accountRepo) UpdateSettings(ctx context.Context, id kernel.AccountID, s 
 	return failures.Classify(err)
 }
 
-// ReplaceHash swaps the password hash while it is still old; zero rows means it changed since, which is fine.
-func (r accountRepo) ReplaceHash(ctx context.Context, id kernel.AccountID, old, hash string) error {
+// ReplacePasswordHash swaps the password hash while it is still old; zero rows means it changed since, which is fine.
+func (r writes) ReplacePasswordHash(ctx context.Context, id kernel.AccountID, old, hash string) error {
 	_, err := r.q.ReplacePasswordHash(
 		ctx,
 		db.ReplacePasswordHashParams{ID: uuid.UUID(id), OldHash: old, NewHash: hash, Now: r.now},
@@ -148,13 +184,8 @@ func (r accountRepo) ReplaceHash(ctx context.Context, id kernel.AccountID, old, 
 	return failures.Classify(err)
 }
 
-type sessionRepo struct {
-	q   *db.Queries
-	now dbx.Stamp
-}
-
-// Insert adds a session row.
-func (r sessionRepo) Insert(ctx context.Context, s model.Session) error {
+// InsertSession adds a session row.
+func (r writes) InsertSession(ctx context.Context, s model.Session) error {
 	return r.q.InsertSession(ctx, db.InsertSessionParams{
 		ID: uuid.UUID(
 			s.ID,
@@ -166,8 +197,8 @@ func (r sessionRepo) Insert(ctx context.Context, s model.Session) error {
 	})
 }
 
-// RevokeAll ends every active session of the account.
-func (r sessionRepo) RevokeAll(ctx context.Context, accountID kernel.AccountID, at time.Time) error {
+// RevokeSessions ends every active session of the account.
+func (r writes) RevokeSessions(ctx context.Context, accountID kernel.AccountID, at time.Time) error {
 	_, err := r.q.RevokeAccountSessions(
 		ctx,
 		db.RevokeAccountSessionsParams{AccountID: uuid.UUID(accountID), RevokedAt: &at, Now: r.now},
@@ -175,8 +206,8 @@ func (r sessionRepo) RevokeAll(ctx context.Context, accountID kernel.AccountID, 
 	return failures.Classify(err)
 }
 
-// Revoke ends one session; zero rows is fine, the session is ended either way.
-func (r sessionRepo) Revoke(ctx context.Context, id kernel.SessionID, at time.Time) error {
+// RevokeSession ends one session; zero rows is fine, the session is ended either way.
+func (r writes) RevokeSession(ctx context.Context, id kernel.SessionID, at time.Time) error {
 	_, err := r.q.RevokeSession(ctx, db.RevokeSessionParams{ID: uuid.UUID(id), RevokedAt: &at, Now: r.now})
 	return failures.Classify(err)
 }
@@ -211,8 +242,8 @@ func sessionOf(row db.FindSessionByIDRow) model.Session {
 	}
 }
 
-// Rotate retires the current token and installs a new hash.
-func (r sessionRepo) Rotate(ctx context.Context, id kernel.SessionID, newHash []byte, at time.Time) error {
+// RotateSession retires the current token and installs a new hash.
+func (r writes) RotateSession(ctx context.Context, id kernel.SessionID, newHash []byte, at time.Time) error {
 	n, err := r.q.RotateSessionToken(
 		ctx,
 		db.RotateSessionTokenParams{ID: uuid.UUID(id), TokenHash: newHash, RotatedAt: &at, Now: r.now},
@@ -226,8 +257,8 @@ func (r sessionRepo) Rotate(ctx context.Context, id kernel.SessionID, newHash []
 	return nil
 }
 
-// DeleteEnded deletes the sessions over since before, oldest first, limit at a time.
-func (r sessionRepo) DeleteEnded(ctx context.Context, before time.Time, limit int) (int64, error) {
+// DeleteEndedSessions deletes the sessions over since before, oldest first, limit at a time.
+func (r writes) DeleteEndedSessions(ctx context.Context, before time.Time, limit int) (int64, error) {
 	n, err := r.q.DeleteEndedSessions(
 		ctx,
 		db.DeleteEndedSessionsParams{EndedBefore: before, MaxRows: int32(limit)},
@@ -235,8 +266,8 @@ func (r sessionRepo) DeleteEnded(ctx context.Context, before time.Time, limit in
 	return n, failures.Classify(err)
 }
 
-// Extend moves the expiry.
-func (r sessionRepo) Extend(ctx context.Context, id kernel.SessionID, until time.Time) error {
+// ExtendSession moves the expiry.
+func (r writes) ExtendSession(ctx context.Context, id kernel.SessionID, until time.Time) error {
 	_, err := r.q.ExtendSession(ctx, db.ExtendSessionParams{ID: uuid.UUID(id), ExpiresAt: until, Now: r.now})
 	return failures.Classify(err)
 }
