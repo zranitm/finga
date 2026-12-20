@@ -5,6 +5,7 @@ import (
 	"context"
 	"log/slog"
 	"math/rand/v2"
+	"time"
 
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
@@ -12,7 +13,7 @@ import (
 	"finga/pkg/panics"
 )
 
-// pushQueue bounds a node's stream of pvp pushes.
+// pushQueue bounds the stream of pvp pushes.
 const pushQueue = 4096
 
 // Module is the pvp module; every call to it goes through these methods.
@@ -52,8 +53,8 @@ func New(log *slog.Logger, rec *panics.Recorder, data *gamedata.Data, store Stor
 	return &Module{svc: svc, pushes: pushes, world: world, social: social}
 }
 
-// Run matches the queue until ctx ends.
-func (m *Module) Run(ctx context.Context) error { return m.svc.Run(ctx) }
+// Match lapses the offers past their time as of now, then matches each mode's waiting tickets; the caller runs it each second.
+func (m *Module) Match(now time.Time) { m.svc.Match(now) }
 
 // FollowParties follows social's parties until ctx ends, keeping the queued parties as they change.
 func (m *Module) FollowParties(ctx context.Context) error {
@@ -61,10 +62,13 @@ func (m *Module) FollowParties(ctx context.Context) error {
 	return nil
 }
 
-// FollowResults follows the world's match outcomes until ctx ends, recording each.
-func (m *Module) FollowResults(ctx context.Context) error {
-	return m.svc.Outcomes(ctx, m.world.FollowResults)
+// FollowResults hands record each of the world's match results until ctx ends.
+func (m *Module) FollowResults(ctx context.Context, record func(Result)) error {
+	return m.world.FollowResults(ctx, record)
 }
+
+// Record stores a match's result and its ratings once, then tells each of its players how it went.
+func (m *Module) Record(ctx context.Context, r Result) { m.svc.Record(ctx, r) }
 
 // Queue puts the character in a mode's queue.
 func (m *Module) Queue(ctx context.Context, p Player, mode string) error {

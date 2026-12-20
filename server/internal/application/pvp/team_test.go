@@ -136,7 +136,6 @@ func TestAPartyChangeTakesItsTicketOut(t *testing.T) {
 	t.Run("offered", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			f := newFixture(t)
-			f.run(t)
 			ps := f.party(player("Ann", "warrior"), player("Bo", "warrior"))
 			cy := player("Cy", "magician")
 			for _, p := range []model.Player{ps[0], cy} {
@@ -144,7 +143,7 @@ func TestAPartyChangeTakesItsTicketOut(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			wait(f.data.Pvp().Queue.BotsAfter)
+			f.wait(f.data.Pvp().Queue.BotsAfter)
 			offer, ok := f.notes.last[pvp.Offered](cy.ID)
 			if bo, _ := f.notes.last[pvp.Offered](ps[1].ID); !ok || bo.Offer != offer.Offer || offer.Bots != 3 {
 				t.Fatalf("Cy heard %+v, Bo %+v; want one offer for the three with three bots", offer, bo)
@@ -162,12 +161,11 @@ func TestAPartyChangeTakesItsTicketOut(t *testing.T) {
 	t.Run("in prep", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			f := newFixture(t)
-			f.run(t)
 			ps := f.party(player("Ann", "warrior"), player("Bo", "warrior"))
 			if err := f.svc.Queue(ctx, ps[0], "team"); err != nil {
 				t.Fatal(err)
 			}
-			wait(f.data.Pvp().Queue.BotsAfter)
+			f.wait(f.data.Pvp().Queue.BotsAfter)
 			offer, _ := f.notes.last[pvp.Offered](ps[0].ID)
 			for _, p := range ps {
 				if err := f.svc.Answer(ctx, p.ID, offer.Offer, true); err != nil {
@@ -270,13 +268,12 @@ func TestAPartyChangedWhileQueueingIsRefused(t *testing.T) {
 func TestEveryMemberAccepts(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		f := newFixture(t)
-		f.run(t)
 		ctx := context.Background()
 		ps := f.party(player("Ann", "warrior"), player("Bo", "warrior"))
 		if err := f.svc.Queue(ctx, ps[0], "team"); err != nil {
 			t.Fatal(err)
 		}
-		wait(f.data.Pvp().Queue.BotsAfter)
+		f.wait(f.data.Pvp().Queue.BotsAfter)
 		offer, _ := f.notes.last[pvp.Offered](ps[0].ID)
 		if err := f.svc.Answer(ctx, ps[0].ID, offer.Offer, true); err != nil || len(f.world.opened) != 0 {
 			t.Fatalf("one of two accepting: %v, opened %+v; want it waiting for Bo", err, f.world.opened)
@@ -293,13 +290,12 @@ func TestAPartyOutOverOneMembersAnswerNamesThem(t *testing.T) {
 		t.Run(map[bool]string{true: "declined", false: "lapsed"}[declines], func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				f := newFixture(t)
-				f.run(t)
 				ctx := context.Background()
 				ps := f.party(player("Ann", "warrior"), player("Bo", "magician"), player("Cy", "bowman"))
 				if err := f.svc.Queue(ctx, ps[0], "team"); err != nil {
 					t.Fatal(err)
 				}
-				wait(f.data.Pvp().Queue.BotsAfter)
+				f.wait(f.data.Pvp().Queue.BotsAfter)
 				offer, _ := f.notes.last[pvp.Offered](ps[0].ID)
 				if err := f.svc.Answer(ctx, ps[0].ID, offer.Offer, true); err != nil {
 					t.Fatal(err)
@@ -311,7 +307,7 @@ func TestAPartyOutOverOneMembersAnswerNamesThem(t *testing.T) {
 					}
 					want = pvp.Unqueued{Reason: pvp.UnqueueDeclined, By: []kernel.CharacterID{ps[1].ID}}
 				} else {
-					wait(f.data.Pvp().Queue.Offer)
+					f.wait(f.data.Pvp().Queue.Offer)
 				}
 				for _, p := range ps {
 					if u, ok := f.notes.last[pvp.Unqueued](
@@ -359,7 +355,6 @@ func (f fixture) open(t *testing.T, ps ...model.Player) []model.Spec {
 func TestTeamsSplitPartiesWholeAtTheBestBalance(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		f := newFixture(t)
-		f.run(t)
 		ctx := context.Background()
 		a := f.party(player("A1", "warrior"), player("A2", "warrior"))
 		b := f.party(player("B1", "warrior"), player("B2", "warrior"))
@@ -380,7 +375,7 @@ func TestTeamsSplitPartiesWholeAtTheBestBalance(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		wait(time.Second)
+		f.wait(time.Second)
 		all := slices.Concat(a, b, []model.Player{c, d})
 		opened := f.open(t, all...)
 		if len(opened) != 1 {
@@ -407,7 +402,6 @@ func TestTeamsSplitPartiesWholeAtTheBestBalance(t *testing.T) {
 func TestPartiesAreNeverSplit(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		f := newFixture(t)
-		f.run(t)
 		ctx := context.Background()
 		var parties [][]model.Player
 		for _, n := range []string{"A", "B", "C"} {
@@ -418,11 +412,11 @@ func TestPartiesAreNeverSplit(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		wait(f.data.Pvp().Queue.BotsAfter - time.Second)
+		f.wait(f.data.Pvp().Queue.BotsAfter - time.Second)
 		if _, ok := f.notes.last[pvp.Offered](parties[0][0].ID); ok {
 			t.Fatal("offered a match before bots_after: the parties were split")
 		}
-		wait(time.Second)
+		f.wait(time.Second)
 		opened := f.open(t, slices.Concat(parties...)...)
 		if len(opened) != 2 {
 			t.Fatalf("opened %+v, want two matches", opened)
@@ -448,12 +442,11 @@ func TestNoSideHoldsAClassThreeTimes(t *testing.T) {
 	for seed := range uint64(30) {
 		synctest.Test(t, func(t *testing.T) {
 			f := seeded(t, seed)
-			f.run(t)
 			ps := f.party(player("Ann", "warrior"), player("Bo", "warrior"))
 			if err := f.svc.Queue(context.Background(), ps[0], "team"); err != nil {
 				t.Fatal(err)
 			}
-			wait(f.data.Pvp().Queue.BotsAfter)
+			f.wait(f.data.Pvp().Queue.BotsAfter)
 			opened := f.open(t, ps...)
 			if len(opened) != 1 {
 				t.Fatalf("opened %+v, want one match", opened)
@@ -478,7 +471,6 @@ func TestNoSideHoldsAClassThreeTimes(t *testing.T) {
 func TestEachSidesBotsMatchItsPlayers(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		f := newFixture(t)
-		f.run(t)
 		ctx := context.Background()
 		strong := f.party(player("Ann", "warrior"), player("Bo", "warrior"), player("Cy", "warrior"))
 		weak := f.party(player("Dee", "warrior"), player("Eli", "warrior"))
@@ -490,7 +482,7 @@ func TestEachSidesBotsMatchItsPlayers(t *testing.T) {
 		}
 		f.svc.Queue(ctx, strong[0], "team") //nolint:errcheck // checked by the offer
 		f.svc.Queue(ctx, weak[0], "team")   //nolint:errcheck // checked by the offer
-		wait(f.data.Pvp().Queue.BotsAfter)
+		f.wait(f.data.Pvp().Queue.BotsAfter)
 		opened := f.open(t, slices.Concat(strong, weak)...)
 		if len(opened) != 1 {
 			t.Fatalf("opened %+v, want one match", opened)

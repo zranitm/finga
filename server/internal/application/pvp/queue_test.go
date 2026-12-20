@@ -403,14 +403,15 @@ func (*social) FollowParties(context.Context, func(_, _ []kernel.CharacterID), f
 }
 
 type fixture struct {
-	svc    *pvp.Cases
-	world  *world
-	store  *store
-	chars  *characters
-	items  *items
-	notes  *notes
-	social *social
-	data   *gamedata.Data
+	svc     *pvp.Cases
+	world   *world
+	store   *store
+	chars   *characters
+	items   *items
+	notes   *notes
+	social  *social
+	data    *gamedata.Data
+	carried *time.Duration // the time since the matcher last ran
 }
 
 func newFixture(t *testing.T) fixture {
@@ -428,13 +429,14 @@ func seeded(t *testing.T, seed uint64) fixture {
 func seededWith(t *testing.T, seed uint64, data *gamedata.Data) fixture {
 	t.Helper()
 	f := fixture{
-		world:  &world{cant: map[kernel.CharacterID]error{}, builds: map[kernel.CharacterID][]model.Build{}},
-		store:  newStore(),
-		chars:  &characters{of: map[kernel.CharacterID]model.Character{}, as: map[kernel.CharacterID]model.Named{}},
-		items:  &items{has: map[kernel.AccountID]map[string]bool{}},
-		notes:  &notes{got: map[kernel.CharacterID][]any{}, away: map[kernel.CharacterID][]kernel.MatchID{}},
-		social: &social{},
-		data:   data,
+		world:   &world{cant: map[kernel.CharacterID]error{}, builds: map[kernel.CharacterID][]model.Build{}},
+		store:   newStore(),
+		chars:   &characters{of: map[kernel.CharacterID]model.Character{}, as: map[kernel.CharacterID]model.Named{}},
+		items:   &items{has: map[kernel.AccountID]map[string]bool{}},
+		notes:   &notes{got: map[kernel.CharacterID][]any{}, away: map[kernel.CharacterID][]kernel.MatchID{}},
+		social:  &social{},
+		data:    data,
+		carried: new(time.Duration),
 	}
 	log := slog.New(slog.DiscardHandler)
 	f.svc = pvp.NewCases(
@@ -454,12 +456,17 @@ func seededWith(t *testing.T, seed uint64, data *gamedata.Data) fixture {
 	return f
 }
 
-// run runs the matcher until the test ends.
-func (f fixture) run(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan struct{})
-	go func() { defer close(done); _ = f.svc.Run(ctx) }()
-	t.Cleanup(func() { cancel(); <-done })
+// wait lets d pass as the matcher's tick would: the matcher runs after each whole second since the last, as it does each second in the module.
+func (f fixture) wait(d time.Duration) {
+	for ; d > 0; d -= time.Second {
+		step := min(d, time.Second)
+		wait(step)
+		if *f.carried += step; *f.carried >= time.Second {
+			*f.carried -= time.Second
+			f.svc.Match(time.Now())
+			synctest.Wait()
+		}
+	}
 }
 
 func wait(d time.Duration) {
@@ -471,7 +478,6 @@ func wait(d time.Duration) {
 func TestTwoPlayersNearInRatingMeet(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		f := newFixture(t)
-		f.run(t)
 		ctx := context.Background()
 		ayla, robin := kernel.NewCharacterID(), kernel.NewCharacterID()
 		for _, id := range []kernel.CharacterID{ayla, robin} {
@@ -482,7 +488,7 @@ func TestTwoPlayersNearInRatingMeet(t *testing.T) {
 		if q, ok := f.notes.last[pvp.Queued](ayla); !ok || q.Mode != "duel" {
 			t.Fatalf("Ayla heard %+v, want queued for duel", f.notes.of(ayla))
 		}
-		wait(time.Second)
+		f.wait(time.Second)
 		offer, ok := f.notes.last[pvp.Offered](ayla)
 		if other, _ := f.notes.last[pvp.Offered](
 			robin,
@@ -516,17 +522,16 @@ func TestAWindowWidensUntilTheyMeet(t *testing.T) {
 		ayla, robin := kernel.NewCharacterID(), kernel.NewCharacterID()
 		f.store.ratings[ayla] = model.Rating{Mu: 25, Sigma: 3}
 		f.store.ratings[robin] = model.Rating{Mu: 27.5, Sigma: 3} // 2.5 apart: the window reaches it after 2.5 s
-		f.run(t)
 		for _, id := range []kernel.CharacterID{ayla, robin} {
 			if err := f.svc.Queue(context.Background(), model.Player{ID: id}, "duel"); err != nil {
 				t.Fatal(err)
 			}
 		}
-		wait(2 * time.Second)
+		f.wait(2 * time.Second)
 		if _, ok := f.notes.last[pvp.Offered](ayla); ok {
 			t.Fatal("paired before their windows reached each other")
 		}
-		wait(time.Second)
+		f.wait(time.Second)
 		if o, ok := f.notes.last[pvp.Offered](ayla); !ok || o.Bots != 0 {
 			t.Fatalf("after 3 s: %+v, want an offer against Robin", f.notes.of(ayla))
 		}
@@ -537,17 +542,16 @@ func TestAWindowWidensUntilTheyMeet(t *testing.T) {
 func TestAPlayerAloneMeetsABot(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		f := newFixture(t)
-		f.run(t)
 		ayla := kernel.NewCharacterID()
 		if err := f.svc.Queue(context.Background(), model.Player{ID: ayla}, "duel"); err != nil {
 			t.Fatal(err)
 		}
 		bots := f.data.Pvp().Queue.BotsAfter
-		wait(bots - time.Second)
+		f.wait(bots - time.Second)
 		if _, ok := f.notes.last[pvp.Offered](ayla); ok {
 			t.Fatal("offered bots before bots_after")
 		}
-		wait(time.Second)
+		f.wait(time.Second)
 		offer, ok := f.notes.last[pvp.Offered](ayla)
 		if !ok || offer.Bots != 1 {
 			t.Fatalf("Ayla heard %+v, want an offer with a bot", f.notes.of(ayla))
@@ -567,7 +571,6 @@ func TestAPlayerAloneMeetsABot(t *testing.T) {
 func TestADeclineSendsOneOutAndTheOtherBack(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		f := newFixture(t)
-		f.run(t)
 		ctx := context.Background()
 		ayla, robin := kernel.NewCharacterID(), kernel.NewCharacterID()
 		for _, id := range []kernel.CharacterID{ayla, robin} {
@@ -575,7 +578,7 @@ func TestADeclineSendsOneOutAndTheOtherBack(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		wait(time.Second)
+		f.wait(time.Second)
 		offer, _ := f.notes.last[pvp.Offered](ayla)
 		if err := f.svc.Answer(ctx, robin, offer.Offer, false); err != nil {
 			t.Fatal(err)
@@ -592,7 +595,7 @@ func TestADeclineSendsOneOutAndTheOtherBack(t *testing.T) {
 		if err := f.svc.Answer(ctx, ayla, offer.Offer, true); !errors.Is(err, kernel.ErrPvpOfferGone) {
 			t.Fatalf("accepting a declined offer: %v, want ErrOfferGone", err)
 		}
-		wait(
+		f.wait(
 			f.data.Pvp().Queue.BotsAfter - time.Second,
 		) // bots_after since she joined, a second less since she went back
 		if o, _ := f.notes.last[pvp.Offered](ayla); o.Bots != 1 {
@@ -605,7 +608,6 @@ func TestADeclineSendsOneOutAndTheOtherBack(t *testing.T) {
 func TestAnOfferLapses(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		f := newFixture(t)
-		f.run(t)
 		ctx := context.Background()
 		ayla, robin := kernel.NewCharacterID(), kernel.NewCharacterID()
 		for _, id := range []kernel.CharacterID{ayla, robin} {
@@ -613,12 +615,12 @@ func TestAnOfferLapses(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		wait(time.Second)
+		f.wait(time.Second)
 		offer, _ := f.notes.last[pvp.Offered](ayla)
 		if err := f.svc.Answer(ctx, ayla, offer.Offer, true); err != nil {
 			t.Fatal(err)
 		}
-		wait(f.data.Pvp().Queue.Offer)
+		f.wait(f.data.Pvp().Queue.Offer)
 		if u, ok := f.notes.last[pvp.Unqueued](robin); !ok || u.Reason != pvp.UnqueueLapsed {
 			t.Fatalf("Robin heard %+v, want out for letting it lapse", f.notes.of(robin))
 		}
@@ -769,66 +771,17 @@ func TestALostCommitStillTellsTheRating(t *testing.T) {
 	})
 }
 
-// Each outcome is stored on its own: one whose store hangs holds up no other match's MatchEnded, and Outcomes waits for it before returning.
-func TestASlowStoreHoldsUpNoOtherOutcome(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		f := newFixture(t)
-		ayla, robin := kernel.NewCharacterID(), kernel.NewCharacterID()
-		slow, quick := kernel.NewMatchID(), kernel.NewMatchID()
-		f.store.hold[slow] = make(chan struct{})
-		ctx, cancel := context.WithCancel(context.Background())
-		results := make(chan model.Result, 2)
-		results <- model.Result{Match: slow, Mode: "duel", Winner: 1, Sides: [2][]model.Outcome{{{Character: ayla}}, {{Tier: "novice"}}}}
-		results <- model.Result{Match: quick, Mode: "duel", Winner: 1, Sides: [2][]model.Outcome{{{Character: robin}}, {{Tier: "novice"}}}}
-		done := make(chan error, 1)
-		go func() {
-			done <- f.svc.Outcomes(ctx, func(ctx context.Context, record func(model.Result)) error {
-				for {
-					select {
-					case r := <-results:
-						record(r)
-					case <-ctx.Done():
-						return nil
-					}
-				}
-			})
-		}()
-		synctest.Wait()
-		if _, ok := f.notes.last[pvp.Ended](robin); !ok {
-			t.Fatal("Robin's outcome waited for Ayla's store")
-		}
-		if _, ok := f.notes.last[pvp.Ended](ayla); ok {
-			t.Fatal("Ayla heard before her match was stored")
-		}
-		cancel()
-		synctest.Wait()
-		select {
-		case err := <-done:
-			t.Fatalf("Outcomes returned with a store under way: %v", err)
-		default:
-		}
-		close(f.store.hold[slow])
-		if err := <-done; err != nil {
-			t.Fatal(err)
-		}
-		if e, ok := f.notes.last[pvp.Ended](ayla); !ok || e.Rating == nil {
-			t.Fatalf("Ayla heard %+v, want her rated win", f.notes.of(ayla))
-		}
-	})
-}
-
 // The bot takes no name of a player in the match: each name bots use, given to the player, is never the bot's.
 func TestABotIsNamedUnlikeItsOpponent(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		f := newFixture(t)
-		f.run(t)
 		ctx := context.Background()
 		for k, name := range f.data.Pvp().Bots.Names {
 			id := kernel.NewCharacterID()
 			if err := f.svc.Queue(ctx, model.Player{ID: id, Name: name}, "duel"); err != nil {
 				t.Fatal(err)
 			}
-			wait(f.data.Pvp().Queue.BotsAfter)
+			f.wait(f.data.Pvp().Queue.BotsAfter)
 			offer, ok := f.notes.last[pvp.Offered](id)
 			if !ok {
 				t.Fatalf("%s got no offer", name)
@@ -847,13 +800,12 @@ func TestABotIsNamedUnlikeItsOpponent(t *testing.T) {
 func TestNoQueueingWhileAMatchOpens(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		f := newFixture(t)
-		f.run(t)
 		ctx := context.Background()
 		ayla := kernel.NewCharacterID()
 		if err := f.svc.Queue(ctx, model.Player{ID: ayla}, "duel"); err != nil {
 			t.Fatal(err)
 		}
-		wait(f.data.Pvp().Queue.BotsAfter)
+		f.wait(f.data.Pvp().Queue.BotsAfter)
 		offer, _ := f.notes.last[pvp.Offered](ayla)
 		f.world.mu.Lock()
 		f.world.hold = make(chan struct{})
@@ -878,7 +830,6 @@ func TestNoQueueingWhileAMatchOpens(t *testing.T) {
 func TestTheMatcherNeverOpensAMatchOfBotsAlone(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		f := newFixture(t)
-		f.run(t)
 		ctx := context.Background()
 		q := f.data.Pvp().Queue
 		queue := func(name string) kernel.CharacterID {
@@ -898,28 +849,28 @@ func TestTheMatcherNeverOpensAMatchOfBotsAlone(t *testing.T) {
 			}
 		}
 		ayla := queue("Ayla")
-		wait(q.BotsAfter - time.Second)
+		f.wait(q.BotsAfter - time.Second)
 		if err := f.svc.Leave(ctx, ayla); err != nil {
 			t.Fatal(err)
 		}
 		robin := queue("Robin")
-		wait(q.BotsAfter)
+		f.wait(q.BotsAfter)
 		answer(robin, false)
 		cleo := queue("Cleo")
-		wait(q.BotsAfter + q.Offer + time.Second)
+		f.wait(q.BotsAfter + q.Offer + time.Second)
 		if _, ok := f.notes.last[pvp.Offered](cleo); !ok {
 			t.Fatal("Cleo had no bot to let lapse")
 		}
 		dan := queue("Dan")
-		wait(q.BotsAfter)
+		f.wait(q.BotsAfter)
 		answer(dan, true)
 		eve, finn := queue("Eve"), queue("Finn")
-		wait(time.Second)
+		f.wait(time.Second)
 		answer(eve, true)
 		answer(finn, false)
-		wait(q.BotsAfter)
+		f.wait(q.BotsAfter)
 		answer(eve, true)
-		wait(q.BotsAfter + q.Offer)
+		f.wait(q.BotsAfter + q.Offer)
 
 		accepted := map[kernel.CharacterID]bool{dan: true, eve: true}
 		if len(f.world.opened) != 2 {

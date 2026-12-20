@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/cenkalti/backoff/v5"
-	"golang.org/x/sync/errgroup"
 
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
@@ -25,12 +24,10 @@ import (
 	"finga/pkg/uuidv7"
 )
 
-// The matcher's pace, and how long an outcome's store is tried before it goes unrated.
+// How long a match is given to open, and how long a result's store is tried before it goes unrated.
 const (
-	matchEvery   = time.Second
-	openTimeout  = 10 * time.Second
-	recordFor    = time.Minute
-	storesAtOnce = 16 // outcomes stored at once; more wait, and the world's queue holds the rest
+	openTimeout = 10 * time.Second
+	recordFor   = time.Minute
 )
 
 // casesDeps are what the use cases is built from; all are required.
@@ -58,7 +55,6 @@ type cases struct {
 	// openingBots are the bots of the matches the world is opening; room is how many more bots a step may offer.
 	openingBots, room int
 	boards            boards
-	lifeCtx           context.Context // Run's while it runs: the module's life, which the reads detached from their callers end with
 }
 
 // ticket is a player, or a party from its leader, waiting in a mode's queue: each member's rating there, and when they joined, which a requeue keeps.
@@ -141,7 +137,6 @@ func newCases(d casesDeps) *cases {
 		offers:  map[string]*offer{},
 		opening: map[kernel.CharacterID]bool{},
 		boards:  boards{read: map[string]board{}},
-		lifeCtx: context.Background(),
 	}
 }
 
@@ -475,25 +470,8 @@ func (s *cases) open(ctx context.Context, spec model.Spec, o *offer) {
 	}
 }
 
-// Run makes matches each second until ctx ends, the module's life.
-func (s *cases) Run(ctx context.Context) error {
-	s.mu.Lock()
-	s.lifeCtx = ctx
-	s.mu.Unlock()
-	tick := time.NewTicker(matchEvery)
-	defer tick.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return nil
-		case now := <-tick.C:
-			s.step(now)
-		}
-	}
-}
-
-// step lapses the offers past their time, then matches each mode's waiting tickets, oldest first: one a side in pairs, round modes' teams in sides, and a battle's dealt; every offer's bots within the room bots.most leaves beside the bots running, offered and opening.
-func (s *cases) step(now time.Time) {
+// Match lapses the offers past their time, then matches each mode's waiting tickets, oldest first: one a side in pairs, round modes' teams in sides, and a battle's dealt; every offer's bots within the room bots.most leaves beside the bots running, offered and opening.
+func (s *cases) Match(now time.Time) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, o := range s.offersByAge() {
@@ -789,20 +767,6 @@ func count(of []kernel.Class, c kernel.Class) int {
 		}
 	}
 	return n
-}
-
-// Outcomes stores each outcome follow hands it on its own goroutine, storesAtOnce at most, so one slow store holds up no other match's; it waits for those under way before it returns.
-func (s *cases) Outcomes(ctx context.Context, follow func(ctx context.Context, record func(model.Result)) error) error {
-	var stores errgroup.Group
-	stores.SetLimit(storesAtOnce)
-	err := follow(ctx, func(r model.Result) {
-		stores.Go(func() error {
-			s.d.Panics.Do(ctx, panics.FlowJob, func() { s.Record(ctx, r) }, "job", "record_match", "match_id", r.Match)
-			return nil
-		})
-	})
-	_ = stores.Wait()
-	return err
 }
 
 // Record stores a match's outcome and its ratings once, then tells each of its players how it went; a store that keeps failing leaves it unrated.
