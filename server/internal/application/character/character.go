@@ -1,4 +1,4 @@
-// Package character is the character module's facade: characters, their progression and their saves; its types and kernel errors are the module's contract.
+// Package character is the character module: characters, their progression and their saves; its types and kernel errors are the module's contract.
 package character
 
 import (
@@ -9,30 +9,14 @@ import (
 	model "finga/internal/model/character"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
-	"finga/internal/model/progression"
 )
 
 // Module is the character module; every call to it goes through these methods.
 type Module struct {
-	svc useCases
-}
-
-// useCases is the module's use cases, as the facade calls them.
-type useCases interface {
-	Create(ctx context.Context, account kernel.AccountID, in CreateInput) (model.Character, error)
-	List(ctx context.Context, account kernel.AccountID) ([]model.Character, error)
-	Load(ctx context.Context, id kernel.CharacterID, account kernel.AccountID) (model.Character, error)
-	Find(ctx context.Context, ids []kernel.CharacterID) ([]model.Character, error)
-	Quests(ctx context.Context, id kernel.CharacterID) ([]model.Quest, error)
-	Skills(ctx context.Context, id kernel.CharacterID) ([]model.SkillPoints, error)
-	Timers(ctx context.Context, id kernel.CharacterID) ([]model.SkillTimer, error)
-	Waypoints(ctx context.Context, id kernel.CharacterID) ([]model.Waypoint, error)
-	Explored(ctx context.Context, id kernel.CharacterID, place string) (model.Explored, bool, error)
-	Own(c model.Character) gamedata.Stats
-	Derived(c model.Character) (progression.Derived, error)
-	SaveCheckpoint(ctx context.Context, cp model.Checkpoint) error
-	FindWaypoints(ctx context.Context, id kernel.CharacterID, found []model.Waypoint) error
-	SetSkillBar(ctx context.Context, id kernel.CharacterID, account kernel.AccountID, bar []string) error
+	store   Store
+	content Content
+	starter StarterItems // grants a new character its starter items after it commits
+	log     *slog.Logger
 }
 
 // Ports are the other modules as the character module calls them.
@@ -45,22 +29,12 @@ func New(log *slog.Logger, data *gamedata.Data, store Store, ports Ports) (*Modu
 	if ports.Starter == nil {
 		return nil, errors.New("character: give Starter")
 	}
-	svc := newCases(casesDeps{Store: store, Content: data, Starter: ports.Starter, Logger: log})
-	return &Module{svc: svc}, nil
-}
-
-// Create makes a level 1 character of the account and grants its starter items.
-func (m *Module) Create(ctx context.Context, account kernel.AccountID, name string) (Character, error) {
-	c, err := m.svc.Create(ctx, account, CreateInput{Name: name})
-	if err != nil {
-		return Character{}, err
-	}
-	return m.characterOf(c), nil
+	return &Module{store: store, content: data, starter: ports.Starter, log: log}, nil
 }
 
 // List is the account's characters, oldest first.
 func (m *Module) List(ctx context.Context, account kernel.AccountID) ([]Character, error) {
-	cs, err := m.svc.List(ctx, account)
+	cs, err := m.store.List(ctx, account)
 	if err != nil {
 		return nil, err
 	}
@@ -74,7 +48,7 @@ func (m *Module) List(ctx context.Context, account kernel.AccountID) ([]Characte
 // Owned is one of the account's characters alone; another account's is ErrCharacterNotFound, as none is.
 // It is the one ownership check: Load, the skill bar and the arena's builds all read the character by account.
 func (m *Module) Owned(ctx context.Context, id kernel.CharacterID, account kernel.AccountID) (Character, error) {
-	c, err := m.svc.Load(ctx, id, account)
+	c, err := m.store.Load(ctx, id, account)
 	if err != nil {
 		return Character{}, err
 	}
@@ -83,54 +57,35 @@ func (m *Module) Owned(ctx context.Context, id kernel.CharacterID, account kerne
 
 // Load is one of the account's characters, with its quests, skills and skill timers; a class the game data doesn't have is refused.
 func (m *Module) Load(ctx context.Context, id kernel.CharacterID, account kernel.AccountID) (Loaded, error) {
-	c, err := m.svc.Load(ctx, id, account)
+	c, err := m.store.Load(ctx, id, account)
 	if err != nil {
 		return Loaded{}, err
 	}
-	if _, err := m.svc.Derived(c); err != nil {
+	if _, err := m.derived(c); err != nil {
 		return Loaded{}, err
 	}
-	qs, err := m.svc.Quests(ctx, id)
+	qs, err := m.store.Quests(ctx, id)
 	if err != nil {
 		return Loaded{}, err
 	}
-	sks, err := m.svc.Skills(ctx, id)
+	sks, err := m.store.Skills(ctx, id)
 	if err != nil {
 		return Loaded{}, err
 	}
-	ts, err := m.svc.Timers(ctx, id)
+	ts, err := m.store.Timers(ctx, id)
 	if err != nil {
 		return Loaded{}, err
 	}
-	ws, err := m.svc.Waypoints(ctx, id)
+	ws, err := m.store.Waypoints(ctx, id)
 	if err != nil {
 		return Loaded{}, err
 	}
-	out := Loaded{
-		Character: m.characterOf(c),
-		Quests:    make([]Quest, 0, len(qs)),
-		Skills:    make([]SkillPoints, 0, len(sks)),
-		Timers:    make([]SkillTimer, 0, len(ts)),
-		Waypoints: make([]Waypoint, 0, len(ws)),
-	}
-	for _, w := range ws {
-		out.Waypoints = append(out.Waypoints, Waypoint(w))
-	}
-	for _, q := range qs {
-		out.Quests = append(out.Quests, questOf(q))
-	}
-	for _, sk := range sks {
-		out.Skills = append(out.Skills, SkillPoints(sk))
-	}
-	for _, t := range ts {
-		out.Timers = append(out.Timers, timerOf(t))
-	}
-	return out, nil
+	return Loaded{Character: m.characterOf(c), Quests: qs, Skills: sks, Timers: ts, Waypoints: ws}, nil
 }
 
 // Find is the characters with ids, of any account; one that doesn't exist isn't there.
 func (m *Module) Find(ctx context.Context, ids []kernel.CharacterID) ([]Character, error) {
-	cs, err := m.svc.Find(ctx, ids)
+	cs, err := m.store.Find(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -143,51 +98,17 @@ func (m *Module) Find(ctx context.Context, ids []kernel.CharacterID) ([]Characte
 
 // Skills is a character's skills with points and their traits, of any account.
 func (m *Module) Skills(ctx context.Context, id kernel.CharacterID) ([]SkillPoints, error) {
-	sks, err := m.svc.Skills(ctx, id)
-	out := make([]SkillPoints, 0, len(sks))
-	for _, sk := range sks {
-		out = append(out, SkillPoints(sk))
-	}
-	return out, err
+	return m.store.Skills(ctx, id)
 }
 
-// SaveCheckpoint saves position, HP, energy and the whole progression.
-func (m *Module) SaveCheckpoint(ctx context.Context, cp Checkpoint) error {
-	return m.svc.SaveCheckpoint(ctx, cp.model())
-}
-
-// Explored is what the character has uncovered of a place below, false when it has uncovered nothing there yet.
-func (m *Module) Explored(
-	ctx context.Context,
-	id kernel.CharacterID,
-	place string,
-) (_ Explored, found bool, err error) {
-	e, found, err := m.svc.Explored(ctx, id, place)
-	return Explored(e), found, err
-}
-
-// FindWaypoints adds waypoints to the character's found ones: those it has not found, with when; none it has is changed or taken away.
-func (m *Module) FindWaypoints(ctx context.Context, id kernel.CharacterID, found []Waypoint) error {
-	in := make([]model.Waypoint, len(found))
-	for i, w := range found {
-		in[i] = model.Waypoint(w)
-	}
-	return m.svc.FindWaypoints(ctx, id, in)
-}
-
-// SetSkillBar stores which skill sits on each key, for one of the account's characters.
-func (m *Module) SetSkillBar(
-	ctx context.Context,
-	id kernel.CharacterID,
-	account kernel.AccountID,
-	bar []string,
-) error {
-	return m.svc.SetSkillBar(ctx, id, account, bar)
+// Explored is what the character has uncovered of a place below, false when it has uncovered nothing there yet; the world reads it as the character enters the place, while it is the only writer.
+func (m *Module) Explored(ctx context.Context, id kernel.CharacterID, place string) (Explored, bool, error) {
+	return m.store.Explored(ctx, id, place)
 }
 
 // characterOf adds the own stats and the maximums, left 0 when the class is unknown (Load refuses that case).
 func (m *Module) characterOf(c model.Character) Character {
-	d, _ := m.svc.Derived(c)
+	d, _ := m.derived(c)
 	return Character{
 		ID:                 c.ID,
 		AccountID:          c.AccountID,
@@ -199,7 +120,7 @@ func (m *Module) characterOf(c model.Character) Character {
 		UnspentPoints:      c.UnspentPoints,
 		FreeResetUsed:      c.FreeResetUsed,
 		PaidResets:         c.PaidResets,
-		OwnStats:           m.svc.Own(c),
+		OwnStats:           m.own(c),
 		UnspentSkillPoints: c.UnspentSkillPoints,
 		HP:                 c.HP,
 		MaxHP:              d.MaxHP,
