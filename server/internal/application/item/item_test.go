@@ -42,7 +42,7 @@ func TestCheckKey(t *testing.T) {
 
 // A bad key, cause or batch size is refused before the module touches its store, which these tests leave out: reaching it would panic.
 func TestAMalformedRequestNeverReachesTheModule(t *testing.T) {
-	m := newModule(nil, nil, nil, nil)
+	m := newModule(nil, nil, nil, nil, unheard{})
 	ctx := t.Context()
 	for _, tt := range []struct {
 		name string
@@ -82,7 +82,7 @@ func TestAMalformedRequestNeverReachesTheModule(t *testing.T) {
 
 // A batch of drops none of which is well formed is answered drop by drop, each refused alone, with no store reached.
 func TestAddManyRefusesEachMalformedDropAlone(t *testing.T) {
-	m := newModule(nil, nil, nil, nil)
+	m := newModule(nil, nil, nil, nil, unheard{})
 	b, err := m.AddMany(
 		t.Context(),
 		actor,
@@ -103,26 +103,35 @@ func TestAddManyRefusesEachMalformedDropAlone(t *testing.T) {
 	}
 }
 
-// A command's changes are told to its character by the module's stream: the slots, once, when it changed any; one that changed nothing tells no one.
-func TestAChangeIsToldToItsCharacter(t *testing.T) {
-	m := newModule(nil, nil, nil, nil)
-	sub := m.Subscribe()
-	defer sub.Close()
+// told is a push the module made, and where.
+type told struct {
+	To       kernel.Address
+	Delivery Delivery
+}
+
+// heardPushes keeps what the module pushed.
+type heardPushes struct{ got []told }
+
+func (h *heardPushes) Push(to kernel.Address, d Delivery) bool {
+	h.got = append(h.got, told{to, d})
+	return true
+}
+
+// A command's changes are pushed to its character: the slots, once, when it changed any; one that changed nothing tells no one.
+func TestAChangeIsPushedToItsCharacter(t *testing.T) {
+	heard := &heardPushes{}
+	m := newModule(nil, nil, nil, nil, heard)
 	m.changed(actor, Result{Revision: 7, Changed: []model.Slot{{Tab: "gear", Slot: 2}}})
-	want := Told{To: actor.Character, Delivery: InventoryChanged{Changed: []Slot{{Tab: "gear", Slot: 2}}, Revision: 7}}
-	select {
-	case got := <-sub.C():
-		if !reflect.DeepEqual(got, want) {
-			t.Fatalf("told %+v, want %+v", got, want)
-		}
-	default:
-		t.Fatalf("nothing told, want %+v", want)
+	want := []told{{
+		kernel.ToCharacter(actor.Character),
+		InventoryChanged{Changed: []Slot{{Tab: "gear", Slot: 2}}, Revision: 7},
+	}}
+	if !reflect.DeepEqual(heard.got, want) {
+		t.Fatalf("pushed %+v, want %+v", heard.got, want)
 	}
 	m.changed(actor, Result{Revision: 8})
-	select {
-	case got := <-sub.C():
-		t.Fatalf("a change of no slot told %+v", got)
-	default:
+	if len(heard.got) != 1 {
+		t.Fatalf("a change of no slot pushed %+v", heard.got[1:])
 	}
 }
 
@@ -138,7 +147,7 @@ func (s upkeepStore) PruneKeys(context.Context, time.Time, int) (int64, error) {
 func TestUpkeepCallsReachTheStore(t *testing.T) {
 	ctx := t.Context()
 	boom := errors.New("the store failed")
-	m := newModule(upkeepStore{err: boom}, nil, nil, nil)
+	m := newModule(upkeepStore{err: boom}, nil, nil, nil, unheard{})
 	now := time.Now()
 	for name, call := range map[string]func() error{
 		"PruneKeys": func() error { _, err := m.PruneKeys(ctx, now, 1); return err },

@@ -9,11 +9,10 @@ import (
 	"finga/internal/application/item"
 	model "finga/internal/model/players"
 	"finga/internal/model/progression"
-	"finga/internal/outbox"
 )
 
 // Item tells the player one of the item module's deliveries, as its client message; an event that is none of them is an error and tells nothing.
-func Item(o *outbox.Outbox, event any) error {
+func Item(o *Outbox, event any) error {
 	msg, err := itemMessage(event)
 	if err != nil {
 		return err

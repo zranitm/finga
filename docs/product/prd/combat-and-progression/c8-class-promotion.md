@@ -7,20 +7,22 @@
 
 **Story:** As a Beginner, I choose my class when I'm ready, by meeting its conditions and talking to its trainer.
 
-## Acceptance
+## Use cases
 
-- **Beginners:** every new character is a Beginner, with the Beginner's attack, skills, and starting gear.
-- **Trainers:**
-  - Each first class (Warrior, Thief, Bowman, Magician) has a trainer NPC, in a town or a hunting map (H1).
-  - Talking to a trainer shows the class, how it fights, and each promotion condition, marked met or not met. The conditions are level, stats, skill proficiency, a finished quest, and room in the Equip tab for the class's first weapon, which the trainer hands over.
-- **Promoting:**
-  - When every condition is met, the trainer offers the promotion. The player confirms it in a dialog that says it's permanent.
-  - The promotion takes effect at once: the new basic attack, base values, and class skills.
-  - Beginner skills and their points, stat and skill points, level, EXP, items, and party all stay.
-  - Everyone on the map sees the character's new class, and the party panel shows it.
-  - The player may promote at any trainer whose conditions they meet; nothing else limits the choice.
-- **Staying a Beginner:** a Beginner who doesn't promote keeps playing and levelling, with no cap.
-- **Permanence:** a promotion can't be undone.
+- **Start as a Beginner.** Every new character is a Beginner, with the Beginner's attack, skills, and starting gear.
+- **Find a trainer.** Each first class (Warrior, Thief, Bowman, Magician) has a trainer NPC, in a town or a hunting map (H1).
+- **Read the conditions.** Talking to a trainer shows the class, how it fights, and each promotion condition, marked met or not met. The conditions are level, stats, skill proficiency, a finished quest, and room in the Equip tab for the class's first weapon, which the trainer hands over.
+- **Promote.** When every condition is met, the trainer offers the promotion. The player confirms it in a dialog that says it's permanent.
+- **Take on the class.** The promotion takes effect at once: the new basic attack, base values, and class skills.
+- **Keep what you have.** Beginner skills and their points, stat and skill points, level, EXP, items, and party all stay.
+- **Be seen as the class.** Everyone on the map sees the character's new class, and the party panel shows it.
+- **Choose any trainer.** The player may promote at any trainer whose conditions they meet; nothing else limits the choice.
+- **Stay a Beginner.** A Beginner who doesn't promote keeps playing and levelling, with no cap.
+
+## Edge cases
+
+- **The trainer offers the promotion only** when every condition is met.
+- **A promotion can't be undone.**
 
 ## Not in this feature
 
@@ -29,4 +31,4 @@
 
 ## Rules
 
-Systems → Classes and skills
+[Systems → Classes and skills](../systems/classes-and-skills.md)

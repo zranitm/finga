@@ -24,6 +24,7 @@ func buildPvp(
 	characters *character.Module,
 	items *item.Module,
 	db *pgxpool.Pool,
+	push pvp.Push,
 ) (*pvp.Module, error) {
 	queries, err := dbxprom.New(p.Registry(), "pvp")
 	if err != nil {
@@ -40,6 +41,7 @@ func buildPvp(
 			Social:     adapter.NewSocial(parties, rec),
 			Characters: adapter.NewCharacters(characters),
 			Items:      adapter.NewItems(items),
+			Push:       push,
 		},
 	), nil
 }

@@ -5,8 +5,8 @@ import (
 	"net/http"
 
 	"finga/internal/handler/protocol"
-	"finga/internal/outbox"
 	"finga/internal/players"
+	"finga/internal/push"
 	"finga/pkg/wsconn"
 )
 
@@ -56,7 +56,7 @@ func (h *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // OnOpen opens the connection's session, written to through its outbox, and starts its receiving side.
 func (h *Server) OnOpen(c wsconn.Conn) Connection {
-	out := outbox.New(c, h.opts.Observer, h.opts.Logger)
+	out := push.NewOutbox(c, h.opts.Observer, h.opts.Logger)
 	s := h.commands.Open(c.ID(), out)
 	return Connection{in: h.receive.Open(out, s), session: s}
 }

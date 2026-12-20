@@ -31,11 +31,11 @@ type frames struct {
 	sent [][]model.Recipient
 }
 
-func (f *frames) SendFrame(_ *model.Frame, to []model.Recipient) bool {
+func (f *frames) SendFrame(_ *model.Frame, to []model.Recipient) []kernel.CharacterID {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.sent = append(f.sent, slices.Clone(to))
-	return true
+	return nil
 }
 
 // A tick's frame goes once to each stream, naming each of its players with the last input applied for it.

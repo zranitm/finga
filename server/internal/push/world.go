@@ -7,19 +7,14 @@ import (
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/world"
 	model "finga/internal/model/players"
-	"finga/internal/outbox"
 	"finga/pkg/wsconn"
 )
 
-// World tells the player a world delivery as the client's message: a frame is cut for the recipient it names, sharing each part's encoding with the others it went to, an event raised to an audience shares its message with the rest of it, and any other event is the message of its own. An event no map raises is an error and tells nothing.
-func World(o *outbox.Outbox, cache *Cache, d model.Delivery) error {
-	msg, err := worldMessage(cache, d.Event)
-	if err != nil {
-		return err
-	}
-	d.Event = msg
+// World tells the player a world delivery as the client's message, made on the connection's writer: a frame is cut for the recipient it names, sharing each part's encoding with the others it went to, an event raised to an audience shares its message with the rest of it, and any other event is the message of its own. An event no map raises is logged by the writer and skipped. The event must not change after this call.
+func World(o *Outbox, cache *Cache, d model.Delivery) {
+	event := d.Event
+	d.Event = o.later(func() (any, error) { return worldMessage(cache, event) })
 	o.DeliverWorld(d)
-	return nil
 }
 
 // worldMessage is the client's message of a map's event.

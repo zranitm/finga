@@ -9,12 +9,16 @@
 
 For large regions ([B10. Large regions](./b10-large-regions.md)): each region runs in channels of up to 150 players. A player joins the least full one, with their party if there's room; a full region opens another, and a spare one left empty closes. The map window shows the channel and switches it, with a 3-second channel cancelled as a teleport is.
 
-## Acceptance
+## Use cases
 
-- Each map exists in several independent channels.
-- Players see only those in the same map and channel.
-- Switching channels keeps the character's state and party.
+- **Share a map.** Each map exists in several independent channels.
+- **See only your own channel.** Players see only those in the same map and channel.
+- **Switch channels.** Switching channels keeps the character's state and party.
+
+## Edge cases
+
+None written yet.
 
 ## Rules
 
-World
+[Systems → World](../systems/world.md)

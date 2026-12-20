@@ -26,6 +26,7 @@ import (
 	"finga/internal/application/item"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/load"
+	"finga/internal/model/kernel"
 	"finga/internal/process/processtest"
 	repository "finga/internal/repository/item"
 	"finga/pkg/configload"
@@ -237,13 +238,19 @@ func itemsOn(t *testing.T, cfg config.Config, data *gamedata.Data) *item.Module 
 		processtest.NewLog().Logger(),
 		data,
 		repository.New(pool, queries),
-		item.Ports{Dice: item.SystemDice()},
+		item.Ports{Dice: item.SystemDice(), Push: unheard{}},
 	)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return items
 }
+
+// unheard is the push of an item module no player is connected to.
+type unheard struct{}
+
+// Push hears nothing.
+func (unheard) Push(kernel.Address, item.Delivery) bool { return false }
 
 // FreeAddrs are n loopback addresses outside the kernel's ephemeral range, so a restart can bind them again.
 func FreeAddrs(t *testing.T, n int) []string {

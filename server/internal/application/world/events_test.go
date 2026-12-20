@@ -2,7 +2,6 @@ package world
 
 import (
 	"context"
-	"errors"
 	"reflect"
 	"testing"
 
@@ -10,7 +9,6 @@ import (
 	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
 	"finga/pkg/copytest"
-	"finga/pkg/hub"
 )
 
 // A frame reaches the server's stream as the facade's own, with every field the wire reads.
@@ -27,7 +25,7 @@ func TestAFrameKeepsItsFields(t *testing.T) {
 		"Frame.Parts.MobSteps.X": "the map's own, as ID",
 		"Frame.Parts.MobSteps.Z": "the map's own, as ID",
 	}}
-	for _, problem := range m.Diff(func(s sent) Frame { return frameOf(&s.Frame, s.To) }) {
+	for _, problem := range m.Diff(func(s sent) Frame { return *frameOf(&s.Frame, s.To) }) {
 		t.Error(problem)
 	}
 }
@@ -69,18 +67,29 @@ func TestAFrameSharesNothingTheMapChanges(t *testing.T) {
 	}
 }
 
-// Every player shares the server's stream, and a frame goes on it once, with each recipient's own ack and no player of its own.
-func TestAFrameGoesToTheServerOnce(t *testing.T) {
-	sub := hub.New[Delivery](8).Subscribe(hub.Sole)
-	a, b := sink{
-		sub:       sub,
-		character: kernel.NewCharacterID(),
-		conn:      "c-a",
-	}, sink{
-		sub:       sub,
-		character: kernel.NewCharacterID(),
-		conn:      "c-b",
-	}
+// told is a push the module made, and where.
+type told struct {
+	To kernel.Address
+	D  Delivery
+}
+
+// heardPush is the module's push port: it keeps every push in order, and refuses those to the connections it was told the server does not hold.
+type heardPush struct {
+	got     []told
+	notHeld map[string]bool
+}
+
+func (h *heardPush) Push(to kernel.Address, d Delivery) bool {
+	h.got = append(h.got, told{to, d})
+	conn, _ := to.Connection()
+	return !h.notHeld[conn]
+}
+
+// A frame is pushed to each recipient's connection, the one copy of it shared by all, with the recipient's own ack and no player of its own; the characters whose connection the server does not hold are the ones refused.
+func TestAFrameIsPushedToEachRecipientsConnection(t *testing.T) {
+	h := &heardPush{notHeld: map[string]bool{"c-b": true}}
+	a, b := sink{push: h, character: kernel.NewCharacterID(), conn: "c-a"},
+		sink{push: h, character: kernel.NewCharacterID(), conn: "c-b"}
 	if a.Stream() != b.Stream() {
 		t.Fatal("two players have two streams")
 	}
@@ -89,80 +98,74 @@ func TestAFrameGoesToTheServerOnce(t *testing.T) {
 		{Character: a.character, Connection: "c-a", Parts: []int{0}, AckSeq: 8, Energy: &energy},
 		{Character: b.character, Connection: "c-b", Parts: []int{0}},
 	}
-	if !a.Stream().SendFrame(&model.Frame{Tick: 3, Parts: []model.Part{{RemovedMobs: []uint64{6}}}}, to) {
-		t.Fatal("the stream refused the frame")
+	refused := a.Stream().SendFrame(&model.Frame{Tick: 3, Parts: []model.Part{{RemovedMobs: []uint64{6}}}}, to)
+	if !reflect.DeepEqual(refused, []kernel.CharacterID{b.character}) {
+		t.Fatalf("refused %v, want Bruno, whose connection the server does not hold", refused)
 	}
-	if n := len(sub.C()); n != 1 {
-		t.Fatalf("%d deliveries on the stream, want 1", n)
+	if len(h.got) != 2 || h.got[0].To != kernel.ToConnection("c-a") || h.got[1].To != kernel.ToConnection("c-b") {
+		t.Fatalf("pushed %+v, want one push to each recipient's connection", h.got)
 	}
-	d := <-sub.C()
-	want := Delivery{
-		Tick: 3,
-		Event: Frame{
-			Parts: []Part{{RemovedMobs: []uint64{6}}},
-			Recipients: []Recipient{
-				{Character: a.character, Connection: "c-a", Parts: []int{0}, AckSeq: 8, Energy: &energy},
-				{Character: b.character, Connection: "c-b", Parts: []int{0}},
-			},
-		},
+	f0, f1 := h.got[0].D.Event.(Framed), h.got[1].D.Event.(Framed)
+	if f0.Frame != f1.Frame || h.got[0].D.Tick != 3 {
+		t.Fatalf("the recipients' frames are not one copy at tick 3: %+v", h.got)
 	}
-	if !reflect.DeepEqual(d, want) {
-		t.Fatalf("got %+v, want %+v", d, want)
+	wantA := Recipient{Character: a.character, Connection: "c-a", Parts: []int{0}, AckSeq: 8, Energy: &energy}
+	if !reflect.DeepEqual(f0.To, wantA) || !reflect.DeepEqual(f0.Frame.Parts, []Part{{RemovedMobs: []uint64{6}}}) ||
+		len(f0.Frame.Recipients) != 2 {
+		t.Fatalf("Ayla's push is %+v, want her own recipient of the frame", f0)
 	}
 }
 
-// A player's event names the player and the connection it joined by.
+// A player's event names the player and the connection it joined by, and goes to that connection.
 func TestAPlayersEventNamesItsConnection(t *testing.T) {
-	sub := hub.New[Delivery](1).Subscribe(hub.Sole)
-	s := sink{sub: sub, character: kernel.NewCharacterID(), conn: "c-a"}
+	h := &heardPush{}
+	s := sink{push: h, character: kernel.NewCharacterID(), conn: "c-a"}
 	if !s.Send(4, model.Chat{Sender: s.character, SenderName: "Ayla", Text: "hi"}) {
-		t.Fatal("the stream refused the line")
+		t.Fatal("the push was refused")
 	}
-	want := Delivery{
+	want := []told{{kernel.ToConnection("c-a"), Delivery{
 		Character: s.character,
 		Conn:      "c-a",
 		Tick:      4,
 		Event:     model.Chat{Sender: s.character, SenderName: "Ayla", Text: "hi"},
-	}
-	if got := <-sub.C(); !reflect.DeepEqual(got, want) {
-		t.Fatalf("got %+v, want %+v", got, want)
+	}}}
+	if !reflect.DeepEqual(h.got, want) {
+		t.Fatalf("got %+v, want %+v", h.got, want)
 	}
 }
 
 // A message that takes the player to a map goes out as itself, with the map the delivery names.
 func TestAMapChangeNamesItsMap(t *testing.T) {
-	sub := hub.New[Delivery](1).Subscribe(hub.Sole)
-	s := sink{sub: sub, character: kernel.NewCharacterID(), conn: "c-a"}
+	h := &heardPush{}
+	s := sink{push: h, character: kernel.NewCharacterID(), conn: "c-a"}
 	if !s.Send(4, instance.Entering{MapID: "forest", Msg: "the message"}) {
-		t.Fatal("the stream refused the change")
+		t.Fatal("the push was refused")
 	}
 	want := Delivery{Character: s.character, Conn: "c-a", Tick: 4, MapID: "forest", Event: "the message"}
-	if got := <-sub.C(); !reflect.DeepEqual(got, want) {
-		t.Fatalf("got %+v, want %+v", got, want)
+	if len(h.got) != 1 || !reflect.DeepEqual(h.got[0].D, want) {
+		t.Fatalf("got %+v, want %+v", h.got, want)
 	}
 }
 
 // A message that opens a join goes out as itself, marked as the one that starts the ticks.
 func TestAJoinsFirstMessageStartsTheTicks(t *testing.T) {
-	sub := hub.New[Delivery](1).Subscribe(hub.Sole)
-	s := sink{sub: sub, character: kernel.NewCharacterID(), conn: "c-a"}
+	h := &heardPush{}
+	s := sink{push: h, character: kernel.NewCharacterID(), conn: "c-a"}
 	if !s.Send(4, instance.Starting{Msg: "the message"}) {
-		t.Fatal("the stream refused the snapshot")
+		t.Fatal("the push was refused")
 	}
 	want := Delivery{Character: s.character, Conn: "c-a", Tick: 4, Starts: true, Event: "the message"}
-	if got := <-sub.C(); !reflect.DeepEqual(got, want) {
-		t.Fatalf("got %+v, want %+v", got, want)
+	if len(h.got) != 1 || !reflect.DeepEqual(h.got[0].D, want) {
+		t.Fatalf("got %+v, want %+v", h.got, want)
 	}
 }
 
-// A server whose stream is full refuses the frame, which drops its players.
-func TestAFullStreamRefusesTheFrame(t *testing.T) {
-	s := sink{sub: hub.New[Delivery](1).Subscribe(hub.Sole)}
-	if !s.Send(0, model.Detached{}) {
-		t.Fatal("the first delivery was refused")
-	}
-	if s.Stream().SendFrame(&model.Frame{}, []model.Recipient{{Character: kernel.NewCharacterID()}}) {
-		t.Fatal("a full stream took the frame")
+// A push to a connection the server does not hold is refused, which drops the player.
+func TestAPushToAConnectionTheServerLacksDropsThePlayer(t *testing.T) {
+	h := &heardPush{notHeld: map[string]bool{"c-a": true}}
+	s := sink{push: h, character: kernel.NewCharacterID(), conn: "c-a"}
+	if s.Send(0, model.Chat{}) {
+		t.Fatal("a push to a connection the server lacks was taken")
 	}
 }
 
@@ -183,28 +186,21 @@ func (j *joins) Join(
 	return model.View{ID: id, Quests: model.Quests{"a": {Status: model.QuestActive, Progress: []int{1}}}}, nil
 }
 
-// A join goes through the server's stream, which must be open: its events then go on that stream, for its connection.
-func TestAJoinNeedsTheServersStream(t *testing.T) {
+// A join hands the maps a sink for its connection, over the module's push, and answers with the character's view and the module's tick rate.
+func TestAJoinHandsTheMapsASinkForItsConnection(t *testing.T) {
 	j := &joins{}
-	m := Over(j, 20)
+	h := &heardPush{}
+	m := Over(j, 20, h)
 	p := Presence{Character: kernel.NewCharacterID(), Conn: "c-a"}
-	if _, err := m.Join(
-		t.Context(),
-		kernel.NewAccountID(),
-		p,
-	); !errors.Is(err, kernel.ErrNotSubscribed) ||
-		j.sink != nil {
-		t.Fatalf("a join with no stream: %v, the maps reached: %v", err, j.sink != nil)
-	}
-	sub := m.Subscribe()
 	v, err := m.Join(t.Context(), kernel.NewAccountID(), p)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := j.sink.(sink); got.sub != sub || got.character != p.Character || got.conn != p.Conn {
+	if got := j.sink.(sink); got.push != Push(h) || got.character != p.Character || got.conn != p.Conn {
 		t.Fatalf("the maps got sink %+v", got)
 	}
-	if v.ID != p.Character || v.Quests["a"].Status != QuestActive || v.Quests["a"].Progress[0] != 1 {
+	if v.ID != p.Character || v.Quests["a"].Status != QuestActive || v.Quests["a"].Progress[0] != 1 ||
+		v.TickRateHz != 20 {
 		t.Fatalf("view %+v", v)
 	}
 }

@@ -44,7 +44,6 @@ func (s *partyCases) Online(ctx context.Context, in model.Member) error {
 		}
 		m.Name, m.Online, m.Connection, m.JoinSeq = in.Name, true, in.Connection, in.JoinSeq
 		tx.PutMember(m)
-		n.reachable(m) // first, so the party state below reaches the new connection
 		if !refresh(tx, n, m, true) {
 			n.alone(m.ID) // a party lost while away is not shown at login
 		}
@@ -61,7 +60,6 @@ func (s *partyCases) Offline(ctx context.Context, id kernel.CharacterID, conn st
 		}
 		m.Online, m.OfflineAt = false, time.Now()
 		tx.PutMember(m)
-		n.unreachable(id, conn)
 		refresh(tx, n, m, false)
 		return nil
 	})
@@ -406,12 +404,4 @@ func (n *notes) alone(id kernel.CharacterID) {
 
 func (n *notes) invited(to kernel.CharacterID, inv model.Invite) {
 	*n = append(*n, func(nt Notifier) { nt.Invited(to, inv) })
-}
-
-func (n *notes) reachable(m model.Member) {
-	*n = append(*n, func(to Notifier) { to.Reachable(m.ID, m.Connection) })
-}
-
-func (n *notes) unreachable(id kernel.CharacterID, conn string) {
-	*n = append(*n, func(to Notifier) { to.Unreachable(id, conn) })
 }

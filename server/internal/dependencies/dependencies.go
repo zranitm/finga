@@ -9,6 +9,7 @@ import (
 	"finga/internal/jobs"
 	"finga/internal/model/gamedata"
 	"finga/internal/process"
+	"finga/internal/push"
 	"finga/pkg/dbx"
 	"finga/pkg/dbx/dbxotel"
 )
@@ -25,11 +26,12 @@ func build(ctx context.Context, p *process.Process, cfg config.Config, data *gam
 	}
 	// Added after the tracer's closer, so the pool is let go first and the spans of its last queries are flushed.
 	p.OnClose(db.Close)
-	accounts, err := buildAccount(p, cfg, db)
+	router := push.NewRouter(p.Logger("players"), p.Recorder("players"))
+	accounts, err := buildAccount(p, cfg, db, router.Account())
 	if err != nil {
 		return jobs.Modules{}, err
 	}
-	items, err := buildItem(p, data, db)
+	items, err := buildItem(p, data, db, router.Item())
 	if err != nil {
 		return jobs.Modules{}, err
 	}
@@ -37,20 +39,21 @@ func build(ctx context.Context, p *process.Process, cfg config.Config, data *gam
 	if err != nil {
 		return jobs.Modules{}, err
 	}
-	parties := buildSocial(p, data)
-	maps, err := buildWorld(ctx, p, cfg, data, characters, items, parties)
+	parties := buildSocial(data, router.Social())
+	maps, err := buildWorld(ctx, p, cfg, data, characters, items, parties, router.World())
 	if err != nil {
 		return jobs.Modules{}, err
 	}
-	matches, err := buildPvp(p, data, maps, parties, characters, items, db)
+	matches, err := buildPvp(p, data, maps, parties, characters, items, db, router.Pvp())
 	if err != nil {
 		return jobs.Modules{}, err
 	}
-	streams, err := buildTransport(
+	keeper, err := buildTransport(
 		ctx,
 		p,
 		cfg,
 		errs,
+		router,
 		transportModules{
 			Account:   accounts,
 			Character: characters,
@@ -70,6 +73,6 @@ func build(ctx context.Context, p *process.Process, cfg config.Config, data *gam
 		Social:  parties,
 		World:   maps,
 		Pvp:     matches,
-		Streams: streams,
+		Keeper:  keeper,
 	}, nil
 }

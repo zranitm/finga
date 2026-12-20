@@ -25,6 +25,7 @@ func buildWorld(
 	characters *character.Module,
 	items *item.Module,
 	parties *social.Module,
+	out world.Push,
 ) (*world.Module, error) {
 	rec := p.Recorder("world")
 	p.TraceRoots(loot.EntryPoint)
@@ -33,6 +34,7 @@ func buildWorld(
 		return nil, fmt.Errorf("metrics: %w", err)
 	}
 	maps, err := world.New(p.Logger("world"), rec, meters, p.Traces(), cfg.World, data, world.Ports{
+		Push:       out,
 		Social:     adapter.NewSocial(parties, rec),
 		Equipment:  adapter.NewEquipment(items),
 		Loot:       adapter.NewLoot(items),

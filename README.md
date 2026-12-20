@@ -232,7 +232,7 @@ Compose and the deploy run that one binary:
   `server/internal/handler`: `transport` holds what the handlers share (the HTTP
   engine and its edge middleware, the WebSocket server, its read loop with the
   per-account and per-message rate limits and the per-connection command queue,
-  the outbox, and the registry a module adds its routes to), and
+  and the registry a module adds its routes to), and
   each module's own handler, `handler/<module>`, holds its WebSocket messages and
   routes (`ws.go`) and its HTTP routes (`http_*.go`); the pushes to the client are
   in `server/internal/push`, not in the handlers. A handler holds no database and
@@ -246,12 +246,12 @@ Compose and the deploy run that one binary:
   time, then the handler, and the answer, which is sent exactly when the message
   carries a request ID; the answer is all the chain sends. A module's
   events (the inventory a command changed, a wardrobe piece an item gave) reach the
-  player as the module's own types, in the module's own stream; the players'
-  followers find the connection and tell the player what happened through the
-  connection's outbox (`internal/outbox`, which writes what `internal/push` made
-  of the Welcome, the events and why the session ends), in protocol messages and close codes. Players join through the world, whose
-  events arrive on one delivery stream per server; when that stream breaks (a
-  full queue closes it), every socket stays open and each player is joined again.
+  player as the module's own types, through the module's one `Push` port: the
+  address book in `internal/push` finds the connection and writes what happened to
+  its outbox, as protocol messages and close codes (the Welcome, the events and why
+  the session ends). A map's frame is encoded by the connection's writer, not by the
+  tick. Players join through the world; when the world holds a player on no map
+  any more it says so, and the player is joined again, the socket staying open.
   The transport's error table (`internal/handler/transport`) turns the kernel
   rule a module's failure carries into what a client sees: a six-digit code
   (440002, `PARTY_FULL`), to which the REST handler adds the rule's HTTP status
@@ -264,13 +264,13 @@ Compose and the deploy run that one binary:
   every code itself, and one it doesn't know shows its number. On SIGTERM the
   server turns unready, tells every connection to reconnect (Kicked
   `server_restart`), then stops.
-- **`account`** holds accounts and sessions. Its sessions stream tells the
-  players which connections to close when a session ends.
+- **`account`** holds accounts and sessions. When a session ends it pushes to the
+  session's address, and the connection is closed.
 - **`players`** (`internal/players`) are the players connected to this server,
-  and the one package nothing calls, so it can call the modules over their adapters:
-  the Hello's join, the Welcome (built through `internal/push`), the registry of live connections, the routing of
-  the modules' streams to them, the session check and the drain. It checks tokens
-  through its own session ports, served by its adapter over the account module.
+  and the one package nothing calls, so it can call the modules directly:
+  the Hello's join, the Welcome (built through `internal/push`), the registry of live connections, which is the
+  address book's only writer, the session check and the drain. It checks tokens
+  through the account module's own methods.
 - **`character`** holds the characters: REST lists and creates them through
   it, and the world loads them on join and saves checkpoints and level-ups
   to it. A new character's starter items are granted through the item
@@ -287,8 +287,8 @@ Compose and the deploy run that one binary:
   checkpoints go to the character module from the persistence worker;
   party membership is a local copy fed by the social module.
 - **`social`** holds the parties and chat, in memory behind a store port
-  that a Redis or Postgres repository can replace: it delivers party
-  state, invites and party chat to each member's server on its own stream,
+  that a Redis or Postgres repository can replace: it pushes party
+  state, invites and party chat to each member through its `Push` port,
   and feeds the world's party copy on its memberships stream.
 
 Inside account, character, item, world and social, the root package is

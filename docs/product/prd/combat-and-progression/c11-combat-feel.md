@@ -9,27 +9,27 @@
 
 The clearer animations come first, on their own, so they can be played before anything else changes.
 
-## Acceptance
+## Use cases
 
-- **Animations that span the action,** clear from the game's camera:
+- **Watch animations that span the action,** clear from the game's camera:
   - Each attack and skill plays in three beats timed to its length: the strike, the follow-through, and back to ready: at 85% of a basic attack, and at a skill's end, so a skill's animation fills it.
   - The strike is bold. In 3D, the character's model plays its action's animation, timed to the beats, in the drawing only.
   - Melee basic attacks leave a bright trail behind the weapon. Ranged ones keep their arrow or orb.
   - Using a skill flashes the character in the skill's colour. The skill's shape draws strongly through its strike and fades out as the pose returns to ready.
-  - A cancel cuts the beats off, and the next action's strike starts at once.
-- **No cue for the cancel point:** none is needed, since a press at any time during an action goes at it (C9).
-- **Other players' actions:** their basic attacks animate too, ranged shots included, as their skills do today.
-- **Skills take their time:**
-  - Every active skill takes 1 second, and its animation plays slowly enough to fill it.
-  - Damage skills' cooldowns grew 1.5× when skills took 1.5 seconds, so basic attacks keep their place between skills and every class still has attacks to cancel with.
-- **Cutting a skill with an attack:**
-  - A basic attack can cut a cancelable skill from 0.45 seconds, just after its strike, instead of near its end.
+- **Time a cancel by eye.** No cue for the cancel point is needed, since a press at any time during an action goes at it (C9).
+- **See other players' actions.** Their basic attacks animate too, ranged shots included, as their skills do today.
+- **Use a skill that takes its time.** Every active skill takes 1 second, and its animation plays slowly enough to fill it.
+- **Cut a skill with an attack.** A basic attack can cut a cancelable skill from 0.45 seconds, just after its strike, instead of near its end.
   - An attack pressed at any time during the skill goes then, and so does a held attack key, so no timing is needed.
   - An attack that cuts the skill cuts its animation short and goes straight into its strike.
-- **Moving while using a skill:**
-  - Players move freely while using a skill, as during a basic attack: walking, jumping, and turning.
-  - Another skill waits until the current one ends, since one action goes at a time. A basic attack can still cut a cancelable one.
-- **Fairness:** a skill plays at once on the player's own screen, and the server times every action by the same rules.
+- **Move while using a skill.** Players move freely while using a skill, as during a basic attack: walking, jumping, and turning.
+
+## Edge cases
+
+- **A cancel cuts the beats off,** and the next action's strike starts at once.
+- **One action at a time.** Another skill waits until the current one ends. A basic attack can still cut a cancelable one.
+- **Cooldowns grew with the skills' length.** Damage skills' cooldowns grew 1.5× when skills took 1.5 seconds, so basic attacks keep their place between skills and every class still has attacks to cancel with.
+- **A skill plays at once** on the player's own screen, and the server times every action by the same rules.
 
 ## Not in this feature
 
@@ -40,4 +40,4 @@ The clearer animations come first, on their own, so they can be played before an
 
 ## Rules
 
-Systems → Combat → Actions and Pace
+[Systems → Combat → Actions and Pace](../systems/combat.md)

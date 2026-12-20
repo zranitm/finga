@@ -18,6 +18,8 @@ func TestMatchesEndedWhileAwayAreToldOnce(t *testing.T) {
 		f := newFixture(t)
 		ctx := context.Background()
 		ayla, kai, nia := kernel.NewCharacterID(), kernel.NewCharacterID(), kernel.NewCharacterID()
+		f.notes.goOffline(ayla) // away: no connection hears her pushes
+		f.notes.goOffline(nia)
 		start := time.Now()
 		var matches []kernel.MatchID
 		for k := range 7 { // side 1 wins the even ones; Ayla, on it, leaves the last
@@ -40,13 +42,6 @@ func TestMatchesEndedWhileAwayAreToldOnce(t *testing.T) {
 		}
 		if e, ok := f.notes.last[pvp.Ended](kai); !ok || e.Away || e.Match != matches[6] {
 			t.Fatalf("Kai was pushed %+v; want the last match, not away", e)
-		}
-		if !slices.Equal(f.notes.awayOf(ayla), matches) || len(f.notes.awayOf(kai)) != 0 {
-			t.Fatalf(
-				"told away of %v for Ayla and %v for Kai; want all seven matches for her and none for him",
-				f.notes.awayOf(ayla),
-				f.notes.awayOf(kai),
-			)
 		}
 		got, err := f.svc.Missed(ctx, ayla)
 		if err != nil {
@@ -103,6 +98,39 @@ func TestMatchesEndedWhileAwayAreToldOnce(t *testing.T) {
 		); len(got.Matches) != 1 || got.Matches[0].Match != owed || got.Matches[0].Outcome != pvp.Draw ||
 			len(got.Older) != 0 {
 			t.Fatalf("Nia missed %+v; want the one draw she wasn't handed live", got)
+		}
+	})
+}
+
+// An outcome pushed to a player who is back to hear it, though they were away at its end, is marked told by the module, so their next Welcome does not tell it again; one nobody heard stays untold.
+func TestAnOutcomeHeardLiveIsMarkedTold(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		f := newFixture(t)
+		ctx := context.Background()
+		ayla, kai := kernel.NewCharacterID(), kernel.NewCharacterID()
+		f.notes.goOffline(kai)
+		first, second := kernel.NewMatchID(), kernel.NewMatchID()
+		for _, id := range []kernel.MatchID{first, second} {
+			f.svc.Record(
+				ctx,
+				model.Result{
+					Match:   id,
+					Mode:    "duel",
+					Started: time.Now(),
+					Ended:   time.Now(),
+					Winner:  1,
+					Sides: [2][]model.Outcome{
+						{{Character: ayla, Away: true}, {Character: kai, Away: true}},
+						{{Tier: "novice"}},
+					},
+				},
+			)
+		}
+		if got, _ := f.svc.Missed(ctx, ayla); len(got.Matches) != 0 || len(got.Older) != 0 {
+			t.Fatalf("Ayla heard her outcomes live and missed %+v; want none", got)
+		}
+		if got, _ := f.svc.Missed(ctx, kai); len(got.Matches) != 2 {
+			t.Fatalf("Kai, whom no connection held, missed %+v; want both outcomes", got)
 		}
 	})
 }

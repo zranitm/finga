@@ -82,7 +82,7 @@ func (s *Sink) Starts() int {
 func (s *Sink) Stream() instance.Stream { return s }
 
 // SendFrame records the frame as the player's Delta.
-func (s *Sink) SendFrame(f *model.Frame, to []model.Recipient) bool {
+func (s *Sink) SendFrame(f *model.Frame, to []model.Recipient) []kernel.CharacterID {
 	r := to[0]
 	s.mu.Lock()
 	sent := Joined(f, r.Parts)
@@ -92,7 +92,10 @@ func (s *Sink) SendFrame(f *model.Frame, to []model.Recipient) bool {
 	if r.Unseen != nil {
 		d.Unseen = *r.Unseen
 	}
-	return s.record(f.Tick, d)
+	if !s.record(f.Tick, d) {
+		return []kernel.CharacterID{r.Character}
+	}
+	return nil
 }
 
 // read is the part as the client reads it: the recipient's own view, whole, first; each step turned back into the view it says, against the last one the client held; its full views and mobs kept to read the next steps against. The step's rounding is the wire's: a position is the whole centimetre.

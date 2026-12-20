@@ -9,11 +9,10 @@ import (
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/social"
 	model "finga/internal/model/players"
-	"finga/internal/outbox"
 )
 
 // Social tells the player one of the social module's deliveries, as its client message; an event that is none of them is an error and tells nothing.
-func Social(o *outbox.Outbox, event any) error {
+func Social(o *Outbox, event any) error {
 	msg, err := socialMessage(event)
 	if err != nil {
 		return err

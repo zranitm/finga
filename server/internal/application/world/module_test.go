@@ -24,7 +24,6 @@ import (
 	"finga/internal/model/progression"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/pkg/hub"
 	"finga/pkg/panics"
 )
 
@@ -109,6 +108,7 @@ type stack struct {
 	ctx     context.Context
 	chars   *characters
 	sinks   chan instance.Sink
+	pushed  chan world.Delivery
 	account kernel.AccountID
 	data    *gamedata.Data
 }
@@ -214,8 +214,10 @@ func newStackWearing(t *testing.T, eq wears) *stack {
 	t.Cleanup(func() { cancel(); running.Wait() })
 
 	sinks := make(chan instance.Sink, 1)
+	pushed := make(chan world.Delivery, 8192)
 	return &stack{
-		world:   world.Over(capturing{World: w, sinks: sinks}, 20),
+		world:   world.Over(capturing{World: w, sinks: sinks}, 20, pushes{pushed}),
+		pushed:  pushed,
 		ctx:     ctx,
 		chars:   chars,
 		sinks:   sinks,
@@ -235,15 +237,28 @@ func (s *stack) character(name string) model.Character {
 	return ch
 }
 
-// serverStream is the server's subscription as the test reads it, until the stack's deadline.
+// pushes is the server's port as the test fills it: every delivery in order, a frame as the whole frame it came from.
+type pushes struct{ ch chan world.Delivery }
+
+func (p pushes) Push(_ kernel.Address, d world.Delivery) bool {
+	if f, ok := d.Event.(world.Framed); ok {
+		d.Event = *f.Frame
+	}
+	select {
+	case p.ch <- d:
+		return true
+	default:
+		return false
+	}
+}
+
+// serverStream is what the maps pushed as the test reads it, until the stack's deadline.
 type serverStream struct {
-	sub *hub.Sub[world.Delivery]
+	ch  chan world.Delivery
 	ctx context.Context
 }
 
-func (s *stack) subscribe() serverStream {
-	return serverStream{sub: s.world.Subscribe(), ctx: s.ctx}
-}
+func (s *stack) subscribe() serverStream { return serverStream{ch: s.pushed, ctx: s.ctx} }
 
 func (s *stack) join(t *testing.T, conn string, ch model.Character) world.View {
 	t.Helper()
@@ -298,12 +313,10 @@ func until(t *testing.T, gw serverStream, what string, match func(world.Delivery
 	t.Helper()
 	for {
 		select {
-		case d := <-gw.sub.C():
+		case d := <-gw.ch:
 			if match(d) {
 				return d
 			}
-		case <-gw.sub.Done():
-			t.Fatalf("waiting for %s: the stream ended", what)
 		case <-gw.ctx.Done():
 			t.Fatalf("waiting for %s: %v", what, gw.ctx.Err())
 		}
@@ -485,13 +498,6 @@ func TestLeaveRemovesOnlyThroughTheConnectionThatJoined(t *testing.T) {
 func TestJoinFailures(t *testing.T) {
 	s := newStack(t)
 	ayla := s.character("Ayla")
-	t.Run("no stream open", func(t *testing.T) {
-		_, err := s.world.Join(s.ctx, s.account, world.Presence{Character: ayla.ID, Conn: "c"})
-		if !errors.Is(err, kernel.ErrNotSubscribed) {
-			t.Fatalf("err = %v", err)
-		}
-	})
-	s.subscribe()
 	t.Run("someone else's character fails as the character module said", func(t *testing.T) {
 		_, err := s.world.Join(s.ctx, kernel.NewAccountID(), world.Presence{Character: ayla.ID, Conn: "c"})
 		if !errors.Is(err, kernel.ErrCharacterNotFound) {
@@ -518,36 +524,25 @@ func TestJoinFailures(t *testing.T) {
 	})
 }
 
-func TestAFullQueueEndsTheServersStream(t *testing.T) {
+// A push the server refuses is how a map learns the connection is gone: the sink says so, for the map to drop the player.
+func TestAPushTheServerRefusesIsTheSinksRefusal(t *testing.T) {
 	s := newStack(t)
-	gw := s.subscribe()
 	ayla := s.character("Ayla")
 	s.join(t, "conn-1", ayla)
 	sink := <-s.sinks
-	// The server reads nothing, so the sink eventually refuses and drops the player.
+	if !sink.Send(1, model.Chat{Sender: ayla.ID, SenderName: "Ayla", Text: "hi"}) {
+		t.Fatal("the sink refused while the server took pushes")
+	}
 	refused := false
-	for range 2_000_000 {
+	for range cap(s.pushed) + 1 { // the server reads nothing, so its port fills and refuses
 		if !sink.Send(1, model.Chat{Sender: ayla.ID, SenderName: "Ayla", Text: "spam"}) {
 			refused = true
 			break
 		}
 	}
 	if !refused {
-		t.Fatal("the sink never refused")
+		t.Fatal("the sink never passed the server's refusal on")
 	}
-	select {
-	case <-gw.sub.Done(): // the refusal ended it
-	default:
-		t.Fatal("the stream is still open")
-	}
-	if sink.Send(1, model.Chat{Sender: ayla.ID, Text: "after"}) {
-		t.Fatal("a sink on an ended stream still accepts")
-	}
-	t.Run("a new subscription takes joins again", func(t *testing.T) {
-		gw := s.subscribe()
-		s.join(t, "conn-2", ayla)
-		next[world.Snapshot](t, gw, "the snapshot")
-	})
 }
 
 // Detached reaches the server on the connection's stream, so it joins the player again.

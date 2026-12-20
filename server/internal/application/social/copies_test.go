@@ -7,7 +7,6 @@ import (
 	"finga/internal/model/kernel"
 	model "finga/internal/model/social"
 	"finga/pkg/copytest"
-	"finga/pkg/hub"
 )
 
 // echoChat records the line it was sent and answers msg, for every member of the sender's party.
@@ -38,10 +37,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 	ctx := t.Context()
 	p, c := &fakeParties{}, &echoChat{}
 	m := newModule(t, p, c)
-	routed := func(id kernel.CharacterID) *hub.Sub[Told] { // a fresh subscription, through which id's deliveries go
-		m.notes.Reachable(id, "conn")
-		return m.Subscribe()
-	}
+	h := heard(m)
 	for name, got := range map[string][]string{
 		"Online": (copytest.Match{
 			Computed: map[string]string{
@@ -74,11 +70,11 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 			Computed: map[string]string{"To": "the member it goes to"},
 		}).Diff(func(in struct{ Message model.Message }) ChatLine {
 			to := kernel.NewCharacterID()
-			sub := routed(to)
+			h.taken()
 			c.msg, c.to = in.Message, []kernel.CharacterID{to}
 			_, _ = m.Chat(ctx, Line{})
 			c.to = nil
-			return drain(sub)[0].Delivery.(ChatLine)
+			return h.taken()[0].Delivery.(ChatLine)
 		}),
 		"partyOf": (copytest.Match{Skip: map[string]string{
 			"ID":                 "a member sees the party, not its ID",
@@ -91,9 +87,9 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 			Renames: map[string]string{"Invite.ID": "Invite", "Invite.From": "From", "Invite.FromName": "FromName", "Invite.To": "To"},
 			Skip:    map[string]string{"Invite.Expires": "the party module expires invites itself"},
 		}).Diff(func(in struct{ Invite model.Invite }) Invited {
-			sub := routed(in.Invite.To)
+			h.taken()
 			m.notes.Invited(in.Invite.To, in.Invite)
-			return drain(sub)[0].Delivery.(Invited)
+			return h.taken()[0].Delivery.(Invited)
 		}),
 		"Membership": (copytest.Match{
 			Renames: map[string]string{"Party.ID": "Party", "Party.Members.ID": "Members", "Told": "Characters"},

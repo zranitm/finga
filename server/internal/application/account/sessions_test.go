@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -25,14 +26,40 @@ var cheapHash = password.Params{Time: 1, Memory: 8 * 1024, Threads: 1, SaltLen: 
 // idleTTL is the session policy's idle lifetime; the tests that move time run under synctest.
 const idleTTL = 7 * 24 * time.Hour
 
-func newModule(t *testing.T, store application.Store) *application.Module {
-	t.Helper()
-	return build(t, store, password.NewHasher(cheapHash, 4, time.Second))
+// pushed is a session end the module pushed, and where.
+type pushed struct {
+	To    kernel.Address
+	Event application.Event
 }
 
-func build(t *testing.T, store application.Store, h *password.Hasher) *application.Module {
+// pushes is the module's push port: it keeps what the module pushed, in order, and reports every connection reached.
+type pushes struct {
+	mu  sync.Mutex
+	got []pushed
+}
+
+func (p *pushes) Push(to kernel.Address, e application.Event) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.got = append(p.got, pushed{to, e})
+	return true
+}
+
+// all is what was pushed so far.
+func (p *pushes) all() []pushed {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return slices.Clone(p.got)
+}
+
+func newModule(t *testing.T, store application.Store) *application.Module {
 	t.Helper()
-	svc, err := application.NewModuleOver(store, h)
+	return build(t, store, password.NewHasher(cheapHash, 4, time.Second), &pushes{})
+}
+
+func build(t *testing.T, store application.Store, h *password.Hasher, push application.Push) *application.Module {
+	t.Helper()
+	svc, err := application.NewModuleOver(store, h, push)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +183,7 @@ func TestALoginUpgradesAHashMadeAtAnotherCost(t *testing.T) {
 	old := store.accounts[acc.ID].PasswordHash
 	raised := cheapHash
 	raised.Time = 2
-	svc := build(t, store, password.NewHasher(raised, 4, time.Second))
+	svc := build(t, store, password.NewHasher(raised, 4, time.Second), &pushes{})
 
 	if _, err := svc.Login(
 		ctx,
@@ -463,7 +490,7 @@ func TestUseCasesSurfaceTheirFailures(t *testing.T) {
 
 // A burst of sign-ups past the hash slots answers busy once the wait runs out, instead of taking 64 MiB a hash.
 func TestSignUpsPastTheHashSlotsAreBusy(t *testing.T) {
-	svc := build(t, newFakeStore(), password.NewHasher(password.Default, 1, time.Millisecond))
+	svc := build(t, newFakeStore(), password.NewHasher(password.Default, 1, time.Millisecond), &pushes{})
 	var wg sync.WaitGroup
 	var ok, busy atomic.Int32
 	for k := range 16 {

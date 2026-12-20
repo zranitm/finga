@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"finga/config"
-	adapter "finga/internal/adapter/players"
 	handleraccount "finga/internal/handler/account"
 	handlercharacter "finga/internal/handler/character"
 	handleritem "finga/internal/handler/item"
@@ -17,6 +16,7 @@ import (
 	metricstransport "finga/internal/metrics/transport"
 	"finga/internal/players"
 	"finga/internal/process"
+	"finga/internal/push"
 	"finga/pkg/ratelimit"
 )
 
@@ -26,41 +26,44 @@ const httpListener = "http"
 // transportModules are the modules the transport serves, in the same process.
 type transportModules struct {
 	Account interface {
-		adapter.OwnModule
+		players.CommandsSessions
+		players.KeeperSessions
 		handleraccount.Accounts
 		transport.Sessions
 	}
 	Character handlercharacter.Characters
 	Item      interface {
-		adapter.ItemModule
+		players.ConnectionsItems
+		players.CommandsItems
 		handleritem.Items
 		handleritem.Wardrobes
 	}
 	World interface {
-		adapter.WorldModule
+		players.ConnectionsWorld
 		handlerworld.World
 		handlersocial.Says
 	}
 	Social interface {
-		adapter.SocialModule
+		players.ConnectionsSocial
 		handlersocial.Social
 		handlersocial.Chat
 	}
 	Pvp interface {
-		adapter.PvpModule
+		players.ConnectionsPvp
 		handlerpvp.Queue
 		handlerpvp.Arena
 	}
 }
 
-// buildTransport adds the players' side to p, the REST routes and the WebSocket at public, and the account's connection flows behind them, over mods; it returns the flows that follow the modules' streams, which the jobs run.
+// buildTransport adds the players' side to p, the REST routes and the WebSocket at public, and the account's connection flows behind them, over mods; it returns the keeper, which the jobs run.
 func buildTransport(
 	ctx context.Context,
 	p *process.Process,
 	cfg config.Config,
 	errs *transport.ErrorTable,
+	router *push.Router,
 	mods transportModules,
-) (*players.Streams, error) {
+) (*players.Keeper, error) {
 	public := cfg.HTTP
 	rec := p.Recorder("transport")
 	p.TraceRoots(transport.EntryPoint)
@@ -74,43 +77,33 @@ func buildTransport(
 	if err != nil {
 		return nil, fmt.Errorf("metrics: %w", err)
 	}
-	guard := adapter.NewGuard(mods.Account)
-	world := adapter.NewWorld(mods.World, playersLog, playersRec)
-	social := adapter.NewSocial(mods.Social, playersLog, playersRec)
-	items := adapter.NewItems(mods.Item, playersLog, playersRec)
-	matches := adapter.NewPvp(mods.Pvp, playersLog, playersRec)
 	sessions := players.NewConnections(
 		players.ConnectionsDeps{
-			World:    world,
-			Social:   social,
-			Pvp:      matches,
-			Items:    items,
+			World:    mods.World,
+			Social:   mods.Social,
+			Pvp:      mods.Pvp,
+			Items:    mods.Item,
 			Logger:   playersLog,
 			Panics:   playersRec,
 			Traces:   p.Traces(),
 			Observer: online,
+			Router:   router,
 		},
 		players.ConnectionsOptions{JoinTimeout: cfg.Players.Connections.JoinTimeout},
 	)
 	sendFlow := players.NewCommands(players.CommandsDeps{
-		Sessions: guard,
+		Sessions: mods.Account,
 		Registry: sessions,
-		Items:    items,
+		Items:    mods.Item,
 		Logger:   playersLog,
 		Observer: online,
 	}, players.CommandsOptions{JoinTimeout: cfg.Players.Connections.JoinTimeout})
-	pushFlow := players.NewStreams(players.StreamsDeps{
-		Sessions: guard,
+	keeper := players.NewKeeper(players.KeeperDeps{
+		Sessions: mods.Account,
 		Registry: sessions,
-		World:    world,
-		Social:   social,
-		Pvp:      matches,
-		Items:    items,
-		Account:  adapter.NewSessionEnds(mods.Account, playersLog, playersRec),
 		Logger:   playersLog,
 		Panics:   playersRec,
-		Traces:   p.Traces(),
-	}, players.StreamsOptions{SessionCheckInterval: cfg.Players.Connections.CheckInterval})
+	})
 	ws, err := transport.NewServer(sendFlow, transport.ServerOptions{
 		HelloTimeout: cfg.WS.HelloTimeout,
 		CommandQueue: cfg.WS.CommandQueue,
@@ -150,7 +143,7 @@ func buildTransport(
 	)
 	p.AddListener(httpListener, public.Addr, engine)
 	log.InfoContext(ctx, "built")
-	return pushFlow, nil
+	return keeper, nil
 }
 
 // wsLimits are the configured limit groups' rates, as the transport reads them.

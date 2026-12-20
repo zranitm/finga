@@ -9,11 +9,13 @@ import (
 
 	"github.com/cenkalti/backoff/v5"
 
+	"finga/internal/application/social"
+	"finga/internal/application/world"
 	"finga/internal/model/kernel"
-	"finga/internal/model/kernel/failure"
 	model "finga/internal/model/players"
 	"finga/internal/push"
 	"finga/pkg/retry"
+	"finga/pkg/transient"
 )
 
 const (
@@ -22,22 +24,20 @@ const (
 	registerTimeout  = 5 * time.Second        // each try of a login's registration with social
 	registerRetry    = 500 * time.Millisecond // the pause after a failed one, doubled up to registerRetryMax
 	registerRetryMax = 30 * time.Second
-	ghostQuiet       = time.Second
 	joinRetryFirst   = 20 * time.Millisecond
 	joinRetryMax     = 500 * time.Millisecond
-	// Rejoins after a stream break are spread and capped, so a world whose stream just broke is not hit by all at once.
+	// Rejoins after a detach are spread and capped, so a world that detached many players at once is not hit by all of them together.
 	rejoinSpread  = 500 * time.Millisecond
 	rejoinsAtOnce = 32
 )
 
 // Join is a Hello's join in progress: the session holds the character and its deliveries wait until Finish or Release.
 type Join struct {
-	Joined model.Joined
+	Joined world.View
 
 	r        *Connections
 	s        *Connection
 	previous *Connection // the character's session before this one
-	subs     uint64      // the world subscriptions when the join began
 	unlock   func()      // lets the character's next join go
 	done     bool        // Finish or Release ran
 }
@@ -64,8 +64,6 @@ func (r *Connections) Join(
 	s.outbox.Hold()
 	r.mu.Lock()
 	s.id.Store(&identity{account: account, sessionID: sessionID, character: model.Player{ID: character}})
-	// A join succeeds only once the world has our stream, so the first subscription is never a break.
-	subs := max(r.worldSubs, 1)
 	r.mu.Unlock()
 
 	joined, err := r.join(ctx, s.connID, account, character)
@@ -84,13 +82,14 @@ func (r *Connections) Join(
 	r.mu.Lock()
 	previous := r.byCharacter[character]
 	r.byCharacter[character] = s
+	r.deps.Router.Play(character, s.connID)
 	r.mu.Unlock()
 	claimed = true
-	return &Join{Joined: joined, r: r, s: s, previous: previous, subs: subs, unlock: unlock}, nil
+	return &Join{Joined: joined, r: r, s: s, previous: previous, unlock: unlock}, nil
 }
 
 // Finish makes s the active session, sends welcome ahead of the held deliveries, and returns the sessions s replaced.
-func (j *Join) Finish(player model.Player, welcome model.Welcome) (replaced []*Connection) {
+func (j *Join) Finish(player model.Player, welcome push.WelcomeParts) (replaced []*Connection) {
 	r, s := j.r, j.s
 	j.done = true
 	defer j.unlock()
@@ -100,16 +99,13 @@ func (j *Join) Finish(player model.Player, welcome model.Welcome) (replaced []*C
 	sameSession := r.bySession[who.sessionID]
 	r.byAccount[who.account] = s
 	r.bySession[who.sessionID] = s
+	r.deps.Router.Login(who.account, who.sessionID, s.connID)
 	s.id.Store(&identity{account: who.account, sessionID: who.sessionID, character: player})
 	s.tickRate.Store(int32(j.Joined.TickRateHz)) //nolint:gosec // a tick rate is small
 	s.joinSeq.Store(j.Joined.JoinSeq)
 	s.setActive()
-	missed := r.worldSubs > j.subs
 	r.mu.Unlock()
 	r.release(s, j.Joined.MapID, welcome)
-	if missed {
-		r.Rejoin(s)
-	}
 	for _, prev := range []*Connection{old, sameSession, j.previous} {
 		if prev != nil && prev != s {
 			replaced = append(replaced, prev)
@@ -134,8 +130,10 @@ func (j *Join) Release() {
 	if character := older.Character(); r.byCharacter[character] == j.s {
 		if open {
 			r.byCharacter[character] = older
+			r.deps.Router.Play(character, older.connID)
 		} else {
 			delete(r.byCharacter, character)
+			r.deps.Router.Unplay(character, j.s.connID)
 		}
 	}
 	r.mu.Unlock()
@@ -145,7 +143,7 @@ func (j *Join) Release() {
 	}
 }
 
-// Rejoin joins s again on its own goroutine, so a stream that noticed the break keeps flowing; one asked for while another waits to start is that one.
+// Rejoin joins s again on its own goroutine, so the map's push that noticed the detach returns at once; one asked for while another waits to start is that one.
 func (r *Connections) Rejoin(s *Connection) {
 	if !s.rejoin.CompareAndSwap(false, true) {
 		return
@@ -166,7 +164,7 @@ func (r *Connections) Rejoin(s *Connection) {
 	}, "job", "rejoin", "character_id", s.Character())
 }
 
-// rejoin joins a player again after the world's stream broke, unless a newer connection joined the character since.
+// rejoin joins a player again after the world detached it, unless a newer connection joined the character since.
 func (r *Connections) rejoin(ctx context.Context, s *Connection) {
 	character := s.Character()
 	unlock, err := r.joining.Lock(ctx, character)
@@ -192,17 +190,12 @@ func (r *Connections) rejoin(ctx context.Context, s *Connection) {
 			r.leaveAs(ctx, s) // closed mid-join; the world may have joined it anyway
 			return
 		}
-		if errors.Is(err, failure.ErrNotSubscribed) {
-			// The stream broke again: the next subscription rejoins.
-			r.deps.Logger.WarnContext(ctx, "rejoin waits for the world's stream", "character_id", s.Character())
-			return
-		}
 		r.deps.Logger.ErrorContext(ctx, "rejoin failed", "character_id", s.Character(), "err", err)
 		s.finish(model.EndRejoinFailed)
 		return
 	}
 	s.tickRate.Store(int32(joined.TickRateHz)) //nolint:gosec // a tick rate is small
-	// The whole screen again, as a login gets it but with no token, ahead of the stream: pushes sent while it was broken may be lost.
+	// The whole screen again, as a login gets it but with no token, ahead of the pushes that follow: those sent while it was detached are lost.
 	welcome, err := r.Welcome(ctx, who.character.ID, joined)
 	if err != nil {
 		s.outbox.Abort()
@@ -243,12 +236,12 @@ func (r *Connections) join(
 	conn string,
 	account kernel.AccountID,
 	character kernel.CharacterID,
-) (model.Joined, error) {
+) (world.View, error) {
 	var last error
 	joined, err := backoff.Retry(
 		ctx,
-		func() (model.Joined, error) {
-			joined, err := r.deps.World.Join(ctx, conn, account, character)
+		func() (world.View, error) {
+			joined, err := r.deps.World.Join(ctx, account, world.Presence{Character: character, Conn: conn})
 			last = err
 			if err != nil && !waitable(err) {
 				return joined, backoff.Permanent(err)
@@ -260,7 +253,7 @@ func (r *Connections) join(
 		),
 		backoff.WithMaxElapsedTime(0),
 	)
-	// The caller acts on why the world refused (ErrNotSubscribed), not on the deadline.
+	// The caller acts on why the world refused, not on the deadline.
 	if err != nil && last != nil && !errors.Is(err, last) {
 		return joined, fmt.Errorf("%w (last error: %w)", err, last)
 	}
@@ -268,41 +261,7 @@ func (r *Connections) join(
 }
 
 func waitable(err error) bool {
-	return errors.Is(err, failure.ErrNotSubscribed) || errors.Is(err, failure.ErrUnavailable)
-}
-
-// LeaveGhost takes off its map a presence whose Leave went missing: its connection is gone, its deliveries still come.
-func (r *Connections) LeaveGhost(p model.Presence) {
-	if p.Character.IsZero() {
-		return
-	}
-	now := time.Now()
-	r.mu.Lock()
-	_, known := r.byConn[p.Connection]
-	waiting := now.Before(r.ghosts[p.Connection])
-	if !known && !waiting {
-		r.quiet(p.Connection, now)
-	}
-	r.mu.Unlock()
-	if known || waiting {
-		return
-	}
-	r.job(context.Background(), "players.leave_ghost", func(ctx context.Context) {
-		r.leave(ctx, p, true) // no logout came through a connection the server doesn't know
-		r.mu.Lock()
-		r.ghosts[p.Connection] = time.Now().Add(ghostQuiet)
-		r.mu.Unlock()
-	}, "job", "leave_ghost", "character_id", p.Character)
-}
-
-// quiet takes no delivery for conn as a ghost's while its Leave, from now on, runs and then drains. Called with mu held.
-func (r *Connections) quiet(conn string, now time.Time) {
-	for c, until := range r.ghosts {
-		if !now.Before(until) {
-			delete(r.ghosts, c)
-		}
-	}
-	r.ghosts[conn] = now.Add(leaveTimeout + ghostQuiet)
+	return errors.Is(err, transient.ErrUnavailable)
 }
 
 // leaveAs takes the closed session's player off their map as its end was: a logout leaves, and anything else is a drop, which a match holds a while.
@@ -311,7 +270,7 @@ func (r *Connections) leaveAs(ctx context.Context, s *Connection) {
 }
 
 // leave takes the presence off its map, or for a dropped connection lets the world hold its place, retrying while the world is busy, for up to leaveTimeout even past ctx's end; failures are logged.
-func (r *Connections) leave(ctx context.Context, p model.Presence, drop bool) {
+func (r *Connections) leave(ctx context.Context, p world.Presence, drop bool) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), leaveTimeout)
 	defer cancel()
 	_, err := backoff.Retry(
@@ -323,7 +282,7 @@ func (r *Connections) leave(ctx context.Context, p model.Presence, drop bool) {
 			} else {
 				err = r.deps.World.Leave(ctx, p)
 			}
-			if err != nil && !errors.Is(err, failure.ErrUnavailable) {
+			if err != nil && !errors.Is(err, transient.ErrUnavailable) {
 				return struct{}{}, backoff.Permanent(err)
 			}
 			return struct{}{}, err
@@ -340,7 +299,7 @@ func (r *Connections) leave(ctx context.Context, p model.Presence, drop bool) {
 			"character_id",
 			p.Character,
 			"conn",
-			p.Connection,
+			p.Conn,
 			"err",
 			err,
 		)
@@ -402,7 +361,10 @@ func (r *Connections) online(ctx context.Context, s *Connection) error {
 	if closed || !current {
 		return nil // its close's Offline has the last word, or a newer login took the character
 	}
-	return r.deps.Social.Online(ctx, s.connID, s.joinSeq.Load(), s.Character(), s.Player().Name)
+	return r.deps.Social.Online(
+		ctx,
+		social.Presence{ID: s.Character(), Name: s.Player().Name, Connection: s.connID, JoinSeq: s.joinSeq.Load()},
+	)
 }
 
 // offline tells the social module the player's connection closed, after any registration of it still on its way.
@@ -416,14 +378,7 @@ func (r *Connections) offline(ctx context.Context, s *Connection) {
 	}
 }
 
-// release sends the join's Welcome and the deliveries held behind it; a Welcome that cannot be built ends the connection.
-func (r *Connections) release(s *Connection, mapID string, w model.Welcome) {
-	msg, err := push.Welcome(w)
-	if err != nil {
-		r.deps.Logger.Error("a Welcome could not be built", "conn", s.connID, "err", err)
-		s.outbox.Abort()
-		s.finish(model.EndWelcomeFailed)
-		return
-	}
-	s.outbox.Release(mapID, msg, w.Written)
+// release sends the join's Welcome and the deliveries held behind it.
+func (r *Connections) release(s *Connection, mapID string, w push.WelcomeParts) {
+	s.outbox.Release(mapID, push.Welcome(w), w.Written)
 }

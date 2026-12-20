@@ -14,21 +14,24 @@ import (
 	"go.opentelemetry.io/otel/trace/noop"
 
 	"finga/internal/application/item"
+	"finga/internal/application/pvp"
+	appsocial "finga/internal/application/social"
 	appworld "finga/internal/application/world"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
-	"finga/internal/outbox/outboxtest"
 	"finga/internal/players"
+	"finga/internal/push"
+	"finga/internal/push/pushtest"
 )
 
 type world struct{}
 
-func (world) Join(_ context.Context, _ string, _ kernel.AccountID, c kernel.CharacterID) (model.Joined, error) {
-	return model.Joined{Player: model.Player{ID: c}, MapID: "town", View: appworld.View{ID: c}}, nil
+func (world) Join(_ context.Context, _ kernel.AccountID, p appworld.Presence) (appworld.View, error) {
+	return appworld.View{ID: p.Character, MapID: "town"}, nil
 }
 
-func (world) Leave(context.Context, model.Presence) error { return nil }
-func (world) Drop(context.Context, model.Presence) error  { return nil }
+func (world) Leave(context.Context, appworld.Presence) error { return nil }
+func (world) Drop(context.Context, appworld.Presence) error  { return nil }
 
 // filled is d with the modules it leaves out answering that nothing went wrong.
 func filled(d players.ConnectionsDeps) players.ConnectionsDeps {
@@ -44,6 +47,9 @@ func filled(d players.ConnectionsDeps) players.ConnectionsDeps {
 	if d.Pvp == nil {
 		d.Pvp = noPvp{}
 	}
+	if d.Router == nil {
+		d.Router = push.NewRouter(slog.New(slog.DiscardHandler), nil)
+	}
 	return d
 }
 
@@ -51,14 +57,14 @@ func filled(d players.ConnectionsDeps) players.ConnectionsDeps {
 type noPvp struct{}
 
 func (noPvp) Offline(kernel.CharacterID) {}
-func (noPvp) Missed(context.Context, kernel.CharacterID) (model.MissedMatches, error) {
-	return model.MissedMatches{}, nil
+func (noPvp) Missed(context.Context, kernel.CharacterID) (pvp.Missed, error) {
+	return pvp.Missed{}, nil
 }
 func (noPvp) Told(context.Context, kernel.CharacterID, []kernel.MatchID) error { return nil }
 
 type items struct{}
 
-func (items) Inventory(context.Context, kernel.CharacterID) (any, error) {
+func (items) Inventory(context.Context, kernel.CharacterID) (item.Inventory, error) {
 	return item.Inventory{}, nil
 }
 
@@ -78,7 +84,7 @@ func TestTheIdentityCanBeReadWhileAJoinSetsIt(t *testing.T) {
 		),
 		players.ConnectionsOptions{JoinTimeout: time.Second},
 	)
-	s := r.Open("conn-1", outboxtest.Quiet())
+	s := r.Open("conn-1", pushtest.Quiet())
 	account, login, character := kernel.NewAccountID(), kernel.NewSessionID(), kernel.NewCharacterID()
 	stop, reading := make(chan struct{}), make(chan struct{})
 	var wg sync.WaitGroup
@@ -100,11 +106,11 @@ func TestTheIdentityCanBeReadWhileAJoinSetsIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	j.Finish(model.Player{ID: character, Name: "Ayla"}, model.Welcome{})
+	j.Finish(model.Player{ID: character, Name: "Ayla"}, push.WelcomeParts{})
 	close(stop)
 	wg.Wait()
 	if s.Character() != character || s.Player().Name != "Ayla" || s.LoginSession() != login ||
-		s.Presence().Connection != "conn-1" {
+		s.Presence().Conn != "conn-1" {
 		t.Fatalf("after the join: %v %+v %v %+v", s.Character(), s.Player(), s.LoginSession(), s.Presence())
 	}
 }
@@ -119,10 +125,10 @@ type recordingWorld struct {
 
 func (w *recordingWorld) Join(
 	ctx context.Context,
-	conn string,
 	_ kernel.AccountID,
-	c kernel.CharacterID,
-) (model.Joined, error) {
+	p appworld.Presence,
+) (appworld.View, error) {
+	conn := p.Conn
 	w.mu.Lock()
 	gate := w.held[conn]
 	w.running++
@@ -139,14 +145,14 @@ func (w *recordingWorld) Join(
 		select {
 		case <-gate:
 		case <-ctx.Done():
-			return model.Joined{}, ctx.Err()
+			return appworld.View{}, ctx.Err()
 		}
 	}
-	return model.Joined{Player: model.Player{ID: c}, MapID: "town", View: appworld.View{ID: c}}, nil
+	return appworld.View{ID: p.Character, MapID: "town"}, nil
 }
 
-func (*recordingWorld) Leave(context.Context, model.Presence) error { return nil }
-func (*recordingWorld) Drop(context.Context, model.Presence) error  { return nil }
+func (*recordingWorld) Leave(context.Context, appworld.Presence) error { return nil }
+func (*recordingWorld) Drop(context.Context, appworld.Presence) error  { return nil }
 
 func (w *recordingWorld) hold(conn string) chan struct{} {
 	w.mu.Lock()
@@ -166,12 +172,12 @@ func (w *recordingWorld) joined() (conns []string, most int) {
 
 func play(t *testing.T, r *players.Connections, conn string, character kernel.CharacterID) *players.Connection {
 	t.Helper()
-	s := r.Open(conn, outboxtest.Quiet())
+	s := r.Open(conn, pushtest.Quiet())
 	j, err := r.Join(t.Context(), s, kernel.NewAccountID(), kernel.NewSessionID(), character)
 	if err != nil {
 		t.Fatal(err)
 	}
-	j.Finish(model.Player{ID: character}, model.Welcome{})
+	j.Finish(model.Player{ID: character}, push.WelcomeParts{})
 	return s
 }
 
@@ -181,10 +187,10 @@ type social struct {
 	calls []string
 }
 
-func (s *social) Online(_ context.Context, conn string, seq uint64, _ kernel.CharacterID, _ string) error {
+func (s *social) Online(_ context.Context, p appsocial.Presence) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.calls = append(s.calls, fmt.Sprintf("online %s #%d", conn, seq))
+	s.calls = append(s.calls, fmt.Sprintf("online %s #%d", p.Connection, p.JoinSeq))
 	return nil
 }
 
@@ -265,7 +271,7 @@ func TestOnlyTheEndThatTakesEffectIsALogout(t *testing.T) {
 				),
 				players.ConnectionsOptions{JoinTimeout: time.Second},
 			)
-			c := outboxtest.New(true)
+			c := pushtest.New(true)
 			s := r.Open("c-1", c.Out)
 			for _, e := range tt.ends {
 				s.End(e)
@@ -328,20 +334,14 @@ type seqWorld struct{ joins atomic.Uint64 }
 
 func (w *seqWorld) Join(
 	_ context.Context,
-	_ string,
 	_ kernel.AccountID,
-	c kernel.CharacterID,
-) (model.Joined, error) {
-	return model.Joined{
-		Player:  model.Player{ID: c},
-		MapID:   "town",
-		JoinSeq: w.joins.Add(1),
-		View:    appworld.View{ID: c},
-	}, nil
+	p appworld.Presence,
+) (appworld.View, error) {
+	return appworld.View{ID: p.Character, MapID: "town", JoinSeq: w.joins.Add(1)}, nil
 }
 
-func (*seqWorld) Leave(context.Context, model.Presence) error { return nil }
-func (*seqWorld) Drop(context.Context, model.Presence) error  { return nil }
+func (*seqWorld) Leave(context.Context, appworld.Presence) error { return nil }
+func (*seqWorld) Drop(context.Context, appworld.Presence) error  { return nil }
 
 // A registration carries the world's sequence of the session's join, its rejoin's once it rejoined, as social orders logins by it; a rejoin registers again by itself.
 func TestARegistrationCarriesItsJoinsSequence(t *testing.T) {
@@ -358,13 +358,9 @@ func TestARegistrationCarriesItsJoinsSequence(t *testing.T) {
 			),
 			players.ConnectionsOptions{JoinTimeout: time.Minute},
 		)
-		r.WorldSubscribed()
 		s := play(t, r, "c-1", kernel.NewCharacterID())
 		r.Online(t.Context(), s)
-		_, active := r.WorldSubscribed()
-		for _, a := range active {
-			r.Rejoin(a)
-		}
+		r.Rejoin(s)
 		time.Sleep(time.Minute)
 		synctest.Wait()
 		if calls := soc.list(); !slices.Equal(calls, []string{"online c-1 #1", "online c-1 #2"}) {
@@ -390,12 +386,11 @@ func TestRejoinsRunAFewAtATime(t *testing.T) {
 			),
 			players.ConnectionsOptions{JoinTimeout: time.Minute},
 		)
-		r.WorldSubscribed()
+		var all []*players.Connection
 		for i := range 100 {
-			play(t, r, fmt.Sprint("c-", i), kernel.NewCharacterID())
+			all = append(all, play(t, r, fmt.Sprint("c-", i), kernel.NewCharacterID()))
 		}
-		_, active := r.WorldSubscribed()
-		for _, s := range active {
+		for _, s := range all {
 			r.Rejoin(s)
 		}
 		time.Sleep(time.Minute)
@@ -420,19 +415,17 @@ func TestANewerJoinOutlastsAStaleRejoin(t *testing.T) {
 			),
 			players.ConnectionsOptions{JoinTimeout: time.Minute},
 		)
-		r.WorldSubscribed()
 		ayla := kernel.NewCharacterID()
 		old := play(t, r, "c-old", ayla)
 		release := w.hold("c-old")
-		_, active := r.WorldSubscribed()
-		r.Rejoin(active[0])
+		r.Rejoin(old)
 		time.Sleep(time.Second) // the rejoin is in the world, held there
 		joined := make(chan struct{})
 		go func() { defer close(joined); play(t, r, "c-new", ayla) }()
 		synctest.Wait()
 		close(release)
 		<-joined
-		r.Rejoin(old) // a rejoin the old connection's last break asked for
+		r.Rejoin(old) // a rejoin the old connection's detach asked for
 		time.Sleep(time.Second)
 		synctest.Wait()
 		if conns, _ := w.joined(); !slices.Equal(conns, []string{"c-old", "c-old", "c-new"}) {
@@ -460,7 +453,7 @@ func TestAFailedLoginGivesTheCharacterBackOnlyToAnOpenTab(t *testing.T) {
 			older := play(t, r, "c-1", character)
 			j, err := r.Join(
 				t.Context(),
-				r.Open("c-2", outboxtest.Quiet()),
+				r.Open("c-2", pushtest.Quiet()),
 				kernel.NewAccountID(),
 				kernel.NewSessionID(),
 				character,
@@ -498,7 +491,6 @@ func TestRejoinsAskedForTogetherJoinOnce(t *testing.T) {
 			),
 			players.ConnectionsOptions{JoinTimeout: time.Minute},
 		)
-		r.WorldSubscribed()
 		s := play(t, r, "c-1", kernel.NewCharacterID())
 		r.Rejoin(s)
 		r.Rejoin(s)

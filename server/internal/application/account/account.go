@@ -7,23 +7,21 @@ import (
 
 	"finga/config"
 	"finga/internal/application/account/password"
-	"finga/pkg/hub"
 	"finga/pkg/ratelimit"
 )
 
 // Module is the account module; every call to it goes through these methods.
 type Module struct {
-	store    Store
-	hasher   *password.Hasher  // the Argon2id cost and how many hashes run at once, from the config
-	dummy    string            // verified for unknown usernames, so they take as long
-	byUser   ratelimit.Limiter // per-IP limits belong to the edge (nginx)
-	sessions *hub.Hub[Event]
+	store  Store
+	hasher *password.Hasher  // the Argon2id cost and how many hashes run at once, from the config
+	dummy  string            // verified for unknown usernames, so they take as long
+	byUser ratelimit.Limiter // per-IP limits belong to the edge (nginx)
+	push   Push              // how a session end reaches the connections it closes
 }
 
 // New builds the module; it fails when the hasher cannot make the dummy hash.
-func New(cfg config.Account, store Store) (*Module, error) {
+func New(cfg config.Account, store Store, push Push) (*Module, error) {
 	pw := cfg.Password
-	sessions := hub.New[Event](sessionsQueue)
 	m := &Module{
 		store: store,
 		hasher: password.NewHasher(
@@ -37,8 +35,8 @@ func New(cfg config.Account, store Store) (*Module, error) {
 			pw.Concurrent,
 			pw.Wait,
 		),
-		byUser:   ratelimit.NewBuckets(loginRatePerMinute/60.0, loginBurst),
-		sessions: sessions,
+		byUser: ratelimit.NewBuckets(loginRatePerMinute/60.0, loginBurst),
+		push:   push,
 	}
 	if err := m.hashDummy(); err != nil {
 		return nil, err

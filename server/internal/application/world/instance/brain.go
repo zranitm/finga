@@ -7,6 +7,7 @@ import (
 
 	"finga/internal/application/world/bots"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
 )
@@ -238,4 +239,4 @@ func (botSink) Stream() Stream { return botStream{} }
 type botStream struct{}
 
 // SendFrame drops the frame.
-func (botStream) SendFrame(*model.Frame, []model.Recipient) bool { return true }
+func (botStream) SendFrame(*model.Frame, []model.Recipient) []kernel.CharacterID { return nil }
