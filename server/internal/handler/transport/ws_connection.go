@@ -37,7 +37,7 @@ type Connection struct {
 
 // open starts a connection for s: its Hello deadline and its command goroutines.
 func (h *Server) open(out *push.Outbox, s *online.Connection) *Connection {
-	in := &Connection{
+	conn := &Connection{
 		server:   h,
 		out:      out,
 		session:  s,
@@ -48,71 +48,93 @@ func (h *Server) open(out *push.Outbox, s *online.Connection) *Connection {
 		acted:    make(chan struct{}),
 		hello:    make(chan struct{}),
 	}
-	in.ctx, in.cancel = context.WithCancel(context.Background())
-	in.helloTimer = time.AfterFunc(h.opts.HelloTimeout, func() {
-		h.opts.Panics.Do(in.ctx, panics.FlowWS, func() { out.Close(wsconn.CloseKicked, "no hello") }, "conn", out.ID())
+	conn.ctx, conn.cancel = context.WithCancel(context.Background())
+	conn.helloTimer = time.AfterFunc(h.opts.HelloTimeout, func() {
+		h.opts.Panics.Do(
+			conn.ctx,
+			panics.FlowWS,
+			func() { out.Close(wsconn.CloseKicked, "no hello") },
+			"conn",
+			out.ID(),
+		)
 	})
-	h.opts.Panics.Go(in.ctx, panics.FlowWS, in.commands, "conn", out.ID())
-	h.opts.Panics.Go(in.ctx, panics.FlowWS, in.runActions, "conn", out.ID())
-	return in
+	h.opts.Panics.Go(conn.ctx, panics.FlowWS, conn.commands, "conn", out.ID())
+	h.opts.Panics.Go(conn.ctx, panics.FlowWS, conn.runActions, "conn", out.ID())
+	return conn
 }
 
 // stop ends the Hello deadline, cancels the connection's commands and actions and waits until none runs.
-func (in *Connection) stop() {
-	in.helloTimer.Stop()
-	in.cancel()
-	<-in.drained
-	<-in.acted
+func (conn *Connection) stop() {
+	conn.helloTimer.Stop()
+	conn.cancel()
+	<-conn.drained
+	<-conn.acted
 }
 
 // commands runs the queued commands in order until stop.
-func (in *Connection) commands() {
-	defer close(in.drained)
-	in.run(in.queue)
+func (conn *Connection) commands() {
+	defer close(conn.drained)
+	conn.run(conn.queue)
 }
 
 // runActions runs the queued actions in order once Hello is answered, as they once queued behind it, until stop.
-func (in *Connection) runActions() {
-	defer close(in.acted)
+func (conn *Connection) runActions() {
+	defer close(conn.acted)
 	select {
-	case <-in.ctx.Done():
+	case <-conn.ctx.Done():
 		return
-	case <-in.hello:
+	case <-conn.hello:
 	}
-	in.run(in.actions)
+	conn.run(conn.actions)
 }
 
 // run runs q's chains in order until stop; a panic outside a chain closes the socket, so the player reconnects.
-func (in *Connection) run(q <-chan func()) {
+func (conn *Connection) run(q <-chan func()) {
 	stopped := false
 	defer func() {
 		if !stopped {
-			in.out.Close(wsconn.CloseInternal, "internal error")
+			conn.out.Close(wsconn.CloseInternal, "internal error")
 		}
 	}()
 	for {
 		select {
-		case <-in.ctx.Done():
+		case <-conn.ctx.Done():
 			stopped = true
 			return
-		case rest := <-q:
-			if in.ctx.Err() != nil {
+		case job := <-q:
+			if conn.ctx.Err() != nil {
 				stopped = true
 				return
 			}
-			rest()
+			job()
 		}
 	}
 }
 
+// enqueue puts run on the queue q names, for that queue's goroutine to run in its turn, and a full queue refuses with rate_limited.
+func (conn *Connection) enqueue(c *Context, q Queue, run func(*Context)) {
+	jobs := conn.queue
+	if q == Actions {
+		jobs = conn.actions
+	}
+	select {
+	case jobs <- func() {
+		defer conn.server.recovered(c)
+		run(c)
+	}:
+	default:
+		replyError(c, RateLimited)
+	}
+}
+
 // allow takes a token from the connection's bucket for l's group, sized for the world's tick rate as the session knows it.
-func (in *Connection) allow(l Limit, now time.Time) bool {
-	r, burst := in.server.opts.Limits[l.group].at(in.session.TickRateHz())
-	b, ok := in.limiters[l.group]
+func (conn *Connection) allow(l Limit, now time.Time) bool {
+	r, burst := conn.server.opts.Limits[l.group].at(conn.session.TickRateHz())
+	b, ok := conn.limiters[l.group]
 	switch {
 	case !ok:
 		b = rate.NewLimiter(r, burst)
-		in.limiters[l.group] = b
+		conn.limiters[l.group] = b
 	case b.Limit() != r:
 		b.SetLimitAt(now, r)
 		b.SetBurstAt(now, burst)
@@ -121,33 +143,33 @@ func (in *Connection) allow(l Limit, now time.Time) bool {
 }
 
 // Session is the application's session of the connection, which a handler passes to the use cases.
-func (in *Connection) Session() *online.Connection { return in.session }
+func (conn *Connection) Session() *online.Connection { return conn.session }
 
 // Out is the connection's outbox, for the replies and the kicks a handler chooses.
-func (in *Connection) Out() *push.Outbox { return in.out }
+func (conn *Connection) Out() *push.Outbox { return conn.out }
 
 // HelloAnswered tells the actions waiting on the Hello that it is answered, and whether it joined; a Hello's handler calls it once, as it returns.
-func (in *Connection) HelloAnswered(joined bool) {
-	in.failed = !joined
-	close(in.hello)
+func (conn *Connection) HelloAnswered(joined bool) {
+	conn.failed = !joined
+	close(conn.hello)
 }
 
 // OnMessage counts the message and hands it to the server's routes, on the read loop.
-func (in *Connection) OnMessage(m wsconn.Message) {
-	in.server.opts.Observer.MessageIn(m.Type)
-	in.server.dispatch(in, m)
+func (conn *Connection) OnMessage(m wsconn.Message) {
+	conn.server.opts.Observer.MessageIn(m.Type)
+	conn.server.dispatch(conn, m)
 }
 
 // OnClose stops the connection's commands before ending its session; a push that failed to encode is logged as a bug.
-func (in *Connection) OnClose(err error) {
-	h := in.server
-	in.stop()
+func (conn *Connection) OnClose(err error) {
+	h := conn.server
+	conn.stop()
 	if errors.Is(err, wsconn.ErrEncode) {
-		h.opts.Logger.Error("a message could not be encoded", "conn", in.out.ID(), "err", err)
+		h.opts.Logger.Error("a message could not be encoded", "conn", conn.out.ID(), "err", err)
 	}
 	if ce, ok := errors.AsType[*wsconn.CloseError](err); ok && ce.Code == wsconn.CloseSlowConsumer {
 		h.opts.Observer.SlowConsumer()
 	}
-	h.commands.Closed(in.session)
-	h.opts.Logger.Info("ws closed", append([]any{"conn", in.out.ID()}, closeAttrs(err)...)...)
+	h.commands.Closed(conn.session)
+	h.opts.Logger.Info("ws closed", append([]any{"conn", conn.out.ID()}, closeAttrs(err)...)...)
 }
