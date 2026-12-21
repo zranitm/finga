@@ -149,12 +149,22 @@ func (f *flakyItems) build(
 	if err != nil {
 		return jobs.Modules{}, err
 	}
-	keeper, err := buildTransport(
+	players, err := buildOnline(p, cfg, router, onlineModules{
+		Account: accounts,
+		Item:    f.Module,
+		World:   game,
+		Social:  parties,
+		Pvp:     matches,
+	})
+	if err != nil {
+		return jobs.Modules{}, err
+	}
+	err = buildTransport(
 		ctx,
 		p,
 		cfg,
 		errs,
-		router,
+		players,
 		transportModules{
 			Account:   accounts,
 			Character: characters,
@@ -173,7 +183,7 @@ func (f *flakyItems) build(
 		Social:  parties,
 		World:   game,
 		Pvp:     matches,
-		Keeper:  keeper,
+		Keeper:  players.Keeper,
 	}, nil
 }
 

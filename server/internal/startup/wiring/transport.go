@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"finga/config"
-	"finga/internal/application/online"
 	handleraccount "finga/internal/handler/account"
 	handlercharacter "finga/internal/handler/character"
 	handleritem "finga/internal/handler/item"
@@ -13,9 +12,7 @@ import (
 	handlersocial "finga/internal/handler/social"
 	"finga/internal/handler/transport"
 	handlerworld "finga/internal/handler/world"
-	metricsplayers "finga/internal/infra/metrics/players"
 	metricstransport "finga/internal/infra/metrics/transport"
-	"finga/internal/infra/push"
 	"finga/internal/startup/process"
 	"finga/pkg/ratelimit"
 )
@@ -26,84 +23,46 @@ const httpListener = "http"
 // transportModules are the modules the transport serves, in the same process.
 type transportModules struct {
 	Account interface {
-		online.LoginsSessions
-		online.KeeperSessions
 		handleraccount.Accounts
 		transport.Sessions
 	}
 	Character handlercharacter.Characters
 	Item      interface {
-		online.ConnectionsItems
-		online.LoginsItems
 		handleritem.Items
 		handleritem.Wardrobes
 	}
 	World interface {
-		online.ConnectionsWorld
 		handlerworld.World
 		handlersocial.Says
 	}
 	Social interface {
-		online.ConnectionsSocial
 		handlersocial.Social
 		handlersocial.Chat
 	}
 	Pvp interface {
-		online.ConnectionsPvp
 		handlerpvp.Queue
 		handlerpvp.Arena
 	}
 }
 
-// buildTransport adds the players' side to p, the REST routes and the WebSocket at public, and the account's connection flows behind them, over mods; it returns the keeper, which the jobs run.
+// buildTransport adds the players' side to p, the REST routes and the WebSocket at public, over mods and the players online.
 func buildTransport(
 	ctx context.Context,
 	p *process.Process,
 	cfg config.Config,
 	errs *transport.ErrorTable,
-	router *push.Router,
+	on onlineModule,
 	mods transportModules,
-) (*online.Keeper, error) {
+) error {
 	public := cfg.HTTP
 	rec := p.Recorder("transport")
 	p.TraceRoots(transport.EntryPoint)
 	log := p.Logger("transport")
-	onlineRec, onlineLog := p.Recorder("online"), p.Logger("online")
-	obs, err := metricsplayers.New(p.Registry())
-	if err != nil {
-		return nil, fmt.Errorf("metrics: %w", err)
-	}
 	traffic, err := metricstransport.New(p.Registry())
 	if err != nil {
-		return nil, fmt.Errorf("metrics: %w", err)
+		return fmt.Errorf("metrics: %w", err)
 	}
-	sessions := online.NewConnections(
-		online.ConnectionsDeps{
-			World:    mods.World,
-			Social:   mods.Social,
-			Pvp:      mods.Pvp,
-			Items:    mods.Item,
-			Logger:   onlineLog,
-			Panics:   onlineRec,
-			Traces:   p.Traces(),
-			Observer: obs,
-			Book:     router,
-		},
-		online.ConnectionsOptions{JoinTimeout: cfg.Players.Connections.JoinTimeout},
-	)
-	logins := online.NewLogins(online.LoginsDeps{
-		Sessions: mods.Account,
-		Registry: sessions,
-		Items:    mods.Item,
-		Logger:   onlineLog,
-	}, online.LoginsOptions{JoinTimeout: cfg.Players.Connections.JoinTimeout})
-	keeper := online.NewKeeper(online.KeeperDeps{
-		Sessions: mods.Account,
-		Registry: sessions,
-		Logger:   onlineLog,
-		Panics:   onlineRec,
-	})
-	ws, err := transport.NewServer(sessions, transport.ServerOptions{
+	ws, err := transport.NewServer(on.Connections, transport.ServerOptions{
 		HelloTimeout: cfg.WS.HelloTimeout,
 		CommandQueue: cfg.WS.CommandQueue,
 		Limits:       wsLimits(cfg.WS.Limits),
@@ -113,14 +72,14 @@ func buildTransport(
 		Errors:       errs,
 		Observer:     traffic,
 	},
-		handleraccount.WSRoutes(logins),
+		handleraccount.WSRoutes(on.Logins),
 		handleritem.WSRoutes(mods.Item, mods.World),
 		handlerpvp.WSRoutes(mods.Pvp),
 		handlersocial.WSRoutes(mods.Social, mods.Social, mods.World),
 		handlerworld.WSRoutes(mods.World, errs),
 	)
 	if err != nil {
-		return nil, fmt.Errorf("websocket routes: %w", err)
+		return fmt.Errorf("websocket routes: %w", err)
 	}
 	engine := transport.NewEngine()
 	transport.Mount(engine, transport.RESTOptions{
@@ -140,7 +99,7 @@ func buildTransport(
 	)
 	p.AddListener(httpListener, public.Addr, engine)
 	log.InfoContext(ctx, "built")
-	return keeper, nil
+	return nil
 }
 
 // wsLimits are the configured limit groups' rates, as the transport reads them.
