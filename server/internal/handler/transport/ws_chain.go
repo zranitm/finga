@@ -37,7 +37,7 @@ func (h *Server) serve(c *Context, rt route) {
 	if c.Session.failed {
 		return
 	}
-	result, err := rt.Use.around(rt.call)(c)
+	result, err := rt.call(c)
 	h.answer(c, result, err)
 }
 

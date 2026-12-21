@@ -114,7 +114,7 @@ type Route struct {
 	Use   Stack
 }
 
-// route is a registered message: its Route and the call of its typed handler.
+// route is a registered message: its Route and the call of its typed handler, wrapped once in its stack.
 type route struct {
 	Route
 	call Handler
@@ -149,14 +149,15 @@ func (h *Server) Handle[T any](msgType string, fn func(*Context, T) (*clientv1.R
 	if r.Limit != (Limit{}) {
 		h.needRates(r.Limit)
 	}
-	h.routes[msgType] = route{r, func(c *Context) (*clientv1.Response, error) {
+	call := func(c *Context) (*clientv1.Response, error) {
 		in, ok := c.Message.Data.(T)
 		if !ok {
 			var want T
 			return nil, fmt.Errorf("transport: %s carries %T, want %T", msgType, c.Message.Data, want)
 		}
 		return fn(c, in)
-	}}
+	}
+	h.routes[msgType] = route{r, r.Use.around(call)}
 }
 
 // spanPrefix starts the name of a command's span: ws.Hello.
