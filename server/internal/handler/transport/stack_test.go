@@ -777,6 +777,38 @@ func TestARefusedCommandAnswersWithAResponse(t *testing.T) {
 	})
 }
 
+// A hot action is measured too, though it opens no trace.
+func TestAHotActionIsMeasuredToo(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := newHarness(t)
+		c := h.joined(t)
+		calls := len(h.world.callList())
+		c.send(wsconn.Message{Seq: 1, Data: &clientv1.Input{}})
+		waitFor(t, "the input", h.world.callList, calls+1)
+		synctest.Wait()
+		if got := h.obs.commandsEnded(); !slices.Contains(got, "Input OK") {
+			t.Fatalf("commands ended %q, want Input OK among them", got)
+		}
+	})
+}
+
+// Hello has no deadline of its own: a join that outlasts a command's time still lands, as its own timeout says.
+func TestAHelloOutlastsTheCommandTime(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := newHarness(t, func(d *deps) { d.JoinTimeout = time.Minute })
+		gate, joining := make(chan struct{}), make(chan struct{}, 1)
+		h.world.mu.Lock()
+		h.world.joinGate, h.world.joining = gate, joining
+		h.world.mu.Unlock()
+		c := h.dial(t)
+		c.hello(tokenAlice, aylaID)
+		<-joining
+		time.Sleep(10 * time.Second) // twice a command's time
+		close(gate)
+		c.expect("Snapshot")
+	})
+}
+
 // Each command is counted under its type and the code it ended with: OK, a refusal's name, or Internal for a panic; and it runs under its type as the operation.
 func TestEachCommandIsMeasuredByItsTypeAndCode(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
@@ -2074,8 +2106,8 @@ func TestAnAnsweredCommandKeepsItsTrace(t *testing.T) {
 	})
 }
 
-// A command opens a trace of its own, and only the routes that say so open none: a recorder of every span, whatever the sampler would keep, sees the command's ws.<Type> and nothing of an Input, an Attack or an EnterPortal.
-func TestOnlyAnUntracedRouteOpensNoSpan(t *testing.T) {
+// A command opens a trace of its own, and only the hot routes, which run through Server.Hot, open none: a recorder of every span, whatever the sampler would keep, sees the command's ws.<Type> and nothing of an Input, an Attack or an EnterPortal.
+func TestOnlyAHotRouteOpensNoSpan(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		every := tracetest.NewSpanRecorder()
 		h := newHarness(t, func(d *deps) {
@@ -2094,7 +2126,7 @@ func TestOnlyAnUntracedRouteOpensNoSpan(t *testing.T) {
 		waitFor(t, "the three actions", h.world.callList, calls+3)
 		synctest.Wait()
 		for _, s := range every.Ended()[before:] {
-			t.Errorf("an untraced route opened the span %s", s.Name())
+			t.Errorf("a hot route opened the span %s", s.Name())
 		}
 		c.send(wsconn.Message{ReqID: "r-1", Data: &clientv1.PartyLeave{}})
 		c.expect("Response")

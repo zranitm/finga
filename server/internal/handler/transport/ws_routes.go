@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 
 	"golang.org/x/time/rate"
@@ -88,18 +89,35 @@ const (
 	Actions
 )
 
-// Route is what a message's route says of how it is run: its queue, its limit group, and whether it opens no trace
-// (a hot action that only queues work, as an input or an attack, does; every other command opens a trace of its own).
-type Route struct {
-	Queue    Queue
-	Limit    Limit
-	Untraced bool
+// Handler is a message's handler as the middleware see it: the answer to send, or the error that is answered instead.
+type Handler func(*Context) (*clientv1.Response, error)
+
+// Middleware wraps a Handler in a step that runs around it.
+type Middleware func(Handler) Handler
+
+// Stack is the middleware a route runs through; the first listed runs outermost.
+type Stack []Middleware
+
+// around is h wrapped in every step of s.
+func (s Stack) around(h Handler) Handler {
+	for _, m := range slices.Backward(s) {
+		h = m(h)
+	}
+	return h
 }
 
-// route is a registered message: its Route and the call of its typed handler.
+// Route is what a message's route says of how it is run: its queue, its limit group, and the stack its handler runs
+// through (a hot action that only queues work, as an input or an attack, opens no trace, so it takes Server.Hot).
+type Route struct {
+	Queue Queue
+	Limit Limit
+	Use   Stack
+}
+
+// route is a registered message: its Route and the call of its typed handler, wrapped once in its stack.
 type route struct {
 	Route
-	call func(*Context) (*clientv1.Response, error)
+	call Handler
 }
 
 // The messages the transport itself takes: Hello opens a connection, and Ping is answered by the read loop.
@@ -109,7 +127,7 @@ const (
 )
 
 // Handle routes the message type msgType to fn as r says; a second route for a type, Ping, which the read loop answers,
-// and a route with no queue or, but for Hello, no limit are recorded as errors, which NewServer returns.
+// and a route with no queue, no stack or, but for Hello, no limit are recorded as errors, which NewServer returns.
 func (h *Server) Handle[T any](msgType string, fn func(*Context, T) (*clientv1.Response, error), r Route) {
 	switch {
 	case msgType == pingType:
@@ -121,6 +139,9 @@ func (h *Server) Handle[T any](msgType string, fn func(*Context, T) (*clientv1.R
 	case r.Queue != Commands && r.Queue != Actions:
 		h.errs = append(h.errs, fmt.Errorf("transport: the route for %s names no queue", msgType))
 		return
+	case len(r.Use) == 0:
+		h.errs = append(h.errs, fmt.Errorf("transport: the route for %s names no middleware stack", msgType))
+		return
 	case r.Limit == (Limit{}) && msgType != helloType:
 		h.errs = append(h.errs, fmt.Errorf("transport: the route for %s names no limit", msgType))
 		return
@@ -128,14 +149,15 @@ func (h *Server) Handle[T any](msgType string, fn func(*Context, T) (*clientv1.R
 	if r.Limit != (Limit{}) {
 		h.needRates(r.Limit)
 	}
-	h.routes[msgType] = route{r, func(c *Context) (*clientv1.Response, error) {
+	call := func(c *Context) (*clientv1.Response, error) {
 		in, ok := c.Message.Data.(T)
 		if !ok {
 			var want T
 			return nil, fmt.Errorf("transport: %s carries %T, want %T", msgType, c.Message.Data, want)
 		}
 		return fn(c, in)
-	}}
+	}
+	h.routes[msgType] = route{r, r.Use.around(call)}
 }
 
 // spanPrefix starts the name of a command's span: ws.Hello.

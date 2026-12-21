@@ -46,6 +46,8 @@ type Server struct {
 	subprotocols []wsconn.Subprotocol
 	opts         ServerOptions
 	routes       map[string]route
+	defaults     Stack // what a route runs through unless it is hot
+	hot          Stack
 	failures     *rate.Sometimes
 	tracer       trace.Tracer
 	rated        map[string]bool // the limit groups whose rates were checked
@@ -63,12 +65,20 @@ func NewServer(sessions *online.Connections, opts ServerOptions, routes ...WSRou
 		routes:       map[string]route{},
 		rated:        map[string]bool{},
 	}
+	h.defaults = Stack{h.Measured, h.Traced, h.Deadline(commandTimeout)}
+	h.hot = Stack{h.Measured, h.Deadline(commandTimeout)}
 	h.needRates(LimitPing)
 	for _, add := range routes {
 		add(h)
 	}
 	return h, errors.Join(h.errs...)
 }
+
+// Default is the stack a command runs through: measured, in a trace of its own, and under the command's time.
+func (h *Server) Default() Stack { return h.defaults }
+
+// Hot is the stack of a hot action that only queues work, as an input or an attack: measured and timed, but opening no trace.
+func (h *Server) Hot() Stack { return h.hot }
 
 // ServeHTTP upgrades the request and runs the connection until it closes.
 func (h *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
