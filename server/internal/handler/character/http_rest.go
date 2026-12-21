@@ -5,14 +5,14 @@ import (
 	"net/http"
 
 	"finga/internal/application/character"
-	"finga/internal/handler/transport"
+	"finga/internal/handler/transport/rest"
 	"finga/internal/model/kernel"
 
 	"github.com/gin-gonic/gin"
 )
 
 // rest serves a player's characters over REST: client to server.
-type rest struct {
+type restHandler struct {
 	characters Characters
 }
 
@@ -24,54 +24,54 @@ type Characters interface {
 }
 
 // RESTRoutes adds the module's REST routes to the API.
-func RESTRoutes(characters Characters) transport.RESTRoutes {
-	h := &rest{characters: characters}
-	return func(r transport.REST) {
+func RESTRoutes(characters Characters) rest.Routes {
+	h := &restHandler{characters: characters}
+	return func(r rest.REST) {
 		r.Authed.GET("/characters", h.listCharacters)
 		r.Authed.POST("/characters", h.createCharacter)
 		r.Authed.PUT("/characters/:id/skill-bar", h.setSkillBar)
 	}
 }
 
-func (h *rest) listCharacters(c *gin.Context) {
-	cs, err := h.characters.List(c.Request.Context(), transport.PrincipalOf(c).AccountID)
+func (h *restHandler) listCharacters(c *gin.Context) {
+	cs, err := h.characters.List(c.Request.Context(), rest.PrincipalOf(c).AccountID)
 	if err != nil {
-		transport.WriteError(c, err)
+		rest.WriteError(c, err)
 		return
 	}
-	transport.WriteJSON(c, http.StatusOK, toCharacters(cs))
+	rest.WriteJSON(c, http.StatusOK, toCharacters(cs))
 }
 
-func (h *rest) createCharacter(c *gin.Context) {
+func (h *restHandler) createCharacter(c *gin.Context) {
 	var req CreateCharacterRequest
-	if transport.Decode(c, &req) != nil {
+	if rest.Decode(c, &req) != nil {
 		return
 	}
-	ch, err := h.characters.Create(c.Request.Context(), transport.PrincipalOf(c).AccountID, req.Name)
+	ch, err := h.characters.Create(c.Request.Context(), rest.PrincipalOf(c).AccountID, req.Name)
 	if err != nil {
-		transport.WriteError(c, err)
+		rest.WriteError(c, err)
 		return
 	}
-	transport.WriteJSON(c, http.StatusCreated, toCharacter(ch))
+	rest.WriteJSON(c, http.StatusCreated, toCharacter(ch))
 }
 
-func (h *rest) setSkillBar(c *gin.Context) {
-	id, ok := transport.CharacterParam(c)
+func (h *restHandler) setSkillBar(c *gin.Context) {
+	id, ok := rest.CharacterParam(c)
 	if !ok {
 		return
 	}
 	var req SkillBarRequest
-	if transport.Decode(c, &req) != nil {
+	if rest.Decode(c, &req) != nil {
 		return
 	}
 	if err := h.characters.SetSkillBar(
 		c.Request.Context(),
 		id,
-		transport.PrincipalOf(c).AccountID,
+		rest.PrincipalOf(c).AccountID,
 		req.Slots,
 	); err != nil {
-		transport.WriteError(c, err)
+		rest.WriteError(c, err)
 		return
 	}
-	transport.WriteJSON(c, http.StatusOK, SkillBarResponse(req))
+	rest.WriteJSON(c, http.StatusOK, SkillBarResponse(req))
 }

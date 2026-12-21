@@ -44,7 +44,7 @@ func errorTable(t *testing.T) *transport.ErrorTable {
 
 // A trade id that isn't a UUID is the caller's malformed id, not an internal failure that logs on every message.
 func TestABadTradeIDIsABadID(t *testing.T) {
-	_, err := (&ws{}).trade(nil, world.TradeAct{}, "not-a-trade")
+	_, err := (&wsHandler{}).trade(nil, world.TradeAct{}, "not-a-trade")
 	if got := errorTable(t).PublicOf(err); got != transport.BadID {
 		t.Fatalf("a bad trade id is %s", got.Name)
 	}

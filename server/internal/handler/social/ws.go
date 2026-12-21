@@ -6,7 +6,7 @@ import (
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/social"
 	"finga/internal/application/world"
-	"finga/internal/handler/transport"
+	"finga/internal/handler/transport/ws"
 	"finga/internal/model/kernel"
 )
 
@@ -30,51 +30,51 @@ type Says interface {
 }
 
 // ws is the module's client messages: client to server.
-type ws struct {
+type wsHandler struct {
 	social Social
 	chat   Chat
 	says   Says
 }
 
 // WSRoutes adds the module's client messages to a Server.
-func WSRoutes(s Social, chat Chat, says Says) transport.WSRoutes {
-	h := &ws{social: s, chat: chat, says: says}
-	return func(r *transport.Server) {
+func WSRoutes(s Social, chat Chat, says Says) ws.Routes {
+	h := &wsHandler{social: s, chat: chat, says: says}
+	return func(r *ws.Server) {
 		r.Handle(
 			"PartyInvite",
 			h.partyInvite,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitParty, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitParty, Use: r.Default()},
 		)
 		r.Handle(
 			"PartyRespond",
 			h.partyRespond,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitParty, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitParty, Use: r.Default()},
 		)
 		r.Handle(
 			"PartyLeave",
 			h.partyLeave,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitParty, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitParty, Use: r.Default()},
 		)
 		r.Handle(
 			"PartyKick",
 			h.partyKick,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitParty, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitParty, Use: r.Default()},
 		)
 		r.Handle(
 			"PartyPromote",
 			h.partyPromote,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitParty, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitParty, Use: r.Default()},
 		)
 		// The social module answers chat_rate_limited itself; the transport's limit, above its bucket, only bounds a flood before it fills the queue and the trace store.
 		r.Handle(
 			"ChatSend",
 			h.chatSend,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitChat, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitChat, Use: r.Default()},
 		)
 	}
 }
 
-func (h *ws) partyInvite(c *transport.Context, in *clientv1.PartyInvite) (*clientv1.Response, error) {
+func (h *wsHandler) partyInvite(c *ws.Context, in *clientv1.PartyInvite) (*clientv1.Response, error) {
 	to, err := kernel.ParseCharacterID(in.GetCharacterId())
 	if err != nil {
 		return nil, err
@@ -83,7 +83,7 @@ func (h *ws) partyInvite(c *transport.Context, in *clientv1.PartyInvite) (*clien
 	return nil, err
 }
 
-func (h *ws) partyRespond(c *transport.Context, in *clientv1.PartyRespond) (*clientv1.Response, error) {
+func (h *wsHandler) partyRespond(c *ws.Context, in *clientv1.PartyRespond) (*clientv1.Response, error) {
 	invite, err := social.ParseInviteID(in.GetInviteId())
 	if err != nil {
 		return nil, err
@@ -91,11 +91,11 @@ func (h *ws) partyRespond(c *transport.Context, in *clientv1.PartyRespond) (*cli
 	return nil, h.social.Respond(c.Ctx, c.Session.Session().Character(), invite, in.GetAccept())
 }
 
-func (h *ws) partyLeave(c *transport.Context, _ *clientv1.PartyLeave) (*clientv1.Response, error) {
+func (h *wsHandler) partyLeave(c *ws.Context, _ *clientv1.PartyLeave) (*clientv1.Response, error) {
 	return nil, h.social.LeaveParty(c.Ctx, c.Session.Session().Character())
 }
 
-func (h *ws) partyKick(c *transport.Context, in *clientv1.PartyKick) (*clientv1.Response, error) {
+func (h *wsHandler) partyKick(c *ws.Context, in *clientv1.PartyKick) (*clientv1.Response, error) {
 	target, err := kernel.ParseCharacterID(in.GetCharacterId())
 	if err != nil {
 		return nil, err
@@ -103,7 +103,7 @@ func (h *ws) partyKick(c *transport.Context, in *clientv1.PartyKick) (*clientv1.
 	return nil, h.social.Kick(c.Ctx, c.Session.Session().Character(), target)
 }
 
-func (h *ws) partyPromote(c *transport.Context, in *clientv1.PartyPromote) (*clientv1.Response, error) {
+func (h *wsHandler) partyPromote(c *ws.Context, in *clientv1.PartyPromote) (*clientv1.Response, error) {
 	target, err := kernel.ParseCharacterID(in.GetCharacterId())
 	if err != nil {
 		return nil, err
@@ -112,7 +112,7 @@ func (h *ws) partyPromote(c *transport.Context, in *clientv1.PartyPromote) (*cli
 }
 
 // chatSend cleans the line through the social module, which delivers a party line itself; a map line goes to the world.
-func (h *ws) chatSend(c *transport.Context, in *clientv1.ChatSend) (*clientv1.Response, error) {
+func (h *wsHandler) chatSend(c *ws.Context, in *clientv1.ChatSend) (*clientv1.Response, error) {
 	s := c.Session.Session()
 	sender := s.Player()
 	line := social.Line{

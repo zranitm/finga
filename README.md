@@ -229,9 +229,9 @@ Compose and the deploy run that one binary:
   at `/ws` (binary Protobuf messages defined once in
   `server/api/proto/client/v1/` and generated for Go and TypeScript, with an
   example of each in `server/testdata/contracts/`). It is the handler layer,
-  `server/internal/handler`: `transport` holds what the handlers share (the HTTP
-  engine and its edge middleware, the WebSocket server, its read loop with the
-  per-account and per-message rate limits and the per-connection command queue,
+  `server/internal/handler`: `transport` holds what the handlers share (its `rest` side: the HTTP
+  engine and its edge middleware; its `ws` side: the WebSocket server, its read loop with the
+  per-account and per-message rate limits and the per-connection command queue;
   and the registry a module adds its routes to), and
   each module's own handler, `handler/<module>`, holds its WebSocket messages and
   routes (`ws.go`) and its HTTP routes (`http_*.go`); the pushes to the client are
@@ -310,7 +310,7 @@ ports they need),
 `internal/infra/repository/<name>` (Postgres through sqlc and pgx, no business
 rules in SQL), `internal/adapter/<name>` (its adapters over the facades of
 the modules it calls), `internal/infra/metrics/<package>` (the Prometheus of a package that reports, built by the wiring and handed in as its observer) and `internal/handler/<name>` (its REST routes and WebSocket
-messages, over `internal/handler/transport`); imports point inward, to
+messages, over `internal/handler/transport` and its `ws` and `rest` sides); imports point inward, to
 `model`. The migrations are one goose sequence for every module, in
 `internal/infra/migration` with one version table, and sqlc gives each module's
 queries only its own files. depguard keeps each module's packages below its

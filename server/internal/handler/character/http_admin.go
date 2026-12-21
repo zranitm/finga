@@ -11,7 +11,7 @@ import (
 	"finga/internal/application/character"
 	"finga/internal/application/item"
 	"finga/internal/handler/adminapi"
-	"finga/internal/handler/transport"
+	"finga/internal/handler/transport/rest"
 	"finga/internal/model/kernel"
 )
 
@@ -37,12 +37,12 @@ type AdminDeps struct {
 // adminRoutes serves a character's progress and items to the admin API.
 type adminRoutes struct {
 	AdminDeps
-	admin *transport.Admin
+	admin *rest.Admin
 }
 
 // AdminRoutes adds the character's admin routes: its progress, and the items it holds and is granted. They sit here because the character's use cases call the item's, and these routes call both.
-func AdminRoutes(d AdminDeps) transport.AdminRoutes {
-	return func(a *transport.Admin) {
+func AdminRoutes(d AdminDeps) rest.AdminRoutes {
+	return func(a *rest.Admin) {
 		s := &adminRoutes{AdminDeps: d, admin: a}
 		a.Handle(http.MethodGet, adminapi.PathCharacter, s.character)
 		a.Handle(http.MethodGet, adminapi.PathItems, s.items)
@@ -53,7 +53,7 @@ func AdminRoutes(d AdminDeps) transport.AdminRoutes {
 }
 
 func (s *adminRoutes) character(c *gin.Context) {
-	id, _, loaded, err := transport.AdminOwned(c, s.Characters.Load)
+	id, _, loaded, err := rest.AdminOwned(c, s.Characters.Load)
 	if err != nil {
 		s.admin.Fail(c, err)
 		return
@@ -72,7 +72,7 @@ func (s *adminRoutes) character(c *gin.Context) {
 		s.admin.Fail(c, err)
 		return
 	}
-	transport.WriteJSON(
+	rest.WriteJSON(
 		c,
 		http.StatusOK,
 		adminapi.Character{
@@ -88,7 +88,7 @@ func (s *adminRoutes) character(c *gin.Context) {
 }
 
 func (s *adminRoutes) items(c *gin.Context) {
-	id, _, _, err := transport.AdminOwned(c, s.Characters.Load)
+	id, _, _, err := rest.AdminOwned(c, s.Characters.Load)
 	if err != nil {
 		s.admin.Fail(c, err)
 		return
@@ -108,23 +108,23 @@ func (s *adminRoutes) items(c *gin.Context) {
 			Enhancement: it.Enhancement,
 		}
 	}
-	transport.WriteJSON(c, http.StatusOK, out)
+	rest.WriteJSON(c, http.StatusOK, out)
 }
 
 func (s *adminRoutes) grant(c *gin.Context) {
-	id, account, _, err := transport.AdminOwned(c, s.Characters.Load)
+	id, account, _, err := rest.AdminOwned(c, s.Characters.Load)
 	if err != nil {
 		s.admin.Fail(c, err)
 		return
 	}
 	var g adminapi.Grant
-	if err := transport.AdminDecode(c, &g); err != nil {
+	if err := rest.AdminDecode(c, &g); err != nil {
 		s.admin.Fail(c, err)
 		return
 	}
 	key, err := uuid.Parse(g.Key)
 	if err != nil {
-		s.admin.Fail(c, fmt.Errorf("%w: key: %w", transport.ErrAdminBadBody, err))
+		s.admin.Fail(c, fmt.Errorf("%w: key: %w", rest.ErrAdminBadBody, err))
 		return
 	}
 	if _, err := s.Items.Add(c.Request.Context(), item.Actor{Account: account, Character: id}, item.AddRequest{
@@ -141,42 +141,42 @@ func (s *adminRoutes) grant(c *gin.Context) {
 }
 
 func (s *adminRoutes) pieces(c *gin.Context) {
-	_, account, _, err := transport.AdminOwned(c, s.Characters.Load)
+	_, account, _, err := rest.AdminOwned(c, s.Characters.Load)
 	if err != nil {
 		s.admin.Fail(c, err)
 		return
 	}
 	var in adminapi.Pieces
-	if err := transport.AdminDecode(c, &in); err != nil {
+	if err := rest.AdminDecode(c, &in); err != nil {
 		s.admin.Fail(c, err)
 		return
 	}
 	added, err := s.Items.UnlockPieces(c.Request.Context(), account, in.IDs)
 	if kernel.IsRule(err) { // a piece the data doesn't have: the caller's body
-		err = fmt.Errorf("%w: %w", transport.ErrAdminBadBody, err)
+		err = fmt.Errorf("%w: %w", rest.ErrAdminBadBody, err)
 	}
 	if err != nil {
 		s.admin.Fail(c, err)
 		return
 	}
-	transport.WriteJSON(c, http.StatusOK, adminapi.Unlocked{Added: len(added)})
+	rest.WriteJSON(c, http.StatusOK, adminapi.Unlocked{Added: len(added)})
 }
 
 // gold credits a character's wallet as a drop does, once under its key: a retried call changes nothing.
 func (s *adminRoutes) gold(c *gin.Context) {
-	id, account, _, err := transport.AdminOwned(c, s.Characters.Load)
+	id, account, _, err := rest.AdminOwned(c, s.Characters.Load)
 	if err != nil {
 		s.admin.Fail(c, err)
 		return
 	}
 	var in adminapi.GoldGrant
-	if err := transport.AdminDecode(c, &in); err != nil {
+	if err := rest.AdminDecode(c, &in); err != nil {
 		s.admin.Fail(c, err)
 		return
 	}
 	key, err := uuid.Parse(in.Key)
 	if err != nil || in.Amount < 1 {
-		s.admin.Fail(c, fmt.Errorf("%w: a key and a positive amount", transport.ErrAdminBadBody))
+		s.admin.Fail(c, fmt.Errorf("%w: a key and a positive amount", rest.ErrAdminBadBody))
 		return
 	}
 	batch, err := s.Items.AddMany(

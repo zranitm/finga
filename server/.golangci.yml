@@ -51,6 +51,8 @@ linters:
               desc: test support; only tests import it
             - pkg: finga/internal/infra/push/pushtest
               desc: test support; only tests import it
+            - pkg: finga/internal/handler/transport/transporttest
+              desc: test support; only tests import it
             - pkg: finga/test/e2etest
               desc: test support; only tests import it
         # The shared kernel: code several modules run, below every module and never sent between them.
@@ -282,6 +284,39 @@ linters:
               desc: the handler never touches the database
             - pkg: finga/pkg/dbx
               desc: the handler never touches the database
+        # The transport is three packages: the failures every one shares, the WebSocket and REST sides beside it. A transport package imports no module's handler, as the handlers register on it; the sides never meet.
+        transport-imports-no-handler:
+          files: ["**/internal/handler/transport/**", "!**/internal/handler/transport/transporttest/**", "!**/internal/handler/transport/**/*_test.go", "!**/internal/handler/transport/transporttest/**"]
+          deny:
+            - pkg: finga/internal/handler/account
+              desc: the transport imports no module's handler; handlers register their routes on it
+            - pkg: finga/internal/handler/character
+              desc: the transport imports no module's handler; handlers register their routes on it
+            - pkg: finga/internal/handler/item
+              desc: the transport imports no module's handler; handlers register their routes on it
+            - pkg: finga/internal/handler/pvp
+              desc: the transport imports no module's handler; handlers register their routes on it
+            - pkg: finga/internal/handler/social
+              desc: the transport imports no module's handler; handlers register their routes on it
+            - pkg: finga/internal/handler/world
+              desc: the transport imports no module's handler; handlers register their routes on it
+        transport-failures-below-the-sides:
+          files: ["**/internal/handler/transport/*.go", "!**/internal/handler/transport/*_test.go"]
+          deny:
+            - pkg: finga/internal/handler/transport/ws
+              desc: the failures every transport shares are below its WebSocket and REST sides
+            - pkg: finga/internal/handler/transport/rest
+              desc: the failures every transport shares are below its WebSocket and REST sides
+        transport-ws-not-rest:
+          files: ["**/internal/handler/transport/ws/**"]
+          deny:
+            - pkg: finga/internal/handler/transport/rest
+              desc: the WebSocket and REST sides of the transport never import each other
+        transport-rest-not-ws:
+          files: ["**/internal/handler/transport/rest/**"]
+          deny:
+            - pkg: finga/internal/handler/transport/ws
+              desc: the WebSocket and REST sides of the transport never import each other
         handlers-no-database:
           files: ["**/internal/handler/{account,character,item,pvp,social,world,transport}/**", "**/internal/infra/metrics/transport/**", "**/server/config/ws.go", "**/internal/startup/wiring/transport.go"]
           deny:
@@ -321,7 +356,7 @@ linters:
             - pkg: finga/internal/handler/account
               desc: only the account module's own layers and the wiring import below its facade
         character-private:
-          files: ["$all", "!**/internal/application/character/**", "!**/internal/model/character/**", "!**/internal/infra/repository/character/**", "!**/internal/handler/character/**", "!**/internal/infra/metrics/character/**", "!**/internal/adapter/character/**", "!**/internal/startup/wiring/**", "!**/server/test/**", "!**/internal/handler/transport/*_test.go"]
+          files: ["$all", "!**/internal/application/character/**", "!**/internal/model/character/**", "!**/internal/infra/repository/character/**", "!**/internal/handler/character/**", "!**/internal/infra/metrics/character/**", "!**/internal/adapter/character/**", "!**/internal/startup/wiring/**", "!**/server/test/**", "!**/internal/handler/transport/**/*_test.go", "!**/internal/handler/transport/transporttest/**"]
           deny:
             - pkg: finga/internal/application/character/
               desc: only the character module's own layers and the wiring import below its facade
@@ -336,7 +371,7 @@ linters:
             - pkg: finga/internal/adapter/character
               desc: only the character module's own layers and the wiring import below its facade
         item-private:
-          files: ["$all", "!**/internal/application/item/**", "!**/internal/model/item/**", "!**/internal/infra/repository/item/**", "!**/internal/handler/item/**", "!**/internal/infra/metrics/item/**", "!**/internal/startup/wiring/**", "!**/server/test/**", "!**/internal/handler/transport/*_test.go"]
+          files: ["$all", "!**/internal/application/item/**", "!**/internal/model/item/**", "!**/internal/infra/repository/item/**", "!**/internal/handler/item/**", "!**/internal/infra/metrics/item/**", "!**/internal/startup/wiring/**", "!**/server/test/**", "!**/internal/handler/transport/**/*_test.go", "!**/internal/handler/transport/transporttest/**"]
           deny:
             - pkg: finga/internal/application/item/
               desc: only the item module's own layers and the wiring import below its facade
@@ -349,7 +384,7 @@ linters:
             - pkg: finga/internal/infra/metrics/item
               desc: only the item module's own layers and the wiring import below its facade
         social-private:
-          files: ["$all", "!**/internal/application/social/**", "!**/internal/model/social/**", "!**/internal/infra/repository/social/**", "!**/internal/handler/social/**", "!**/internal/infra/metrics/social/**", "!**/internal/startup/wiring/**", "!**/server/test/**", "!**/internal/handler/transport/*_test.go"]
+          files: ["$all", "!**/internal/application/social/**", "!**/internal/model/social/**", "!**/internal/infra/repository/social/**", "!**/internal/handler/social/**", "!**/internal/infra/metrics/social/**", "!**/internal/startup/wiring/**", "!**/server/test/**", "!**/internal/handler/transport/**/*_test.go", "!**/internal/handler/transport/transporttest/**"]
           deny:
             - pkg: finga/internal/application/social/
               desc: only the social module's own layers and the wiring import below its facade
@@ -362,7 +397,7 @@ linters:
             - pkg: finga/internal/infra/metrics/social
               desc: only the social module's own layers and the wiring import below its facade
         world-private:
-          files: ["$all", "!**/internal/application/world/**", "!**/internal/model/world/**", "!**/internal/infra/repository/world/**", "!**/internal/handler/world/**", "!**/internal/infra/metrics/world/**", "!**/internal/adapter/world/**", "!**/internal/startup/wiring/**", "!**/server/test/**", "!**/internal/handler/transport/*_test.go"]
+          files: ["$all", "!**/internal/application/world/**", "!**/internal/model/world/**", "!**/internal/infra/repository/world/**", "!**/internal/handler/world/**", "!**/internal/infra/metrics/world/**", "!**/internal/adapter/world/**", "!**/internal/startup/wiring/**", "!**/server/test/**", "!**/internal/handler/transport/**/*_test.go", "!**/internal/handler/transport/transporttest/**"]
           deny:
             - pkg: finga/internal/application/world/
               desc: only the world module's own layers and the wiring import below its facade
@@ -470,28 +505,28 @@ linters:
         # A module's admin routes (http_admin*.go) call the facades of the modules they write through, as the admin API's handler did; they sit in the lowest module whose graph covers them.
         # A handler calls its own module's facade and no other module's; chat, which takes two modules, is the account's flow.
         handlers-not-character:
-          files: ["**/internal/handler/{account,item,pvp,social,world,transport}/**", "!**/internal/handler/*/*_test.go", "!**/internal/handler/*/http_admin*.go"]
+          files: ["**/internal/handler/{account,item,pvp,social,world,transport}/**", "!**/internal/handler/**/*_test.go", "!**/internal/handler/**/http_admin*.go"]
           deny:
             - pkg: finga/internal/application/character
               desc: a handler calls its own module's facade; what takes two modules is the players' flow
         handlers-not-item:
-          files: ["**/internal/handler/{account,character,pvp,social,world,transport}/**", "!**/internal/handler/*/*_test.go", "!**/internal/handler/*/http_admin*.go"]
+          files: ["**/internal/handler/{account,character,pvp,social,world,transport}/**", "!**/internal/handler/**/*_test.go", "!**/internal/handler/**/http_admin*.go"]
           deny:
             - pkg: finga/internal/application/item
               desc: a handler calls its own module's facade; what takes two modules is the players' flow
         handlers-not-pvp:
-          files: ["**/internal/handler/{account,character,item,social,world,transport}/**", "!**/internal/handler/*/*_test.go", "!**/internal/handler/*/http_admin*.go"]
+          files: ["**/internal/handler/{account,character,item,social,world,transport}/**", "!**/internal/handler/**/*_test.go", "!**/internal/handler/**/http_admin*.go"]
           deny:
             - pkg: finga/internal/application/pvp
               desc: a handler calls its own module's facade; what takes two modules is the players' flow
         handlers-not-social:
-          files: ["**/internal/handler/{account,character,item,pvp,world,transport}/**", "!**/internal/handler/*/*_test.go", "!**/internal/handler/*/http_admin*.go"]
+          files: ["**/internal/handler/{account,character,item,pvp,world,transport}/**", "!**/internal/handler/**/*_test.go", "!**/internal/handler/**/http_admin*.go"]
           deny:
             - pkg: finga/internal/application/social
               desc: a handler calls its own module's facade; what takes two modules is the players' flow
         # The social handler is the one handler that takes two modules: chat's map line is the world's.
         handlers-not-world:
-          files: ["**/internal/handler/{account,character,item,pvp,social,transport}/**", "!**/internal/handler/social/**", "!**/internal/handler/*/*_test.go", "!**/internal/handler/*/http_admin*.go"]
+          files: ["**/internal/handler/{account,character,item,pvp,social,transport}/**", "!**/internal/handler/social/**", "!**/internal/handler/**/*_test.go", "!**/internal/handler/**/http_admin*.go"]
           deny:
             - pkg: finga/internal/application/world
               desc: a handler calls its own module's facade; what takes two modules is the players' flow, but for chat's map line, which the social handler hands to the world

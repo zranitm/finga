@@ -5,7 +5,7 @@ import (
 	"net/http"
 
 	"finga/internal/application/account"
-	"finga/internal/handler/transport"
+	"finga/internal/handler/transport/rest"
 	"finga/internal/model/kernel"
 
 	"github.com/gin-gonic/gin"
@@ -22,14 +22,14 @@ type Accounts interface {
 }
 
 // rest serves accounts, login sessions and settings over REST: client to server.
-type rest struct {
+type restHandler struct {
 	accounts Accounts
 }
 
 // RESTRoutes adds the module's REST routes to the API.
-func RESTRoutes(accounts Accounts) transport.RESTRoutes {
-	h := &rest{accounts: accounts}
-	return func(r transport.REST) {
+func RESTRoutes(accounts Accounts) rest.Routes {
+	h := &restHandler{accounts: accounts}
+	return func(r rest.REST) {
 		r.Public.POST("/accounts", h.register)
 		r.Public.POST("/sessions", h.login)
 		r.Authed.DELETE("/sessions/current", h.logout)
@@ -39,9 +39,9 @@ func RESTRoutes(accounts Accounts) transport.RESTRoutes {
 	}
 }
 
-func (h *rest) register(c *gin.Context) {
+func (h *restHandler) register(c *gin.Context) {
 	var req RegisterRequest
-	if transport.Decode(c, &req) != nil {
+	if rest.Decode(c, &req) != nil {
 		return
 	}
 	acc, err := h.accounts.Register(
@@ -49,15 +49,15 @@ func (h *rest) register(c *gin.Context) {
 		account.Credentials{Username: req.Username, Password: req.Password},
 	)
 	if err != nil {
-		transport.WriteError(c, err)
+		rest.WriteError(c, err)
 		return
 	}
-	transport.WriteJSON(c, http.StatusCreated, toAccount(acc))
+	rest.WriteJSON(c, http.StatusCreated, toAccount(acc))
 }
 
-func (h *rest) login(c *gin.Context) {
+func (h *restHandler) login(c *gin.Context) {
 	var req LoginRequest
-	if transport.Decode(c, &req) != nil {
+	if rest.Decode(c, &req) != nil {
 		return
 	}
 	token, err := h.accounts.Login(
@@ -65,46 +65,46 @@ func (h *rest) login(c *gin.Context) {
 		account.Credentials{Username: req.Username, Password: req.Password},
 	)
 	if err != nil {
-		transport.WriteError(c, err)
+		rest.WriteError(c, err)
 		return
 	}
-	transport.WriteJSON(c, http.StatusCreated, SessionResponse{Token: token})
+	rest.WriteJSON(c, http.StatusCreated, SessionResponse{Token: token})
 }
 
-func (h *rest) logout(c *gin.Context) {
-	if err := h.accounts.Revoke(c.Request.Context(), transport.PrincipalOf(c).SessionID); err != nil {
-		transport.WriteError(c, err)
-		return
-	}
-	c.Status(http.StatusNoContent)
-}
-
-func (h *rest) logoutEverywhere(c *gin.Context) {
-	if err := h.accounts.RevokeAll(c.Request.Context(), transport.PrincipalOf(c).AccountID); err != nil {
-		transport.WriteError(c, err)
+func (h *restHandler) logout(c *gin.Context) {
+	if err := h.accounts.Revoke(c.Request.Context(), rest.PrincipalOf(c).SessionID); err != nil {
+		rest.WriteError(c, err)
 		return
 	}
 	c.Status(http.StatusNoContent)
 }
 
-func (h *rest) settings(c *gin.Context) {
-	s, err := h.accounts.Settings(c.Request.Context(), transport.PrincipalOf(c).AccountID)
+func (h *restHandler) logoutEverywhere(c *gin.Context) {
+	if err := h.accounts.RevokeAll(c.Request.Context(), rest.PrincipalOf(c).AccountID); err != nil {
+		rest.WriteError(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
+func (h *restHandler) settings(c *gin.Context) {
+	s, err := h.accounts.Settings(c.Request.Context(), rest.PrincipalOf(c).AccountID)
 	if err != nil {
-		transport.WriteError(c, err)
+		rest.WriteError(c, err)
 		return
 	}
-	transport.WriteJSON(c, http.StatusOK, toSettings(s))
+	rest.WriteJSON(c, http.StatusOK, toSettings(s))
 }
 
-func (h *rest) updateSettings(c *gin.Context) {
+func (h *restHandler) updateSettings(c *gin.Context) {
 	var req SettingsRequest
-	if transport.Decode(c, &req) != nil {
+	if rest.Decode(c, &req) != nil {
 		return
 	}
 	s := settingsOf(req)
-	if err := h.accounts.UpdateSettings(c.Request.Context(), transport.PrincipalOf(c).AccountID, s); err != nil {
-		transport.WriteError(c, err)
+	if err := h.accounts.UpdateSettings(c.Request.Context(), rest.PrincipalOf(c).AccountID, s); err != nil {
+		rest.WriteError(c, err)
 		return
 	}
-	transport.WriteJSON(c, http.StatusOK, toSettings(s))
+	rest.WriteJSON(c, http.StatusOK, toSettings(s))
 }

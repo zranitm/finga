@@ -3,22 +3,22 @@ package item
 import (
 	"net/http"
 
-	"finga/internal/handler/transport"
+	"finga/internal/handler/transport/rest"
 	"finga/internal/model/kernel"
 )
 
 // StatusRows are the HTTP statuses the module's REST answers carry for its failures; the failures not listed answer 409.
-var StatusRows = []transport.StatusRow{
-	transport.Status(kernel.ErrItemNotFound, http.StatusNotFound),
-	transport.Status(kernel.ErrBadQuantity, http.StatusBadRequest),
-	transport.Status(kernel.ErrBadSlot, http.StatusBadRequest),
-	transport.Status(kernel.ErrWrongTab, http.StatusBadRequest),
-	transport.Status(kernel.ErrUnknownItem, http.StatusBadRequest),
-	transport.Status(kernel.ErrWrongEquipSlot, http.StatusBadRequest),
-	transport.Status(kernel.ErrNotEquipment, http.StatusBadRequest),
-	transport.Status(kernel.ErrBadBatchSize, http.StatusBadRequest),
-	transport.Status(kernel.ErrNotUsable, http.StatusBadRequest),
-	transport.Status(kernel.ErrUnknownPiece, http.StatusBadRequest),
-	transport.Status(kernel.ErrWrongLookSlot, http.StatusBadRequest),
-	transport.Status(kernel.ErrNotAWeapon, http.StatusBadRequest),
+var StatusRows = []rest.StatusRow{
+	rest.Status(kernel.ErrItemNotFound, http.StatusNotFound),
+	rest.Status(kernel.ErrBadQuantity, http.StatusBadRequest),
+	rest.Status(kernel.ErrBadSlot, http.StatusBadRequest),
+	rest.Status(kernel.ErrWrongTab, http.StatusBadRequest),
+	rest.Status(kernel.ErrUnknownItem, http.StatusBadRequest),
+	rest.Status(kernel.ErrWrongEquipSlot, http.StatusBadRequest),
+	rest.Status(kernel.ErrNotEquipment, http.StatusBadRequest),
+	rest.Status(kernel.ErrBadBatchSize, http.StatusBadRequest),
+	rest.Status(kernel.ErrNotUsable, http.StatusBadRequest),
+	rest.Status(kernel.ErrUnknownPiece, http.StatusBadRequest),
+	rest.Status(kernel.ErrWrongLookSlot, http.StatusBadRequest),
+	rest.Status(kernel.ErrNotAWeapon, http.StatusBadRequest),
 }

@@ -11,7 +11,7 @@ import (
 	"finga/internal/application/character"
 	"finga/internal/application/item"
 	"finga/internal/handler/adminapi"
-	"finga/internal/handler/transport"
+	"finga/internal/handler/transport/rest"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
@@ -45,12 +45,12 @@ type AdminDeps struct {
 // adminRoutes serves a character's progress write to the admin API.
 type adminRoutes struct {
 	AdminDeps
-	admin *transport.Admin
+	admin *rest.Admin
 }
 
 // AdminRoutes adds the world's admin route: setting a character's progress, which the world must not hold while it is written. It sits here because the world's use cases call the character's.
-func AdminRoutes(d AdminDeps) transport.AdminRoutes {
-	return func(a *transport.Admin) {
+func AdminRoutes(d AdminDeps) rest.AdminRoutes {
+	return func(a *rest.Admin) {
 		s := &adminRoutes{AdminDeps: d, admin: a}
 		a.Handle(http.MethodPut, adminapi.PathProgress, s.progress)
 		a.Handle(http.MethodPost, adminapi.PathWaypoints, s.waypoints)
@@ -59,13 +59,13 @@ func AdminRoutes(d AdminDeps) transport.AdminRoutes {
 }
 
 func (s *adminRoutes) progress(c *gin.Context) {
-	id, _, _, err := transport.AdminOwned(c, s.Characters.Load)
+	id, _, _, err := rest.AdminOwned(c, s.Characters.Load)
 	if err != nil {
 		s.admin.Fail(c, err)
 		return
 	}
 	var p adminapi.Progress
-	if err := transport.AdminDecode(c, &p); err != nil {
+	if err := rest.AdminDecode(c, &p); err != nil {
 		s.admin.Fail(c, err)
 		return
 	}
@@ -106,7 +106,7 @@ func (s *adminRoutes) progress(c *gin.Context) {
 	case err != nil:
 		s.admin.Fail(c, err)
 	case !ran:
-		s.admin.Fail(c, transport.ErrAdminOnline)
+		s.admin.Fail(c, rest.ErrAdminOnline)
 	default:
 		c.Status(http.StatusNoContent)
 	}
@@ -114,13 +114,13 @@ func (s *adminRoutes) progress(c *gin.Context) {
 
 // waypoints adds waypoints to a character's found ones, while the world does not hold it: each must be a waypoint of the data, and one found already keeps its time.
 func (s *adminRoutes) waypoints(c *gin.Context) {
-	id, _, _, err := transport.AdminOwned(c, s.Characters.Load)
+	id, _, _, err := rest.AdminOwned(c, s.Characters.Load)
 	if err != nil {
 		s.admin.Fail(c, err)
 		return
 	}
 	var in adminapi.Waypoints
-	if err := transport.AdminDecode(c, &in); err != nil {
+	if err := rest.AdminDecode(c, &in); err != nil {
 		s.admin.Fail(c, err)
 		return
 	}
@@ -128,7 +128,7 @@ func (s *adminRoutes) waypoints(c *gin.Context) {
 	found := make([]character.Waypoint, len(in.IDs))
 	for i, wp := range in.IDs {
 		if _, _, ok := s.Data.Waypoint(wp); !ok {
-			s.admin.Fail(c, fmt.Errorf("%w: no waypoint %q", transport.ErrAdminBadBody, wp))
+			s.admin.Fail(c, fmt.Errorf("%w: no waypoint %q", rest.ErrAdminBadBody, wp))
 			return
 		}
 		found[i] = character.Waypoint{ID: wp, FoundAt: now}
@@ -142,7 +142,7 @@ func (s *adminRoutes) waypoints(c *gin.Context) {
 	case err != nil:
 		s.admin.Fail(c, err)
 	case !ran:
-		s.admin.Fail(c, transport.ErrAdminOnline)
+		s.admin.Fail(c, rest.ErrAdminOnline)
 	default:
 		c.Status(http.StatusNoContent)
 	}
@@ -151,7 +151,7 @@ func (s *adminRoutes) waypoints(c *gin.Context) {
 // allowed checks p against the game data: a known class and map, a level up to the cap, HP and energy within the level's maximums with no points spent, and known quests with a count per objective.
 func (s *adminRoutes) allowed(p adminapi.Progress) error {
 	bad := func(format string, args ...any) error {
-		return fmt.Errorf("%w: %s", transport.ErrAdminBadProgress, fmt.Sprintf(format, args...))
+		return fmt.Errorf("%w: %s", rest.ErrAdminBadProgress, fmt.Sprintf(format, args...))
 	}
 	class, ok := s.Data.Class(kernel.Class(p.Class))
 	if !ok {
@@ -198,19 +198,19 @@ func (s *adminRoutes) allowed(p adminapi.Progress) error {
 
 // enhancement raises a weapon of a character's to a level, while the world does not hold it: the stats a worn weapon counts are the world's to read at its next join. One at or above the level is left as it is.
 func (s *adminRoutes) enhancement(c *gin.Context) {
-	id, _, _, err := transport.AdminOwned(c, s.Characters.Load)
+	id, _, _, err := rest.AdminOwned(c, s.Characters.Load)
 	if err != nil {
 		s.admin.Fail(c, err)
 		return
 	}
 	var in adminapi.Enhancement
-	if err := transport.AdminDecode(c, &in); err != nil {
+	if err := rest.AdminDecode(c, &in); err != nil {
 		s.admin.Fail(c, err)
 		return
 	}
 	weapon, err := kernel.ParseItemID(in.Item)
 	if err != nil || in.Level < 0 {
-		s.admin.Fail(c, fmt.Errorf("%w: an item id and a level from 0", transport.ErrAdminBadBody))
+		s.admin.Fail(c, fmt.Errorf("%w: an item id and a level from 0", rest.ErrAdminBadBody))
 		return
 	}
 	ran, err := s.World.Offline(c.Request.Context(), id, func(ctx context.Context) error {
@@ -221,7 +221,7 @@ func (s *adminRoutes) enhancement(c *gin.Context) {
 	case err != nil:
 		s.admin.Fail(c, err)
 	case !ran:
-		s.admin.Fail(c, transport.ErrAdminOnline)
+		s.admin.Fail(c, rest.ErrAdminOnline)
 	default:
 		c.Status(http.StatusNoContent)
 	}
