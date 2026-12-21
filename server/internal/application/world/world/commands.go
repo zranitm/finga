@@ -51,8 +51,8 @@ func (w *World) hold(ctx context.Context, id kernel.CharacterID, conn string) bo
 	return err == nil && held
 }
 
-// Command runs a command on the character's map, unavailable if conn doesn't hold the character; run's error comes back as it is, a full inbox included, which is unavailable too, for the caller to retry. Whether the command waits for the map is run's choice.
-func (w *World) Command(id kernel.CharacterID, conn string, run func(*instance.Instance) error) error {
+// OnMap runs run on the character's map, unavailable if conn doesn't hold the character; run's error comes back as it is, a full inbox included, which is unavailable too, for the caller to retry. Whether the command waits for the map is run's choice.
+func (w *World) OnMap(id kernel.CharacterID, conn string, run func(*instance.Instance) error) error {
 	at, ok := w.presences.at(id, conn)
 	if !ok {
 		return fmt.Errorf("%w: the connection doesn't hold the character", transient.ErrUnavailable)

@@ -508,7 +508,7 @@ func (m *Module) run(
 	p Presence,
 	run func(ctx context.Context, i *instance.Instance) error,
 ) error {
-	return m.svc.Command(p.Character, p.Conn, func(i *instance.Instance) error { return run(ctx, i) })
+	return m.svc.OnMap(p.Character, p.Conn, func(i *instance.Instance) error { return run(ctx, i) })
 }
 
 // runFor is run for a call with an answer.
@@ -517,7 +517,7 @@ func (m *Module) runFor[T any](
 	p Presence,
 	run func(ctx context.Context, i *instance.Instance) (T, error),
 ) (out T, err error) {
-	err = m.svc.Command(p.Character, p.Conn, func(i *instance.Instance) error {
+	err = m.svc.OnMap(p.Character, p.Conn, func(i *instance.Instance) error {
 		out, err = run(ctx, i)
 		return err
 	})
