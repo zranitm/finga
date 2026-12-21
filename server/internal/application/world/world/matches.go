@@ -2,7 +2,6 @@ package world
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"sync"
 
@@ -151,14 +150,10 @@ func (w *World) CanFight(ctx context.Context, id kernel.CharacterID) error {
 	case at.inst.IsMatch():
 		return kernel.ErrPvpInMatch
 	}
-	err := at.inst.CanFight(ctx, id)
-	if errors.Is(err, kernel.ErrMapBusy) {
-		return fmt.Errorf("%w: the map's inbox is full", transient.ErrUnavailable)
-	}
-	return err
+	return at.inst.CanFight(ctx, id)
 }
 
 // Forfeit takes the character out of their match, back where they came from.
 func (w *World) Forfeit(ctx context.Context, id kernel.CharacterID, conn string) error {
-	return w.Wait(id, conn, func(i *instance.Instance) error { return i.Forfeit(ctx, id, conn) })
+	return w.OnMap(id, conn, func(i *instance.Instance) error { return i.Forfeit(ctx, id, conn) })
 }

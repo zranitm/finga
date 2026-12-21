@@ -246,17 +246,25 @@ func (m *Module) Offline(
 
 // Input queues the held keys of input seq, with the view the client last applied.
 func (m *Module) Input(ctx context.Context, p Presence, seq uint32, in sim.Input, view uint32) error {
-	return m.post(p, func(i *instance.Instance) error { return i.Input(p.Character, seq, in, view) })
+	return m.run(
+		ctx,
+		p,
+		func(_ context.Context, i *instance.Instance) error { return i.Input(p.Character, seq, in, view) },
+	)
 }
 
 // Attack queues a basic attack aimed along a yaw, radians from north toward east, at the lock target first (zero for none).
 func (m *Module) Attack(ctx context.Context, p Presence, aim float32, target EntityRef) error {
-	return m.post(p, func(i *instance.Instance) error { return i.Attack(p.Character, aim, target) })
+	return m.run(
+		ctx,
+		p,
+		func(_ context.Context, i *instance.Instance) error { return i.Attack(p.Character, aim, target) },
+	)
 }
 
 // EnterPortal takes the portal the character stands in.
 func (m *Module) EnterPortal(ctx context.Context, p Presence) error {
-	return m.wait(
+	return m.run(
 		ctx,
 		p,
 		func(ctx context.Context, i *instance.Instance) error { return i.EnterPortal(ctx, p.Character, p.Seq) },
@@ -265,75 +273,75 @@ func (m *Module) EnterPortal(ctx context.Context, p Presence) error {
 
 // Say is a map chat line for everyone on the map.
 func (m *Module) Say(ctx context.Context, p Presence, name, text string) error {
-	return m.post(p, func(i *instance.Instance) error { return i.Chat(p.Character, name, text) })
+	return m.run(ctx, p, func(_ context.Context, i *instance.Instance) error { return i.Chat(p.Character, name, text) })
 }
 
 // Equip wears an item and answers once its stats apply.
 func (m *Module) Equip(ctx context.Context, p Presence, key string, item kernel.ItemID, equipSlot string) error {
-	return m.wait(ctx, p, func(ctx context.Context, i *instance.Instance) error {
+	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
 		return i.Equip(ctx, p.Character, p.Conn, key, item, equipSlot)
 	})
 }
 
 // Enhance tries once to raise a weapon at the blacksmith within reach and answers once the result applies: the slots, the stats, the gold and the outcome come on the world's stream.
 func (m *Module) Enhance(ctx context.Context, p Presence, npc, key string, item kernel.ItemID, at int) error {
-	return m.wait(ctx, p, func(ctx context.Context, i *instance.Instance) error {
+	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
 		return i.Enhance(ctx, p.Character, p.Conn, npc, key, item, at)
 	})
 }
 
 // SetLook wears a look and answers once everyone sees it.
 func (m *Module) SetLook(ctx context.Context, p Presence, key string, look Look) error {
-	return m.wait(ctx, p, func(ctx context.Context, i *instance.Instance) error {
+	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
 		return i.SetLook(ctx, p.Character, p.Conn, key, look)
 	})
 }
 
 // TakeLoot takes picked items from the player's own pouches within reach, and answers each pick once the item module did: taken, or refused with the rule's error.
 func (m *Module) TakeLoot(ctx context.Context, p Presence, picks []Pick) ([]PickAnswer, error) {
-	return m.waitFor(ctx, p, func(ctx context.Context, i *instance.Instance) ([]PickAnswer, error) {
+	return m.runFor(ctx, p, func(ctx context.Context, i *instance.Instance) ([]PickAnswer, error) {
 		return i.TakeLoot(ctx, p.Character, p.Conn, picks, p.Seq)
 	})
 }
 
 // UseItem drinks a potion and answers once its HP applies.
 func (m *Module) UseItem(ctx context.Context, p Presence, key string, item kernel.ItemID, template string) error {
-	return m.wait(ctx, p, func(ctx context.Context, i *instance.Instance) error {
+	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
 		return i.UseItem(ctx, p.Character, p.Conn, key, item, template)
 	})
 }
 
 // Unequip puts a worn item back in the Equip tab, at toSlot if set, and answers once the stats apply.
 func (m *Module) Unequip(ctx context.Context, p Presence, key, equipSlot string, toSlot *int) error {
-	return m.wait(ctx, p, func(ctx context.Context, i *instance.Instance) error {
+	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
 		return i.Unequip(ctx, p.Character, p.Conn, key, equipSlot, toSlot)
 	})
 }
 
 // SpendPoints adds unspent points to the stats, if expected are unspent, and answers once the new stats apply.
 func (m *Module) SpendPoints(ctx context.Context, p Presence, expected int, points gamedata.Stats) error {
-	return m.wait(ctx, p, func(ctx context.Context, i *instance.Instance) error {
+	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
 		return i.SpendPoints(ctx, p.Character, p.Conn, expected, points)
 	})
 }
 
 // ResetPoints returns every spent point to unspent with the free reset, if expected are unspent, and answers once the new stats apply.
 func (m *Module) ResetPoints(ctx context.Context, p Presence, expected int) error {
-	return m.wait(ctx, p, func(ctx context.Context, i *instance.Instance) error {
+	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
 		return i.ResetPoints(ctx, p.Character, p.Conn, expected)
 	})
 }
 
 // SpendSkillPoints invests unspent skill points, if expected are unspent, and answers once the new sheet applies.
 func (m *Module) SpendSkillPoints(ctx context.Context, p Presence, expected int, points map[string]int) error {
-	return m.wait(ctx, p, func(ctx context.Context, i *instance.Instance) error {
+	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
 		return i.SpendSkillPoints(ctx, p.Character, p.Conn, expected, points)
 	})
 }
 
 // ChooseTrait sets the trait a skill is used with, out of combat, and answers once the new sheet applies.
 func (m *Module) ChooseTrait(ctx context.Context, p Presence, skill, trait string) error {
-	return m.wait(ctx, p, func(ctx context.Context, i *instance.Instance) error {
+	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
 		return i.ChooseTrait(ctx, p.Character, p.Conn, skill, trait)
 	})
 }
@@ -341,14 +349,14 @@ func (m *Module) ChooseTrait(ctx context.Context, p Presence, skill, trait strin
 // UseSkill uses an active skill pressed during input seq, and answers once the tick resolves it.
 func (m *Module) UseSkill(ctx context.Context, p Presence, use SkillUse, seq uint32) error {
 	in := model.SkillUse{Skill: use.Skill, Root: use.Root, Aim: use.Aim, Target: use.Target, Way: use.Way}
-	return m.wait(ctx, p, func(ctx context.Context, i *instance.Instance) error {
+	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
 		return i.UseSkill(ctx, p.Character, p.Conn, in, seq)
 	})
 }
 
 // Teleport starts a teleport channel with input seq to the waypoint and answers once it has started; the hand-off comes as a Teleport at its end, or a TeleportCancelled.
 func (m *Module) Teleport(ctx context.Context, p Presence, waypoint string, seq uint32) error {
-	return m.wait(ctx, p, func(ctx context.Context, i *instance.Instance) error {
+	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
 		return i.Teleport(ctx, p.Character, p.Conn, waypoint, seq)
 	})
 }
@@ -370,28 +378,28 @@ func (m *Module) Bosses(ctx context.Context, p Presence) ([]AreaBoss, error) {
 
 // Promote moves the character to the class the NPC within reach trains and answers once it applies.
 func (m *Module) Promote(ctx context.Context, p Presence, npc string, class kernel.Class) error {
-	return m.wait(ctx, p, func(ctx context.Context, i *instance.Instance) error {
+	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
 		return i.Promote(ctx, p.Character, p.Conn, npc, class, p.Seq)
 	})
 }
 
 // Talk sends the character the dialog of an NPC within reach, and answers once it is queued.
 func (m *Module) Talk(ctx context.Context, p Presence, npc string) error {
-	return m.wait(ctx, p, func(ctx context.Context, i *instance.Instance) error {
+	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
 		return i.Talk(ctx, p.Character, p.Conn, npc, p.Seq)
 	})
 }
 
 // ShopOpen is the shop of an NPC within reach and what the character may buy back; model.ErrNpcOutOfReach when it stands too far or keeps none.
 func (m *Module) ShopOpen(ctx context.Context, p Presence, npc string) (model.ShopOpened, error) {
-	return m.waitFor(ctx, p, func(ctx context.Context, i *instance.Instance) (model.ShopOpened, error) {
+	return m.runFor(ctx, p, func(ctx context.Context, i *instance.Instance) (model.ShopOpened, error) {
 		return i.ShopOpen(ctx, p.Character, p.Conn, npc)
 	})
 }
 
 // Trade applies one message of the player's about a trade; a confirm that finishes it answers once the swap has applied.
 func (m *Module) Trade(ctx context.Context, p Presence, act model.TradeAct) error {
-	return m.wait(
+	return m.run(
 		ctx,
 		p,
 		func(ctx context.Context, i *instance.Instance) error { return i.Trade(ctx, p.Character, p.Conn, act) },
@@ -405,35 +413,35 @@ func (m *Module) Held(character kernel.CharacterID, items ...kernel.ItemID) bool
 
 // ShopBuy buys a count of one of the NPC's items, and answers once the character has the items and its gold; an item the NPC doesn't sell is model.ErrNotInStock.
 func (m *Module) ShopBuy(ctx context.Context, p Presence, npc, key, template string, quantity int) error {
-	return m.wait(ctx, p, func(ctx context.Context, i *instance.Instance) error {
+	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
 		return i.ShopBuy(ctx, p.Character, p.Conn, npc, key, template, quantity)
 	})
 }
 
 // ShopSell sells whole items to the NPC for a share of their price.
 func (m *Module) ShopSell(ctx context.Context, p Presence, npc, key string, items []kernel.ItemID) error {
-	return m.wait(ctx, p, func(ctx context.Context, i *instance.Instance) error {
+	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
 		return i.ShopSell(ctx, p.Character, p.Conn, npc, key, items)
 	})
 }
 
 // ShopBuyBack takes back an item the character sold, for what the shop paid.
 func (m *Module) ShopBuyBack(ctx context.Context, p Presence, npc, key string, sale uuid.UUID) error {
-	return m.wait(ctx, p, func(ctx context.Context, i *instance.Instance) error {
+	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
 		return i.ShopBuyBack(ctx, p.Character, p.Conn, npc, key, sale)
 	})
 }
 
 // MarketSearch is a page of the marketplace's listings, asked of a broker within reach; model.ErrNpcOutOfReach when the NPC stands too far or is no broker.
 func (m *Module) MarketSearch(ctx context.Context, p Presence, npc string, s MarketSearch) ([]Listing, error) {
-	return m.waitFor(ctx, p, func(ctx context.Context, i *instance.Instance) ([]Listing, error) {
+	return m.runFor(ctx, p, func(ctx context.Context, i *instance.Instance) ([]Listing, error) {
 		return i.MarketSearch(ctx, p.Character, p.Conn, npc, s)
 	})
 }
 
 // MarketMine is the character's own listings and what waits at their Collect.
 func (m *Module) MarketMine(ctx context.Context, p Presence, npc string) (MarketMine, error) {
-	return m.waitFor(ctx, p, func(ctx context.Context, i *instance.Instance) (MarketMine, error) {
+	return m.runFor(ctx, p, func(ctx context.Context, i *instance.Instance) (MarketMine, error) {
 		return i.MarketMine(ctx, p.Character, p.Conn, npc)
 	})
 }
@@ -447,74 +455,69 @@ func (m *Module) MarketList(
 	quantity int,
 	price int64,
 ) error {
-	return m.wait(ctx, p, func(ctx context.Context, i *instance.Instance) error {
+	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
 		return i.MarketList(ctx, p.Character, p.Conn, npc, key, item, quantity, price)
 	})
 }
 
 // MarketUnlist takes a listing back, to the inventory or to Collect.
 func (m *Module) MarketUnlist(ctx context.Context, p Presence, npc, key string, listing uuid.UUID) error {
-	return m.wait(ctx, p, func(ctx context.Context, i *instance.Instance) error {
+	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
 		return i.MarketUnlist(ctx, p.Character, p.Conn, npc, key, listing)
 	})
 }
 
 // MarketBuy buys a whole listing, and answers once the character has the item and has paid; the seller is told.
 func (m *Module) MarketBuy(ctx context.Context, p Presence, npc, key string, listing uuid.UUID) error {
-	return m.wait(ctx, p, func(ctx context.Context, i *instance.Instance) error {
+	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
 		return i.MarketBuy(ctx, p.Character, p.Conn, npc, key, listing)
 	})
 }
 
 // MarketCollect moves what waits at Collect into the inventory, what fits.
 func (m *Module) MarketCollect(ctx context.Context, p Presence, npc, key string) error {
-	return m.wait(ctx, p, func(ctx context.Context, i *instance.Instance) error {
+	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
 		return i.MarketCollect(ctx, p.Character, p.Conn, npc, key)
 	})
 }
 
 // AcceptQuest takes a quest the NPC within reach gives, and answers once it is in the log.
 func (m *Module) AcceptQuest(ctx context.Context, p Presence, npc, quest string) error {
-	return m.wait(ctx, p, func(ctx context.Context, i *instance.Instance) error {
+	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
 		return i.AcceptQuest(ctx, p.Character, p.Conn, npc, quest, p.Seq)
 	})
 }
 
 // AbandonQuest drops an active quest and its progress.
 func (m *Module) AbandonQuest(ctx context.Context, p Presence, quest string) error {
-	return m.wait(ctx, p, func(ctx context.Context, i *instance.Instance) error {
+	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
 		return i.AbandonQuest(ctx, p.Character, p.Conn, quest)
 	})
 }
 
 // HandInQuest hands a ready quest in, and answers once the item module's answer applies.
 func (m *Module) HandInQuest(ctx context.Context, p Presence, npc, quest string) error {
-	return m.wait(ctx, p, func(ctx context.Context, i *instance.Instance) error {
+	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
 		return i.HandInQuest(ctx, p.Character, p.Conn, npc, quest, p.Seq)
 	})
 }
 
-// wait is a call that runs on the map the presence is on, and answers once the map has.
-func (m *Module) wait(
+// run is a call that runs on the map the presence is on; whether it waits for the map is the closure's choice, and it is unavailable from a connection that doesn't hold the character.
+func (m *Module) run(
 	ctx context.Context,
 	p Presence,
 	run func(ctx context.Context, i *instance.Instance) error,
 ) error {
-	return m.svc.Wait(p.Character, p.Conn, func(i *instance.Instance) error { return run(ctx, i) })
+	return m.svc.OnMap(p.Character, p.Conn, func(i *instance.Instance) error { return run(ctx, i) })
 }
 
-// post is a call that only posts to the map the presence is on, and is ignored from a connection that doesn't hold the character.
-func (m *Module) post(p Presence, post func(i *instance.Instance) error) error {
-	return m.svc.Post(p.Character, p.Conn, post)
-}
-
-// waitFor is wait for a call with an answer.
-func (m *Module) waitFor[T any](
+// runFor is run for a call with an answer.
+func (m *Module) runFor[T any](
 	ctx context.Context,
 	p Presence,
 	run func(ctx context.Context, i *instance.Instance) (T, error),
 ) (out T, err error) {
-	err = m.svc.Wait(p.Character, p.Conn, func(i *instance.Instance) error {
+	err = m.svc.OnMap(p.Character, p.Conn, func(i *instance.Instance) error {
 		out, err = run(ctx, i)
 		return err
 	})

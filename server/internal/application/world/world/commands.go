@@ -2,7 +2,6 @@ package world
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"finga/internal/application/world/instance"
@@ -52,26 +51,13 @@ func (w *World) hold(ctx context.Context, id kernel.CharacterID, conn string) bo
 	return err == nil && held
 }
 
-// Wait runs a command whose caller waits for its outcome, so one it can't take is unavailable, for the caller to retry.
-func (w *World) Wait(id kernel.CharacterID, conn string, run func(*instance.Instance) error) error {
+// OnMap runs run on the character's map, unavailable if conn doesn't hold the character; run's error comes back as it is, a full inbox included, which is unavailable too, for the caller to retry. Whether the command waits for the map is run's choice.
+func (w *World) OnMap(id kernel.CharacterID, conn string, run func(*instance.Instance) error) error {
 	at, ok := w.presences.at(id, conn)
 	if !ok {
 		return fmt.Errorf("%w: the connection doesn't hold the character", transient.ErrUnavailable)
 	}
-	err := run(at.inst)
-	if errors.Is(err, kernel.ErrMapBusy) {
-		return fmt.Errorf("%w: the map's inbox is full", transient.ErrUnavailable)
-	}
-	return err
-}
-
-// Post posts to the character's map; one from a connection not holding the character is ignored, not an error.
-func (w *World) Post(id kernel.CharacterID, conn string, post func(*instance.Instance) error) error {
-	at, ok := w.presences.at(id, conn)
-	if !ok {
-		return nil
-	}
-	return post(at.inst)
+	return run(at.inst)
 }
 
 // Sold tells the seller of a sale of their listing, if they are on a map; a player who is not hears of it from the Sold list and the wallet at the next login. It never waits.
