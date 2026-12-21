@@ -30,7 +30,7 @@ up:            ## everything in Docker: Postgres, the migrations, the game, and 
 	$(COMPOSE) stop # then Postgres: the game's project alone, so a running obs stack still collects its last logs and spans
 	$(if $(OBS),,$(OBS_COMPOSE) stop)
 	$(OBSERVED) $(COMPOSE) up -d --remove-orphans # orphans: obs containers from when the stack was in this project
-	$(if $(OBS),$(OBS_COMPOSE) rm -fs alloy && $(OBS_COMPOSE) up -d # after the game: Alloy is made new on its current network, and reads its config again; its data volume stays)
+	$(if $(OBS),$(OBS_COMPOSE) rm -fs alloy && $(OBS_COMPOSE) up -d # after the game: Alloy is made new on its current network and reads its config again)
 	@echo "the game: http://localhost:$$($(COMPOSE) port web 80 | sed 's|.*:||') (or this machine's LAN address); its API: http://localhost:$$($(COMPOSE) port finga 8080 | sed 's|.*:||')"
 
 config:        ## print the Compose configuration make up runs (FORMAT=json for JSON); OBS=1 adds the obs stack's
