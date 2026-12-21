@@ -11,6 +11,8 @@ import (
 	handlerpvp "finga/internal/handler/pvp"
 	handlersocial "finga/internal/handler/social"
 	"finga/internal/handler/transport"
+	"finga/internal/handler/transport/rest"
+	"finga/internal/handler/transport/ws"
 	handlerworld "finga/internal/handler/world"
 	metricstransport "finga/internal/infra/metrics/transport"
 	"finga/internal/startup/process"
@@ -24,7 +26,7 @@ const httpListener = "http"
 type transportModules struct {
 	Account interface {
 		handleraccount.Accounts
-		transport.Sessions
+		rest.Sessions
 	}
 	Character handlercharacter.Characters
 	Item      interface {
@@ -56,13 +58,14 @@ func buildTransport(
 ) error {
 	public := cfg.HTTP
 	rec := p.Recorder("transport")
-	p.TraceRoots(transport.EntryPoint)
+	p.TraceRoots(ws.EntryPoint)
+	p.TraceRoots(rest.EntryPoint)
 	log := p.Logger("transport")
 	traffic, err := metricstransport.New(p.Registry())
 	if err != nil {
 		return fmt.Errorf("metrics: %w", err)
 	}
-	ws, err := transport.NewServer(on.Connections, transport.ServerOptions{
+	wsServer, err := ws.NewServer(on.Connections, ws.ServerOptions{
 		HelloTimeout: cfg.WS.HelloTimeout,
 		CommandQueue: cfg.WS.CommandQueue,
 		Limits:       wsLimits(cfg.WS.Limits),
@@ -85,8 +88,8 @@ func buildTransport(
 	if err != nil {
 		return fmt.Errorf("status table: %w", err)
 	}
-	engine := transport.NewEngine()
-	transport.Mount(engine, transport.RESTOptions{
+	engine := rest.NewEngine()
+	rest.Mount(engine, rest.Options{
 		Logger:   log,
 		Panics:   rec,
 		Traces:   p.Traces(),
@@ -96,7 +99,7 @@ func buildTransport(
 		Sessions: mods.Account,
 		Limit:    ratelimit.NewBuckets(cfg.HTTP.AccountLimit.PerSecond, cfg.HTTP.AccountLimit.Burst),
 	},
-		ws,
+		wsServer,
 		handleraccount.RESTRoutes(mods.Account),
 		handlercharacter.RESTRoutes(mods.Character),
 		handleritem.RESTRoutes(mods.Item),
@@ -108,10 +111,10 @@ func buildTransport(
 }
 
 // wsLimits are the configured limit groups' rates, as the transport reads them.
-func wsLimits(limits map[string]config.WSLimit) map[string]transport.Rates {
-	out := make(map[string]transport.Rates, len(limits))
+func wsLimits(limits map[string]config.WSLimit) map[string]ws.Rates {
+	out := make(map[string]ws.Rates, len(limits))
 	for group, l := range limits {
-		out[group] = transport.Rates{PerSecond: l.PerSecond, Burst: l.Burst, PerTick: l.PerTick}
+		out[group] = ws.Rates{PerSecond: l.PerSecond, Burst: l.Burst, PerTick: l.PerTick}
 	}
 	return out
 }

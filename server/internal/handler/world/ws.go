@@ -11,6 +11,7 @@ import (
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/world"
 	"finga/internal/handler/transport"
+	"finga/internal/handler/transport/ws"
 	"finga/internal/infra/push/message"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
@@ -66,219 +67,219 @@ type World interface {
 }
 
 // ws is the module's client messages: client to server.
-type ws struct {
+type wsHandler struct {
 	world World
 	errs  *transport.ErrorTable
 }
 
 // WSRoutes adds the module's client messages to a Server.
-func WSRoutes(w World, errs *transport.ErrorTable) transport.WSRoutes {
-	h := &ws{world: w, errs: errs}
-	return func(r *transport.Server) {
+func WSRoutes(w World, errs *transport.ErrorTable) ws.Routes {
+	h := &wsHandler{world: w, errs: errs}
+	return func(r *ws.Server) {
 		r.Handle(
 			"Input",
 			h.input,
-			transport.Route{Queue: transport.Actions, Limit: transport.LimitInput, Use: r.Hot()},
+			ws.Route{Queue: ws.Actions, Limit: ws.LimitInput, Use: r.Hot()},
 		)
 		r.Handle(
 			"Attack",
 			h.attack,
-			transport.Route{Queue: transport.Actions, Limit: transport.LimitAttack, Use: r.Hot()},
+			ws.Route{Queue: ws.Actions, Limit: ws.LimitAttack, Use: r.Hot()},
 		)
 		r.Handle(
 			"TakeLoot",
 			h.takeLoot,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitLoot, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitLoot, Use: r.Default()},
 		)
 		r.Handle(
 			"EnterPortal",
 			h.enterPortal,
-			transport.Route{Queue: transport.Actions, Limit: transport.LimitPortal, Use: r.Hot()},
+			ws.Route{Queue: ws.Actions, Limit: ws.LimitPortal, Use: r.Hot()},
 		)
 		r.Handle(
 			"Teleport",
 			h.teleport,
-			transport.Route{Queue: transport.Actions, Limit: transport.LimitTeleport, Use: r.Default()},
+			ws.Route{Queue: ws.Actions, Limit: ws.LimitTeleport, Use: r.Default()},
 		)
 		r.Handle(
 			"SwitchChannel",
 			h.switchChannel,
-			transport.Route{Queue: transport.Actions, Limit: transport.LimitTeleport, Use: r.Default()},
+			ws.Route{Queue: ws.Actions, Limit: ws.LimitTeleport, Use: r.Default()},
 		)
 		r.Handle(
 			"Channels",
 			h.channels,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitChannels, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitChannels, Use: r.Default()},
 		)
 		r.Handle(
 			"Bosses",
 			h.bosses,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitBosses, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitBosses, Use: r.Default()},
 		)
 		r.Handle(
 			"Equip",
 			h.equip,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"Enhance",
 			h.enhance,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"TradeInvite",
 			h.tradeInvite,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"TradeRespond",
 			h.tradeRespond,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"TradeOffer",
 			h.tradeOffer,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"TradeLock",
 			h.tradeLock,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"TradeConfirm",
 			h.tradeConfirm,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"TradeCancel",
 			h.tradeCancel,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"Unequip",
 			h.unequip,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"UseItem",
 			h.useItem,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitPotion, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitPotion, Use: r.Default()},
 		)
 		r.Handle(
 			"SetLook",
 			h.setLook,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"SpendPoints",
 			h.spendPoints,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitPoints, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitPoints, Use: r.Default()},
 		)
 		r.Handle(
 			"ResetPoints",
 			h.resetPoints,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitPoints, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitPoints, Use: r.Default()},
 		)
 		r.Handle(
 			"SpendSkillPoints",
 			h.spendSkillPoints,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitPoints, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitPoints, Use: r.Default()},
 		)
 		r.Handle(
 			"ChooseTrait",
 			h.chooseTrait,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitPoints, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitPoints, Use: r.Default()},
 		)
 		r.Handle(
 			"UseSkill",
 			h.useSkill,
-			transport.Route{Queue: transport.Actions, Limit: transport.LimitSkill, Use: r.Default()},
+			ws.Route{Queue: ws.Actions, Limit: ws.LimitSkill, Use: r.Default()},
 		)
 		r.Handle(
 			"Talk",
 			h.talk,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitDialog, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitDialog, Use: r.Default()},
 		)
 		r.Handle(
 			"ShopOpen",
 			h.shopOpen,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitDialog, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitDialog, Use: r.Default()},
 		)
 		r.Handle(
 			"ShopBuy",
 			h.shopBuy,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"ShopSell",
 			h.shopSell,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"MarketSearch",
 			h.marketSearch,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitDialog, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitDialog, Use: r.Default()},
 		)
 		r.Handle(
 			"MarketMine",
 			h.marketMine,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitDialog, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitDialog, Use: r.Default()},
 		)
 		r.Handle(
 			"MarketList",
 			h.marketList,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"MarketUnlist",
 			h.marketUnlist,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"MarketBuy",
 			h.marketBuy,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"MarketCollect",
 			h.marketCollect,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"ShopBuyBack",
 			h.shopBuyBack,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"Promote",
 			h.promote,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitDialog, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitDialog, Use: r.Default()},
 		)
 		r.Handle(
 			"AcceptQuest",
 			h.acceptQuest,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitDialog, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitDialog, Use: r.Default()},
 		)
 		r.Handle(
 			"AbandonQuest",
 			h.abandonQuest,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitDialog, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitDialog, Use: r.Default()},
 		)
 		r.Handle(
 			"HandInQuest",
 			h.handInQuest,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitDialog, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitDialog, Use: r.Default()},
 		)
 		r.Handle(
 			"PvpForfeit",
 			h.pvpForfeit,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitPvp, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitPvp, Use: r.Default()},
 		)
 	}
 }
 
-func (h *ws) input(c *transport.Context, in *clientv1.Input) (*clientv1.Response, error) {
+func (h *wsHandler) input(c *ws.Context, in *clientv1.Input) (*clientv1.Response, error) {
 	keys := sim.Input{
 		Left:  in.GetLeft(),
 		Right: in.GetRight(),
@@ -290,7 +291,7 @@ func (h *ws) input(c *transport.Context, in *clientv1.Input) (*clientv1.Response
 	return nil, h.world.Input(c.Ctx, presence(c), c.Message.Seq, keys, in.GetView())
 }
 
-func (h *ws) attack(c *transport.Context, in *clientv1.Attack) (*clientv1.Response, error) {
+func (h *wsHandler) attack(c *ws.Context, in *clientv1.Attack) (*clientv1.Response, error) {
 	aim, err := aimOf(in.GetAim())
 	if err != nil {
 		return nil, err
@@ -303,7 +304,7 @@ func (h *ws) attack(c *transport.Context, in *clientv1.Attack) (*clientv1.Respon
 }
 
 // takeLoot answers each pick once the item module did: taken with code 0, or refused with the code of why.
-func (h *ws) takeLoot(c *transport.Context, in *clientv1.TakeLoot) (*clientv1.Response, error) {
+func (h *wsHandler) takeLoot(c *ws.Context, in *clientv1.TakeLoot) (*clientv1.Response, error) {
 	if len(in.GetPicks()) > failure.MaxPicks {
 		return nil, kernel.ErrTooManyPicks
 	}
@@ -328,22 +329,22 @@ func (h *ws) takeLoot(c *transport.Context, in *clientv1.TakeLoot) (*clientv1.Re
 	return out, nil
 }
 
-func (h *ws) enterPortal(c *transport.Context, _ *clientv1.EnterPortal) (*clientv1.Response, error) {
+func (h *wsHandler) enterPortal(c *ws.Context, _ *clientv1.EnterPortal) (*clientv1.Response, error) {
 	return nil, h.world.EnterPortal(c.Ctx, presence(c))
 }
 
 // teleport answers once the world started the channel; its MapChange or TeleportCancelled comes on the world's stream.
-func (h *ws) teleport(c *transport.Context, in *clientv1.Teleport) (*clientv1.Response, error) {
+func (h *wsHandler) teleport(c *ws.Context, in *clientv1.Teleport) (*clientv1.Response, error) {
 	return nil, h.world.Teleport(c.Ctx, presence(c), in.GetWaypoint(), c.Message.Seq)
 }
 
 // switchChannel answers once the world started the switch; its MapChange or TeleportCancelled comes on the world's stream.
-func (h *ws) switchChannel(c *transport.Context, in *clientv1.SwitchChannel) (*clientv1.Response, error) {
+func (h *wsHandler) switchChannel(c *ws.Context, in *clientv1.SwitchChannel) (*clientv1.Response, error) {
 	return nil, h.world.SwitchChannel(c.Ctx, presence(c), int(in.GetChannel()), c.Message.Seq)
 }
 
 // channels answers with the region's open channels.
-func (h *ws) channels(c *transport.Context, _ *clientv1.Channels) (*clientv1.Response, error) {
+func (h *wsHandler) channels(c *ws.Context, _ *clientv1.Channels) (*clientv1.Response, error) {
 	list, err := h.world.Channels(c.Ctx, presence(c))
 	if err != nil {
 		return nil, err
@@ -352,7 +353,7 @@ func (h *ws) channels(c *transport.Context, _ *clientv1.Channels) (*clientv1.Res
 }
 
 // bosses answers with how each of the region's area bosses stands.
-func (h *ws) bosses(c *transport.Context, _ *clientv1.Bosses) (*clientv1.Response, error) {
+func (h *wsHandler) bosses(c *ws.Context, _ *clientv1.Bosses) (*clientv1.Response, error) {
 	list, err := h.world.Bosses(c.Ctx, presence(c))
 	if err != nil {
 		return nil, err
@@ -361,7 +362,7 @@ func (h *ws) bosses(c *transport.Context, _ *clientv1.Bosses) (*clientv1.Respons
 }
 
 // equip answers once the world applied it; the changed slots and stats come on the world's stream, before or after the answer.
-func (h *ws) equip(c *transport.Context, in *clientv1.Equip) (*clientv1.Response, error) {
+func (h *wsHandler) equip(c *ws.Context, in *clientv1.Equip) (*clientv1.Response, error) {
 	id, err := kernel.ParseItemID(in.GetItemId())
 	if err != nil {
 		return nil, err
@@ -370,7 +371,7 @@ func (h *ws) equip(c *transport.Context, in *clientv1.Equip) (*clientv1.Response
 }
 
 // enhance answers once the world applied the try; the slots, the stats, the gold and the outcome come on the world's stream, before or after the answer.
-func (h *ws) enhance(c *transport.Context, in *clientv1.Enhance) (*clientv1.Response, error) {
+func (h *wsHandler) enhance(c *ws.Context, in *clientv1.Enhance) (*clientv1.Response, error) {
 	id, err := kernel.ParseItemID(in.GetItemId())
 	if err != nil {
 		return nil, err
@@ -378,7 +379,7 @@ func (h *ws) enhance(c *transport.Context, in *clientv1.Enhance) (*clientv1.Resp
 	return nil, h.world.Enhance(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey(), id, int(in.GetAt()))
 }
 
-func (h *ws) unequip(c *transport.Context, in *clientv1.Unequip) (*clientv1.Response, error) {
+func (h *wsHandler) unequip(c *ws.Context, in *clientv1.Unequip) (*clientv1.Response, error) {
 	var to *int
 	if in.ToSlot != nil {
 		slot := int(in.GetToSlot())
@@ -388,7 +389,7 @@ func (h *ws) unequip(c *transport.Context, in *clientv1.Unequip) (*clientv1.Resp
 }
 
 // useItem answers once the world applied the potion; the changed slot and stats come on the world's stream, before or after the answer.
-func (h *ws) useItem(c *transport.Context, in *clientv1.UseItem) (*clientv1.Response, error) {
+func (h *wsHandler) useItem(c *ws.Context, in *clientv1.UseItem) (*clientv1.Response, error) {
 	id, err := kernel.ParseItemID(in.GetItemId())
 	if err != nil {
 		return nil, err
@@ -397,7 +398,7 @@ func (h *ws) useItem(c *transport.Context, in *clientv1.UseItem) (*clientv1.Resp
 }
 
 // setLook answers once the world applied it; the look comes in the player's next view.
-func (h *ws) setLook(c *transport.Context, in *clientv1.SetLook) (*clientv1.Response, error) {
+func (h *wsHandler) setLook(c *ws.Context, in *clientv1.SetLook) (*clientv1.Response, error) {
 	l := in.GetLook()
 	look := world.Look{
 		Outfit:       l.GetOutfit(),
@@ -411,7 +412,7 @@ func (h *ws) setLook(c *transport.Context, in *clientv1.SetLook) (*clientv1.Resp
 }
 
 // spendPoints answers once the world applied the points; StatsChanged comes on the world's stream, before or after the answer.
-func (h *ws) spendPoints(c *transport.Context, in *clientv1.SpendPoints) (*clientv1.Response, error) {
+func (h *wsHandler) spendPoints(c *ws.Context, in *clientv1.SpendPoints) (*clientv1.Response, error) {
 	p := in.GetPoints()
 	pts := gamedata.Stats{
 		STR: int(p.GetStr()),
@@ -423,12 +424,12 @@ func (h *ws) spendPoints(c *transport.Context, in *clientv1.SpendPoints) (*clien
 	return nil, h.world.SpendPoints(c.Ctx, presence(c), int(in.GetExpectedUnspent()), pts)
 }
 
-func (h *ws) resetPoints(c *transport.Context, in *clientv1.ResetPoints) (*clientv1.Response, error) {
+func (h *wsHandler) resetPoints(c *ws.Context, in *clientv1.ResetPoints) (*clientv1.Response, error) {
 	return nil, h.world.ResetPoints(c.Ctx, presence(c), int(in.GetExpectedUnspent()))
 }
 
 // spendSkillPoints answers once the world applied the skill points; StatsChanged comes on the world's stream, before or after the answer.
-func (h *ws) spendSkillPoints(c *transport.Context, in *clientv1.SpendSkillPoints) (*clientv1.Response, error) {
+func (h *wsHandler) spendSkillPoints(c *ws.Context, in *clientv1.SpendSkillPoints) (*clientv1.Response, error) {
 	pts := make(map[string]int, len(in.GetPoints()))
 	for skill, n := range in.GetPoints() {
 		pts[skill] = int(n)
@@ -437,12 +438,12 @@ func (h *ws) spendSkillPoints(c *transport.Context, in *clientv1.SpendSkillPoint
 }
 
 // chooseTrait answers once the world set the trait; StatsChanged comes on the world's stream, before or after the answer.
-func (h *ws) chooseTrait(c *transport.Context, in *clientv1.ChooseTrait) (*clientv1.Response, error) {
+func (h *wsHandler) chooseTrait(c *ws.Context, in *clientv1.ChooseTrait) (*clientv1.Response, error) {
 	return nil, h.world.ChooseTrait(c.Ctx, presence(c), in.GetSkill(), in.GetTrait())
 }
 
 // useSkill answers once the world's tick resolved the skill; what it did comes on the world's stream, before or after the answer.
-func (h *ws) useSkill(c *transport.Context, in *clientv1.UseSkill) (*clientv1.Response, error) {
+func (h *wsHandler) useSkill(c *ws.Context, in *clientv1.UseSkill) (*clientv1.Response, error) {
 	aim, err := aimOf(in.GetAim())
 	if err != nil {
 		return nil, err
@@ -462,29 +463,29 @@ func (h *ws) useSkill(c *transport.Context, in *clientv1.UseSkill) (*clientv1.Re
 	return nil, h.world.UseSkill(c.Ctx, presence(c), use, c.Message.Seq)
 }
 
-func (h *ws) talk(c *transport.Context, in *clientv1.Talk) (*clientv1.Response, error) {
+func (h *wsHandler) talk(c *ws.Context, in *clientv1.Talk) (*clientv1.Response, error) {
 	return nil, h.world.Talk(c.Ctx, presence(c), in.GetNpcId())
 }
 
 // promote answers once the promotion applied; Promoted comes on the world's stream.
-func (h *ws) promote(c *transport.Context, in *clientv1.Promote) (*clientv1.Response, error) {
+func (h *wsHandler) promote(c *ws.Context, in *clientv1.Promote) (*clientv1.Response, error) {
 	return nil, h.world.Promote(c.Ctx, presence(c), in.GetNpcId(), kernel.Class(in.GetClass()))
 }
 
-func (h *ws) acceptQuest(c *transport.Context, in *clientv1.AcceptQuest) (*clientv1.Response, error) {
+func (h *wsHandler) acceptQuest(c *ws.Context, in *clientv1.AcceptQuest) (*clientv1.Response, error) {
 	return nil, h.world.AcceptQuest(c.Ctx, presence(c), in.GetNpcId(), in.GetQuestId())
 }
 
-func (h *ws) abandonQuest(c *transport.Context, in *clientv1.AbandonQuest) (*clientv1.Response, error) {
+func (h *wsHandler) abandonQuest(c *ws.Context, in *clientv1.AbandonQuest) (*clientv1.Response, error) {
 	return nil, h.world.AbandonQuest(c.Ctx, presence(c), in.GetQuestId())
 }
 
-func (h *ws) handInQuest(c *transport.Context, in *clientv1.HandInQuest) (*clientv1.Response, error) {
+func (h *wsHandler) handInQuest(c *ws.Context, in *clientv1.HandInQuest) (*clientv1.Response, error) {
 	return nil, h.world.HandInQuest(c.Ctx, presence(c), in.GetNpcId(), in.GetQuestId())
 }
 
 // pvpForfeit takes the player out of their match as a loss; during the outcome it only takes them back. The world holds the matches.
-func (h *ws) pvpForfeit(c *transport.Context, _ *clientv1.PvpForfeit) (*clientv1.Response, error) {
+func (h *wsHandler) pvpForfeit(c *ws.Context, _ *clientv1.PvpForfeit) (*clientv1.Response, error) {
 	return nil, h.world.Forfeit(c.Ctx, presence(c))
 }
 
@@ -519,13 +520,13 @@ func aimOf(yaw float32) (float32, error) {
 }
 
 // presence is the character a message is for and the connection it came on.
-func presence(c *transport.Context) world.Presence {
+func presence(c *ws.Context) world.Presence {
 	s := c.Session.Session()
 	return world.Presence{Character: s.Character(), Conn: s.ConnID(), Seq: c.Message.Seq}
 }
 
 // shopOpen answers with what the shopkeeper within reach sells, at its prices, and what the character may buy back.
-func (h *ws) shopOpen(c *transport.Context, in *clientv1.ShopOpen) (*clientv1.Response, error) {
+func (h *wsHandler) shopOpen(c *ws.Context, in *clientv1.ShopOpen) (*clientv1.Response, error) {
 	opened, err := h.world.ShopOpen(c.Ctx, presence(c), in.GetNpcId())
 	if err != nil {
 		return nil, err
@@ -534,7 +535,7 @@ func (h *ws) shopOpen(c *transport.Context, in *clientv1.ShopOpen) (*clientv1.Re
 }
 
 // shopBuy, shopSell and shopBuyBack answer once the item module did and the player has the slots and the gold it changed, which come as InventoryChanged and WalletChanged.
-func (h *ws) shopBuy(c *transport.Context, in *clientv1.ShopBuy) (*clientv1.Response, error) {
+func (h *wsHandler) shopBuy(c *ws.Context, in *clientv1.ShopBuy) (*clientv1.Response, error) {
 	return nil, h.world.ShopBuy(
 		c.Ctx,
 		presence(c),
@@ -545,7 +546,7 @@ func (h *ws) shopBuy(c *transport.Context, in *clientv1.ShopBuy) (*clientv1.Resp
 	)
 }
 
-func (h *ws) shopSell(c *transport.Context, in *clientv1.ShopSell) (*clientv1.Response, error) {
+func (h *wsHandler) shopSell(c *ws.Context, in *clientv1.ShopSell) (*clientv1.Response, error) {
 	ids := make([]kernel.ItemID, 0, len(in.GetItemIds()))
 	for _, raw := range in.GetItemIds() {
 		id, err := kernel.ParseItemID(raw)
@@ -557,7 +558,7 @@ func (h *ws) shopSell(c *transport.Context, in *clientv1.ShopSell) (*clientv1.Re
 	return nil, h.world.ShopSell(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey(), ids)
 }
 
-func (h *ws) shopBuyBack(c *transport.Context, in *clientv1.ShopBuyBack) (*clientv1.Response, error) {
+func (h *wsHandler) shopBuyBack(c *ws.Context, in *clientv1.ShopBuyBack) (*clientv1.Response, error) {
 	sale, err := uuid.Parse(in.GetSaleId())
 	if err != nil {
 		return nil, kernel.ErrItemNotFound
@@ -590,7 +591,7 @@ func shopStock(o world.ShopOpened) *clientv1.ShopStock {
 }
 
 // marketSearch answers with a page of the marketplace's listings, asked of a broker within reach.
-func (h *ws) marketSearch(c *transport.Context, in *clientv1.MarketSearch) (*clientv1.Response, error) {
+func (h *wsHandler) marketSearch(c *ws.Context, in *clientv1.MarketSearch) (*clientv1.Response, error) {
 	found, err := h.world.MarketSearch(c.Ctx, presence(c), in.GetNpcId(), world.MarketSearch{
 		Kinds:    in.GetKinds(),
 		Name:     in.GetName(),
@@ -616,7 +617,7 @@ func (h *ws) marketSearch(c *transport.Context, in *clientv1.MarketSearch) (*cli
 }
 
 // marketMine answers with the player's own listings and what waits at their Collect.
-func (h *ws) marketMine(c *transport.Context, in *clientv1.MarketMine) (*clientv1.Response, error) {
+func (h *wsHandler) marketMine(c *ws.Context, in *clientv1.MarketMine) (*clientv1.Response, error) {
 	mine, err := h.world.MarketMine(c.Ctx, presence(c), in.GetNpcId())
 	if err != nil {
 		return nil, err
@@ -641,7 +642,7 @@ func (h *ws) marketMine(c *transport.Context, in *clientv1.MarketMine) (*clientv
 }
 
 // marketList, marketUnlist, marketBuy and marketCollect answer once the item module did and the player has the slots and the gold it changed, which come as InventoryChanged and WalletChanged.
-func (h *ws) marketList(c *transport.Context, in *clientv1.MarketList) (*clientv1.Response, error) {
+func (h *wsHandler) marketList(c *ws.Context, in *clientv1.MarketList) (*clientv1.Response, error) {
 	id, err := kernel.ParseItemID(in.GetItemId())
 	if err != nil {
 		return nil, err
@@ -657,7 +658,7 @@ func (h *ws) marketList(c *transport.Context, in *clientv1.MarketList) (*clientv
 	)
 }
 
-func (h *ws) marketUnlist(c *transport.Context, in *clientv1.MarketUnlist) (*clientv1.Response, error) {
+func (h *wsHandler) marketUnlist(c *ws.Context, in *clientv1.MarketUnlist) (*clientv1.Response, error) {
 	listing, err := uuid.Parse(in.GetListingId())
 	if err != nil {
 		return nil, kernel.ErrListingGone
@@ -665,7 +666,7 @@ func (h *ws) marketUnlist(c *transport.Context, in *clientv1.MarketUnlist) (*cli
 	return nil, h.world.MarketUnlist(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey(), listing)
 }
 
-func (h *ws) marketBuy(c *transport.Context, in *clientv1.MarketBuy) (*clientv1.Response, error) {
+func (h *wsHandler) marketBuy(c *ws.Context, in *clientv1.MarketBuy) (*clientv1.Response, error) {
 	listing, err := uuid.Parse(in.GetListingId())
 	if err != nil {
 		return nil, kernel.ErrListingGone
@@ -673,7 +674,7 @@ func (h *ws) marketBuy(c *transport.Context, in *clientv1.MarketBuy) (*clientv1.
 	return nil, h.world.MarketBuy(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey(), listing)
 }
 
-func (h *ws) marketCollect(c *transport.Context, in *clientv1.MarketCollect) (*clientv1.Response, error) {
+func (h *wsHandler) marketCollect(c *ws.Context, in *clientv1.MarketCollect) (*clientv1.Response, error) {
 	return nil, h.world.MarketCollect(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey())
 }
 
@@ -704,7 +705,7 @@ func marketListings(found []world.Listing) []*clientv1.MarketListing {
 	return out
 }
 
-func (h *ws) trade(c *transport.Context, act world.TradeAct, tradeID string) (*clientv1.Response, error) {
+func (h *wsHandler) trade(c *ws.Context, act world.TradeAct, tradeID string) (*clientv1.Response, error) {
 	if tradeID != "" {
 		id, err := uuid.Parse(tradeID)
 		if err != nil {
@@ -715,7 +716,7 @@ func (h *ws) trade(c *transport.Context, act world.TradeAct, tradeID string) (*c
 	return nil, h.world.Trade(c.Ctx, presence(c), act)
 }
 
-func (h *ws) tradeInvite(c *transport.Context, in *clientv1.TradeInvite) (*clientv1.Response, error) {
+func (h *wsHandler) tradeInvite(c *ws.Context, in *clientv1.TradeInvite) (*clientv1.Response, error) {
 	target, err := kernel.ParseCharacterID(in.GetTargetId())
 	if err != nil {
 		return nil, err
@@ -723,11 +724,11 @@ func (h *ws) tradeInvite(c *transport.Context, in *clientv1.TradeInvite) (*clien
 	return h.trade(c, world.TradeAct{Kind: world.TradeInvite, Target: target}, "")
 }
 
-func (h *ws) tradeRespond(c *transport.Context, in *clientv1.TradeRespond) (*clientv1.Response, error) {
+func (h *wsHandler) tradeRespond(c *ws.Context, in *clientv1.TradeRespond) (*clientv1.Response, error) {
 	return h.trade(c, world.TradeAct{Kind: world.TradeRespond, Accept: in.GetAccept()}, in.GetTradeId())
 }
 
-func (h *ws) tradeOffer(c *transport.Context, in *clientv1.TradeOffer) (*clientv1.Response, error) {
+func (h *wsHandler) tradeOffer(c *ws.Context, in *clientv1.TradeOffer) (*clientv1.Response, error) {
 	items := make([]world.TradeAsk, 0, len(in.GetItems()))
 	for _, it := range in.GetItems() {
 		id, err := kernel.ParseItemID(it.GetItemId())
@@ -739,14 +740,14 @@ func (h *ws) tradeOffer(c *transport.Context, in *clientv1.TradeOffer) (*clientv
 	return h.trade(c, world.TradeAct{Kind: world.TradeSet, Items: items, Gold: in.GetGold()}, in.GetTradeId())
 }
 
-func (h *ws) tradeLock(c *transport.Context, in *clientv1.TradeLock) (*clientv1.Response, error) {
+func (h *wsHandler) tradeLock(c *ws.Context, in *clientv1.TradeLock) (*clientv1.Response, error) {
 	return h.trade(c, world.TradeAct{Kind: world.TradeLock}, in.GetTradeId())
 }
 
-func (h *ws) tradeConfirm(c *transport.Context, in *clientv1.TradeConfirm) (*clientv1.Response, error) {
+func (h *wsHandler) tradeConfirm(c *ws.Context, in *clientv1.TradeConfirm) (*clientv1.Response, error) {
 	return h.trade(c, world.TradeAct{Kind: world.TradeConfirm}, in.GetTradeId())
 }
 
-func (h *ws) tradeCancel(c *transport.Context, in *clientv1.TradeCancel) (*clientv1.Response, error) {
+func (h *wsHandler) tradeCancel(c *ws.Context, in *clientv1.TradeCancel) (*clientv1.Response, error) {
 	return h.trade(c, world.TradeAct{Kind: world.TradeCancel}, in.GetTradeId())
 }

@@ -5,14 +5,14 @@ import (
 	"net/http"
 
 	"finga/internal/application/item"
-	"finga/internal/handler/transport"
+	"finga/internal/handler/transport/rest"
 	"finga/internal/model/kernel"
 
 	"github.com/gin-gonic/gin"
 )
 
 // rest serves an account's wardrobe over REST: client to server.
-type rest struct {
+type restHandler struct {
 	items Wardrobes
 }
 
@@ -22,18 +22,18 @@ type Wardrobes interface {
 }
 
 // RESTRoutes adds the module's REST routes to the API.
-func RESTRoutes(items Wardrobes) transport.RESTRoutes {
-	h := &rest{items: items}
-	return func(r transport.REST) {
+func RESTRoutes(items Wardrobes) rest.Routes {
+	h := &restHandler{items: items}
+	return func(r rest.REST) {
 		r.Authed.GET("/wardrobe", h.wardrobe)
 	}
 }
 
-func (h *rest) wardrobe(c *gin.Context) {
-	pieces, err := h.items.Wardrobe(c.Request.Context(), transport.PrincipalOf(c).AccountID)
+func (h *restHandler) wardrobe(c *gin.Context) {
+	pieces, err := h.items.Wardrobe(c.Request.Context(), rest.PrincipalOf(c).AccountID)
 	if err != nil {
-		transport.WriteError(c, err)
+		rest.WriteError(c, err)
 		return
 	}
-	transport.WriteJSON(c, http.StatusOK, toWardrobe(pieces))
+	rest.WriteJSON(c, http.StatusOK, toWardrobe(pieces))
 }

@@ -6,7 +6,7 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/item"
-	"finga/internal/handler/transport"
+	"finga/internal/handler/transport/ws"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
 	"finga/pkg/transient"
@@ -29,34 +29,34 @@ type Holds interface {
 const itemCallFor = 3500 * time.Millisecond
 
 // ws is the module's client messages: client to server.
-type ws struct {
+type wsHandler struct {
 	items Items
 	holds Holds
 }
 
 // WSRoutes adds the module's client messages to a Server.
-func WSRoutes(items Items, holds Holds) transport.WSRoutes {
-	h := &ws{items: items, holds: holds}
-	return func(r *transport.Server) {
+func WSRoutes(items Items, holds Holds) ws.Routes {
+	h := &wsHandler{items: items, holds: holds}
+	return func(r *ws.Server) {
 		r.Handle(
 			"InventoryMove",
 			h.inventoryMove,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"InventoryDiscard",
 			h.inventoryDiscard,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"InventoryDiscardMany",
 			h.inventoryDiscardMany,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"AddToWardrobe",
 			h.addToWardrobe,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
+			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
 		)
 	}
 }
@@ -70,12 +70,12 @@ func within(
 	return transient.Within(ctx, itemCallFor, "the item module, asked for "+what, call)
 }
 
-func actorOf(c *transport.Context) item.Actor {
+func actorOf(c *ws.Context) item.Actor {
 	a := c.Session.Session().Actor()
 	return item.Actor{Account: a.Account, Character: a.Character}
 }
 
-func (h *ws) inventoryMove(c *transport.Context, in *clientv1.InventoryMove) (*clientv1.Response, error) {
+func (h *wsHandler) inventoryMove(c *ws.Context, in *clientv1.InventoryMove) (*clientv1.Response, error) {
 	id, err := kernel.ParseItemID(in.GetItemId())
 	if err != nil {
 		return nil, err
@@ -98,7 +98,7 @@ func (h *ws) inventoryMove(c *transport.Context, in *clientv1.InventoryMove) (*c
 	return nil, err
 }
 
-func (h *ws) inventoryDiscard(c *transport.Context, in *clientv1.InventoryDiscard) (*clientv1.Response, error) {
+func (h *wsHandler) inventoryDiscard(c *ws.Context, in *clientv1.InventoryDiscard) (*clientv1.Response, error) {
 	id, err := kernel.ParseItemID(in.GetItemId())
 	if err != nil {
 		return nil, err
@@ -116,7 +116,7 @@ func (h *ws) inventoryDiscard(c *transport.Context, in *clientv1.InventoryDiscar
 	return nil, err
 }
 
-func (h *ws) inventoryDiscardMany(c *transport.Context, in *clientv1.InventoryDiscardMany) (*clientv1.Response, error) {
+func (h *wsHandler) inventoryDiscardMany(c *ws.Context, in *clientv1.InventoryDiscardMany) (*clientv1.Response, error) {
 	ids := make([]kernel.ItemID, 0, len(in.GetItemIds()))
 	for _, raw := range in.GetItemIds() {
 		id, err := kernel.ParseItemID(raw)
@@ -135,7 +135,7 @@ func (h *ws) inventoryDiscardMany(c *transport.Context, in *clientv1.InventoryDi
 }
 
 // addToWardrobe answers ok; the slot it took from and the piece reach the player through the module's stream, as a grant's would.
-func (h *ws) addToWardrobe(c *transport.Context, in *clientv1.AddToWardrobe) (*clientv1.Response, error) {
+func (h *wsHandler) addToWardrobe(c *ws.Context, in *clientv1.AddToWardrobe) (*clientv1.Response, error) {
 	id, err := kernel.ParseItemID(in.GetItemId())
 	if err != nil {
 		return nil, err
@@ -150,6 +150,6 @@ func (h *ws) addToWardrobe(c *transport.Context, in *clientv1.AddToWardrobe) (*c
 }
 
 // held is whether the character offered any of ids in an open trade.
-func (h *ws) held(c *transport.Context, ids ...kernel.ItemID) bool {
+func (h *wsHandler) held(c *ws.Context, ids ...kernel.ItemID) bool {
 	return h.holds.Held(actorOf(c).Character, ids...)
 }

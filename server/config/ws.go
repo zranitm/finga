@@ -6,7 +6,7 @@ import "time"
 type WS struct {
 	HelloTimeout time.Duration `mapstructure:"hello_timeout" validate:"gt=0"`
 	CommandQueue int           `mapstructure:"command_queue" validate:"min=1"`
-	// Limits is each group of messages' token bucket, per connection, by the group's name (see handler/transport).
+	// Limits is each group of messages' token bucket, per connection, by the group's name (see handler/transport/ws).
 	Limits map[string]WSLimit `mapstructure:"limits" validate:"required,dive"`
 }
 

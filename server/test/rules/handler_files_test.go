@@ -9,8 +9,8 @@ import (
 	"testing"
 )
 
-// supportDirs are the handler layer's libraries: the wire protocol, the admin API's contract and the test player's client.
-var supportDirs = map[string]bool{"protocol": true, "adminapi": true}
+// supportDirs are the handler layer's libraries: the wire protocol, the admin API's contract, the test player's client and the transports' test support.
+var supportDirs = map[string]bool{"protocol": true, "adminapi": true, "transporttest": true}
 
 func TestEveryHandlerFileNamesItsProtocol(t *testing.T) {
 	scanned := 0

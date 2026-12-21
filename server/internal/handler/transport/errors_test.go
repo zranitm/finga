@@ -7,44 +7,17 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
-	"sync"
 	"testing"
 
-	handleraccount "finga/internal/handler/account"
-	handlercharacter "finga/internal/handler/character"
-	handleritem "finga/internal/handler/item"
-	handlerpvp "finga/internal/handler/pvp"
-	handlersocial "finga/internal/handler/social"
+	"finga/internal/handler/transport/transporttest"
+
 	"finga/internal/handler/transport"
-	handlerworld "finga/internal/handler/world"
 	"finga/internal/model/kernel"
 	"finga/pkg/transient"
 )
-
-// table is every handler's rows, as the wiring builds them; building it checks each sentinel has one row and each reason and code is used once.
-func table(t testing.TB) *transport.ErrorTable {
-	t.Helper()
-	return mustTable()
-}
-
-func mustTable() *transport.ErrorTable {
-	errs, err := transport.NewErrorTable(
-		handleraccount.ErrorRows,
-		handlercharacter.ErrorRows,
-		handleritem.ErrorRows,
-		handlerpvp.ErrorRows,
-		handlersocial.ErrorRows,
-		handlerworld.ErrorRows,
-	)
-	if err != nil {
-		panic(err)
-	}
-	return errs
-}
 
 var update = flag.Bool("update", false, "rewrite testdata/errors/codes.json")
 
@@ -136,7 +109,7 @@ func TestEachCodeIsNumberedInItsArea(t *testing.T) {
 
 // What an error reads as to a client, by the first sentinel on its chain, outermost first.
 func TestAnErrorReadsAsItsFirstSentinel(t *testing.T) {
-	errs := table(t)
+	errs := transporttest.Errors()
 	_, parseErr := kernel.ParseItemID("nope")
 	for _, tt := range []struct {
 		name string
@@ -166,7 +139,7 @@ func TestAnErrorReadsAsItsFirstSentinel(t *testing.T) {
 
 // A rule keeps its reason through any wrapping, a malformed ID is the rule bad_id, and nothing else has one.
 func TestReasonOf(t *testing.T) {
-	errs := table(t)
+	errs := transporttest.Errors()
 	_, parseErr := kernel.ParseItemID("nope")
 	for _, tt := range []struct {
 		name   string
@@ -204,63 +177,6 @@ func TestATableRefusesAmbiguousRows(t *testing.T) {
 		"not snake case":       {transport.Reuse(a, "Not Snake", pa)},
 	} {
 		if _, err := transport.NewErrorTable(rows); err == nil {
-			t.Errorf("%s: the table was built", name)
-		}
-	}
-}
-
-var shared = sync.OnceValue(mustTable)
-
-// pubOf is err as a client sees it, by every handler's rows.
-func pubOf(err error) transport.Public { return shared().PublicOf(err) }
-
-// statuses is every REST module's rows over the shared table, as the wiring builds them.
-var statuses = sync.OnceValue(func() *transport.StatusTable {
-	t, err := transport.NewStatusTable(
-		shared(),
-		handleraccount.StatusRows,
-		handlercharacter.StatusRows,
-		handleritem.StatusRows,
-		handlerpvp.StatusRows,
-	)
-	if err != nil {
-		panic(err)
-	}
-	return t
-})
-
-// A REST answer's status is its failure's own, the generic failures' fixed ones, or 409 for a failure a client caused that has none.
-func TestAFailureAnswersItsRESTStatus(t *testing.T) {
-	for name, tt := range map[string]struct {
-		err  error
-		want int
-	}{
-		"a module's own 404":          {kernel.ErrAccountNotFound, http.StatusNotFound},
-		"a module's own 400":          {kernel.ErrBadUsername, http.StatusBadRequest},
-		"a module's own 429":          {kernel.ErrLoginRateLimited, http.StatusTooManyRequests},
-		"a reused failure's own":      {kernel.ErrUnauthenticated, http.StatusUnauthorized},
-		"one with no status is 409":   {kernel.ErrUsernameTaken, http.StatusConflict},
-		"a generic failure":           {kernel.ErrBadID, http.StatusBadRequest},
-		"one a module only serves WS": {kernel.ErrNoParty, http.StatusConflict},
-		"an unexpected error":         {errors.New("boom"), http.StatusInternalServerError},
-		"a module down":               {transient.ErrUnavailable, http.StatusServiceUnavailable},
-	} {
-		if got := statuses().Of(pubOf(tt.err)); got != tt.want {
-			t.Errorf("%s: %v answers %d, want %d", name, tt.err, got, tt.want)
-		}
-	}
-}
-
-// A sentinel with no row, a generic failure, a failure with two statuses and a status that is no error's fail the table.
-func TestAStatusTableRefusesBadRows(t *testing.T) {
-	errs := shared()
-	for name, rows := range map[string][]transport.StatusRow{
-		"a sentinel with no error row": {transport.Status(kernel.NewRule("nobody"), 404)},
-		"a generic failure":            {transport.Status(kernel.ErrBadID, 404)},
-		"a failure twice":              {transport.Status(kernel.ErrAccountNotFound, 404), transport.Status(kernel.ErrAccountNotFound, 400)},
-		"a success status":             {transport.Status(kernel.ErrAccountNotFound, 200)},
-	} {
-		if _, err := transport.NewStatusTable(errs, rows); err == nil {
 			t.Errorf("%s: the table was built", name)
 		}
 	}

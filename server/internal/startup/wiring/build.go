@@ -7,12 +7,13 @@ import (
 	handlerpvp "finga/internal/handler/pvp"
 	handlersocial "finga/internal/handler/social"
 	"finga/internal/handler/transport"
+	"finga/internal/handler/transport/rest"
 	handlerworld "finga/internal/handler/world"
 )
 
 // StatusTable is the HTTP status of each failure the REST routes answer, over errs; the modules without REST routes declare none.
-func StatusTable(errs *transport.ErrorTable) (*transport.StatusTable, error) {
-	return transport.NewStatusTable(
+func StatusTable(errs *transport.ErrorTable) (*rest.StatusTable, error) {
+	return rest.NewStatusTable(
 		errs,
 		handleraccount.StatusRows,
 		handlercharacter.StatusRows,

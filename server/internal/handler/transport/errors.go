@@ -186,8 +186,19 @@ func (t *ErrorTable) ReasonOf(err error) (string, bool) {
 // IsInternal reports whether p answers an unexpected error, which the caller should log.
 func IsInternal(p Public) bool { return p.Code == Internal.Code }
 
-// rowCode is the code the row of the sentinel err answers, for the tables that follow the table's rows.
-func (t *ErrorTable) rowCode(err error) (int, bool) {
+// Code is the code the row of the sentinel err answers, for the tables that follow the table's rows.
+func (t *ErrorTable) Code(err error) (int, bool) {
 	r, ok := t.rows[err]
 	return r.Public.Code, ok
+}
+
+// OKCode is the code of a request or command that ended well.
+const OKCode = "OK"
+
+// NameOf is the name of what err reads as to a client, or OKCode for none.
+func NameOf(errs *ErrorTable, err error) string {
+	if err == nil {
+		return OKCode
+	}
+	return errs.PublicOf(err).Name
 }

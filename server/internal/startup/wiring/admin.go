@@ -10,6 +10,7 @@ import (
 	"finga/internal/application/world"
 	handlercharacter "finga/internal/handler/character"
 	"finga/internal/handler/transport"
+	"finga/internal/handler/transport/rest"
 	handlerworld "finga/internal/handler/world"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
@@ -30,7 +31,7 @@ func buildAdmin(
 	if !cfg.Admin.Enabled {
 		return
 	}
-	admin := transport.NewAdmin(transport.AdminOptions{
+	admin := rest.NewAdmin(rest.AdminOptions{
 		Validate: func(ctx context.Context, token string) (kernel.AccountID, error) {
 			principal, err := accounts.Validate(ctx, token)
 			return principal.AccountID, err
