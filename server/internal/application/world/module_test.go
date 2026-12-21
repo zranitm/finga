@@ -24,6 +24,7 @@ import (
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
 	"finga/pkg/panics"
+	"finga/pkg/transient"
 )
 
 const tick = 10 * time.Millisecond
@@ -397,15 +398,15 @@ func TestACommandCountsOnlyFromTheConnectionThatJoined(t *testing.T) {
 	s.join(t, "conn-1", ayla)
 	next[world.Snapshot](t, gw, "the snapshot")
 
-	// The world ignores an older connection's seq 1, so the joined one's input with the same seq applies.
+	// The world refuses an older connection's seq 1, so the joined one's input with the same seq applies.
 	if err := s.world.Input(
 		s.ctx,
 		world.Presence{Character: ayla.ID, Conn: "conn-old"},
 		1,
 		sim.Input{Right: true},
 		0,
-	); err != nil {
-		t.Fatal(err)
+	); !errors.Is(err, transient.ErrUnavailable) {
+		t.Fatalf("the older connection's input: %v; want unavailable", err)
 	}
 	if err := s.world.Input(
 		s.ctx,
@@ -424,15 +425,15 @@ func TestACommandCountsOnlyFromTheConnectionThatJoined(t *testing.T) {
 		t.Fatalf("moved right to %v from %v: the older connection's input counted", p.State.X, ayla.X)
 	}
 
-	t.Run("a character that has not joined is ignored", func(t *testing.T) {
+	t.Run("a character that has not joined is unavailable", func(t *testing.T) {
 		bo := s.character("Bo")
 		if err := s.world.Attack(
 			s.ctx,
 			world.Presence{Character: bo.ID, Conn: "conn-1"},
 			0,
 			world.EntityRef{},
-		); err != nil {
-			t.Fatalf("err = %v", err)
+		); !errors.Is(err, transient.ErrUnavailable) {
+			t.Fatalf("err = %v; want unavailable", err)
 		}
 	})
 }

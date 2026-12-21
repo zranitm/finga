@@ -721,7 +721,12 @@ func TestACommandFromAConnectionNotHoldingTheCharacterIsUnavailable(t *testing.T
 		ctx, cancel := context.WithCancel(context.Background())
 		runDone := make(chan error, 1)
 		go func() { runDone <- w.Run(ctx) }()
-		defer func() { cancel(); <-runDone }()
+		defer func() {
+			cancel()
+			if err := <-runDone; err != nil {
+				t.Error(err)
+			}
+		}()
 		ayla := at(t, "Ayla", "willowmere")
 		w.enter(t, ayla, "willowmere", "c-1", &worldtest.Sink{})
 		time.Sleep(worldtest.TickInterval)
@@ -745,7 +750,12 @@ func TestACommandToAFullMapIsBusyAndUnavailable(t *testing.T) {
 		ctx, cancel := context.WithCancel(context.Background())
 		runDone := make(chan error, 1)
 		go func() { runDone <- w.Run(ctx) }()
-		defer func() { cancel(); <-runDone }()
+		defer func() {
+			cancel()
+			if err := <-runDone; err != nil {
+				t.Error(err)
+			}
+		}()
 		ayla := at(t, "Ayla", "willowmere")
 		w.enter(t, ayla, "willowmere", "c-1", &worldtest.Sink{})
 		time.Sleep(worldtest.TickInterval)

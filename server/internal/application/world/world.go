@@ -246,12 +246,20 @@ func (m *Module) Offline(
 
 // Input queues the held keys of input seq, with the view the client last applied.
 func (m *Module) Input(ctx context.Context, p Presence, seq uint32, in sim.Input, view uint32) error {
-	return m.run(ctx, p, func(_ context.Context, i *instance.Instance) error { return i.Input(p.Character, seq, in, view) })
+	return m.run(
+		ctx,
+		p,
+		func(_ context.Context, i *instance.Instance) error { return i.Input(p.Character, seq, in, view) },
+	)
 }
 
 // Attack queues a basic attack aimed along a yaw, radians from north toward east, at the lock target first (zero for none).
 func (m *Module) Attack(ctx context.Context, p Presence, aim float32, target EntityRef) error {
-	return m.run(ctx, p, func(_ context.Context, i *instance.Instance) error { return i.Attack(p.Character, aim, target) })
+	return m.run(
+		ctx,
+		p,
+		func(_ context.Context, i *instance.Instance) error { return i.Attack(p.Character, aim, target) },
+	)
 }
 
 // EnterPortal takes the portal the character stands in.
