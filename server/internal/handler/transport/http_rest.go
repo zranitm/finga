@@ -43,6 +43,8 @@ type RESTOptions struct {
 	Traces trace.TracerProvider
 	// Errors says what an error reads as to a client.
 	Errors *ErrorTable
+	// Statuses says what status a failure answers with.
+	Statuses *StatusTable
 	// Observer hears each request's code and time.
 	Observer RESTObserver
 	Sessions Sessions
@@ -70,7 +72,7 @@ func Mount(e *gin.Engine, d RESTOptions, ws http.Handler, modules ...RESTRoutes)
 		"/api",
 		trace,
 		measure,
-		withErrors(d.Errors),
+		withErrors(d.Errors, d.Statuses),
 		requestLog(d.Logger, d.Panics),
 	)
 	authed := rest.Group("", requireAuth(d.Sessions, d.Errors), limitAccount(d.Limit))

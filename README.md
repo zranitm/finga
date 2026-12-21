@@ -254,10 +254,10 @@ Compose and the deploy run that one binary:
   any more it says so, and the player is joined again, the socket staying open.
   The transport's error table (`internal/handler/transport`) turns the kernel
   rule a module's failure carries into what a client sees: a six-digit code
-  (440002, `PARTY_FULL`), to which the REST handler adds the rule's HTTP status
-  and a message for developers; a failure it does not know answers `INTERNAL` and
-  is logged. The kernel declares each rule as a plain error; its code, name,
-  status and message are one row in its module's handler
+  (440002, `PARTY_FULL`), to which a REST answer adds an HTTP status (from
+  `http_errors.go` beside the module's routes; 409 if it lists none) and a message for developers; a failure it does not know answers `INTERNAL` and
+  is logged. The kernel declares each rule as a plain error; its code, name
+  and message are one row in its module's handler
   (`internal/handler/<module>/errors.go`). A code's first two digits are its area (10 requests, 11 accounts, 12
   characters, 22 items, 33 the world and quests, 44 parties and chat, 55 PvP), and
   each area counts up; a code is never reused. The client words

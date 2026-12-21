@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
 	"reflect"
 	"regexp"
 	"slices"
@@ -19,7 +18,6 @@ import (
 type Public struct {
 	Code    int    // six digits: the area, then the case, never reused
 	Name    string // EQUIP_TAB_FULL: the code in source and in logs
-	Status  int    // the HTTP status its REST answer carries
 	Message string
 }
 
@@ -27,8 +25,8 @@ type Public struct {
 var publics []Public
 
 // NewPublic declares a failure no error of its own answers.
-func NewPublic(code int, name string, status int, message string) Public {
-	p := Public{Code: code, Name: name, Status: status, Message: message}
+func NewPublic(code int, name, message string) Public {
+	p := Public{Code: code, Name: name, Message: message}
 	publics = append(publics, p)
 	return p
 }
@@ -40,17 +38,17 @@ func Publics() []Public {
 
 // The failures any module may answer with, and the transport's own, which no error of a module's answers.
 var (
-	MalformedBody    = NewPublic(100001, "MALFORMED_BODY", http.StatusBadRequest, "malformed request body")
-	MissingField     = NewPublic(100002, "MISSING_FIELD", http.StatusBadRequest, "missing a required field")
-	BodyTooLarge     = NewPublic(100003, "BODY_TOO_LARGE", http.StatusRequestEntityTooLarge, "request body too large")
-	BodyTimeout      = NewPublic(100004, "BODY_TIMEOUT", http.StatusRequestTimeout, "request body not received in time")
-	NoSuchEndpoint   = NewPublic(100005, "NO_SUCH_ENDPOINT", http.StatusNotFound, "no such endpoint")
-	MethodNotAllowed = NewPublic(100006, "METHOD_NOT_ALLOWED", http.StatusMethodNotAllowed, "method not allowed")
-	RateLimited      = NewPublic(100007, "RATE_LIMITED", http.StatusTooManyRequests, "slow down")
-	NotImplemented   = NewPublic(100008, "NOT_IMPLEMENTED", http.StatusNotImplemented, "not available yet")
-	BadID            = NewPublic(100009, "BAD_ID", http.StatusBadRequest, "malformed ID")
-	Internal         = NewPublic(100010, "INTERNAL", http.StatusInternalServerError, "something went wrong")
-	Unavailable      = NewPublic(100011, "UNAVAILABLE", http.StatusServiceUnavailable, "the server is busy; try again")
+	MalformedBody    = NewPublic(100001, "MALFORMED_BODY", "malformed request body")
+	MissingField     = NewPublic(100002, "MISSING_FIELD", "missing a required field")
+	BodyTooLarge     = NewPublic(100003, "BODY_TOO_LARGE", "request body too large")
+	BodyTimeout      = NewPublic(100004, "BODY_TIMEOUT", "request body not received in time")
+	NoSuchEndpoint   = NewPublic(100005, "NO_SUCH_ENDPOINT", "no such endpoint")
+	MethodNotAllowed = NewPublic(100006, "METHOD_NOT_ALLOWED", "method not allowed")
+	RateLimited      = NewPublic(100007, "RATE_LIMITED", "slow down")
+	NotImplemented   = NewPublic(100008, "NOT_IMPLEMENTED", "not available yet")
+	BadID            = NewPublic(100009, "BAD_ID", "malformed ID")
+	Internal         = NewPublic(100010, "INTERNAL", "something went wrong")
+	Unavailable      = NewPublic(100011, "UNAVAILABLE", "the server is busy; try again")
 )
 
 // ErrorRow is what a sentinel error reads as: the failure a client sees, and the reason metrics tell it by.
@@ -60,10 +58,10 @@ type ErrorRow struct {
 	Public Public
 }
 
-// Declare is the row of err that answers a failure of its own, declared here with its code, name, HTTP status and message.
+// Declare is the row of err that answers a failure of its own, declared here with its code, name and message.
 // Its reason is the name in snake case.
-func Declare(err error, code int, name string, status int, message string) ErrorRow {
-	return ErrorRow{Err: err, Reason: strings.ToLower(name), Public: NewPublic(code, name, status, message)}
+func Declare(err error, code int, name, message string) ErrorRow {
+	return ErrorRow{Err: err, Reason: strings.ToLower(name), Public: NewPublic(code, name, message)}
 }
 
 // Reuse is the row of err that answers a failure other rows answer too, told apart from them by its own reason.
@@ -187,3 +185,9 @@ func (t *ErrorTable) ReasonOf(err error) (string, bool) {
 
 // IsInternal reports whether p answers an unexpected error, which the caller should log.
 func IsInternal(p Public) bool { return p.Code == Internal.Code }
+
+// rowCode is the code the row of the sentinel err answers, for the tables that follow the table's rows.
+func (t *ErrorTable) rowCode(err error) (int, bool) {
+	r, ok := t.rows[err]
+	return r.Public.Code, ok
+}

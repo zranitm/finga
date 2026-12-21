@@ -1,42 +1,26 @@
 package character
 
 import (
-	"net/http"
-
 	"finga/internal/handler/transport"
 	"finga/internal/model/kernel"
 )
 
-// ErrorRows are the character module's failures as a client reads them: the code, name, status and message each sentinel answers.
+// ErrorRows are the character module's failures as a client reads them: the code, name and message each sentinel answers.
 var ErrorRows = []transport.ErrorRow{
-	transport.Declare(kernel.ErrUnknownClass, 120006, "UNKNOWN_CLASS", http.StatusBadRequest, "unknown class"),
-	transport.Declare(
-		kernel.ErrCharacterNotFound,
-		120001,
-		"CHARACTER_NOT_FOUND",
-		http.StatusNotFound,
-		"character not found",
-	),
-	transport.Declare(kernel.ErrNameTaken, 120002, "NAME_TAKEN", http.StatusConflict, "that name is taken"),
+	transport.Declare(kernel.ErrUnknownClass, 120006, "UNKNOWN_CLASS", "unknown class"),
+	transport.Declare(kernel.ErrCharacterNotFound, 120001, "CHARACTER_NOT_FOUND", "character not found"),
+	transport.Declare(kernel.ErrNameTaken, 120002, "NAME_TAKEN", "that name is taken"),
 	transport.Declare(
 		kernel.ErrBadCharacterName,
 		120003,
 		"BAD_CHARACTER_NAME",
-		http.StatusBadRequest,
 		"name must be 3 to 12 letters and digits, starting with a letter",
 	),
-	transport.Declare(
-		kernel.ErrClassUnavailable,
-		120004,
-		"CLASS_UNAVAILABLE",
-		http.StatusBadRequest,
-		"that class is not available",
-	),
+	transport.Declare(kernel.ErrClassUnavailable, 120004, "CLASS_UNAVAILABLE", "that class is not available"),
 	transport.Declare(
 		kernel.ErrCharacterSlotsFull,
 		120005,
 		"CHARACTER_SLOTS_FULL",
-		http.StatusConflict,
 		"this account already has the most characters allowed",
 	),
 	transport.Reuse(kernel.ErrBadQuest, "bad_quest", transport.Internal),
@@ -48,7 +32,6 @@ var ErrorRows = []transport.ErrorRow{
 		kernel.ErrBadSkillBar,
 		120007,
 		"BAD_SKILL_BAR",
-		http.StatusBadRequest,
 		"a skill bar has eight keys, each empty or an active skill",
 	),
 	transport.Reuse(kernel.ErrBadCheckpoint, "bad_checkpoint", transport.Internal),

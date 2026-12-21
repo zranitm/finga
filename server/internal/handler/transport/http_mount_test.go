@@ -20,7 +20,7 @@ type restModules struct {
 
 // mountREST serves the whole REST API on e, each module's routes on the transport, and a stand-in WebSocket, as the wiring does.
 func mountREST(e *gin.Engine, d transport.RESTOptions, m restModules) {
-	d.Errors = shared()
+	d.Errors, d.Statuses = shared(), statuses()
 	transport.Mount(
 		e,
 		d,

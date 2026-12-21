@@ -7,6 +7,9 @@ import (
 	"regexp"
 	"strconv"
 	"testing"
+
+	"finga/internal/handler/transport"
+	"finga/internal/startup/wiring"
 )
 
 // codesByName maps a failure's name to its number, read from the file the server's tests keep current.
@@ -51,11 +54,22 @@ func TestTheEdgesOwnRefusalsAreCatalogCodes(t *testing.T) {
 	}
 	var rows []struct {
 		Code    int32
-		Status  int
 		Message string
 	}
 	if err := json.Unmarshal(raw, &rows); err != nil {
 		t.Fatal(err)
+	}
+	errs, err := wiring.ErrorTable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	statuses, err := wiring.StatusTable(errs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	statusOf := map[int32]int{}
+	for _, p := range transport.Publics() {
+		statusOf[int32(p.Code)] = statuses.Of(p)
 	}
 	bodies := regexp.MustCompile(`return (\d{3}) '(\{[^']*\})\\n';`).FindAllSubmatch(conf, -1)
 	if len(bodies) == 0 {
@@ -75,8 +89,15 @@ func TestTheEdgesOwnRefusalsAreCatalogCodes(t *testing.T) {
 		for _, r := range rows {
 			if r.Code == body.Code {
 				found = true
-				if r.Status != status || r.Message != body.Message {
-					t.Errorf("%s answers %d %q; the catalog has %d %q", m[2], status, body.Message, r.Status, r.Message)
+				if statusOf[r.Code] != status || r.Message != body.Message {
+					t.Errorf(
+						"%s answers %d %q; the catalog has %d %q",
+						m[2],
+						status,
+						body.Message,
+						statusOf[r.Code],
+						r.Message,
+					)
 				}
 			}
 		}

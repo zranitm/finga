@@ -47,6 +47,7 @@ func TestMount(t *testing.T) {
 				Panics:   panics.NewRecorder(log, nil),
 				Traces:   noop.NewTracerProvider(),
 				Errors:   shared(),
+				Statuses: statuses(),
 				Observer: &fakeRequests{},
 			}
 			transport.Mount(e, opts, named("ws"), restAPI)
