@@ -1,4 +1,4 @@
-// Package online is the players connected to this server: the registry of their connections, the Hello and join flows, kicks and session checks, and the follow of the modules' streams that tells them. It sits on the protocol side, between the transport and the modules' adapters.
+// Package online is the players connected to this server: the registry of their connections, which is the push book's only writer, the Hello and join flows, the Welcome, kicks, the session check and the drain. It sits above the modules, which it calls directly through the interfaces it declares, and the transport calls it.
 package online
 
 import (
