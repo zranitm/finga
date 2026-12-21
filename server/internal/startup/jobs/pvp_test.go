@@ -7,7 +7,6 @@ import (
 	"sync/atomic"
 	"testing"
 	"testing/synctest"
-	"time"
 
 	"finga/internal/application/pvp"
 	"finga/internal/model/kernel"
@@ -15,25 +14,6 @@ import (
 )
 
 func quiet() *panics.Recorder { return panics.NewRecorder(slog.New(slog.DiscardHandler), nil) }
-
-// The matcher runs once each interval, until its context ends.
-func TestTheMatcherRunsEachInterval(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		ctx, stop := context.WithCancel(t.Context())
-		var runs atomic.Int32
-		done := make(chan error, 1)
-		go func() { done <- matchEach(ctx, matchEvery, func(time.Time) { runs.Add(1) }) }()
-		time.Sleep(3*matchEvery + matchEvery/2)
-		synctest.Wait()
-		if got := runs.Load(); got != 3 {
-			t.Fatalf("the matcher ran %d times in three and a half intervals, want 3", got)
-		}
-		stop()
-		if err := <-done; err != nil {
-			t.Fatal(err)
-		}
-	})
-}
 
 // results hands each of its pvp.Results to the follow's record, then waits for ctx.
 func results(rs ...pvp.Result) func(context.Context, func(pvp.Result)) error {

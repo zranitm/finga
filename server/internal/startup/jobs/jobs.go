@@ -2,6 +2,9 @@
 package jobs
 
 import (
+	"context"
+	"time"
+
 	"finga/config"
 	"finga/internal/application/account"
 	"finga/internal/application/item"
@@ -37,4 +40,18 @@ func Add(p *process.Process, cfg config.Config, m Modules) error {
 	addPvp(p, m.Pvp)
 	addOnline(p, cfg.Players.Connections.CheckInterval, m.Keeper)
 	return nil
+}
+
+// runEvery calls run every d until ctx ends.
+func runEvery(ctx context.Context, d time.Duration, run func(now time.Time)) error {
+	tick := time.NewTicker(d)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case now := <-tick.C:
+			run(now)
+		}
+	}
 }
