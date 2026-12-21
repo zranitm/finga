@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 
 	"golang.org/x/time/rate"
@@ -99,8 +100,8 @@ type Stack []Middleware
 
 // around is h wrapped in every step of s.
 func (s Stack) around(h Handler) Handler {
-	for i := len(s) - 1; i >= 0; i-- {
-		h = s[i](h)
+	for _, m := range slices.Backward(s) {
+		h = m(h)
 	}
 	return h
 }
