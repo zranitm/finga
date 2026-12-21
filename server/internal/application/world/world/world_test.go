@@ -20,6 +20,7 @@ import (
 	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
+	"finga/pkg/transient"
 )
 
 // errRefused is a save the character module refuses by rule: never retried.
@@ -710,5 +711,59 @@ func TestAStoppedWorldAnswersStopped(t *testing.T) {
 		if took := time.Since(start); took > time.Second {
 			t.Fatalf("answering took %s", took)
 		}
+	})
+}
+
+// A command from a connection that doesn't hold the character is unavailable, queued or waited for alike.
+func TestACommandFromAConnectionNotHoldingTheCharacterIsUnavailable(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(t, &fakeSaver{}, worldtest.Options{})
+		ctx, cancel := context.WithCancel(context.Background())
+		runDone := make(chan error, 1)
+		go func() { runDone <- w.Run(ctx) }()
+		ayla := at(t, "Ayla", "willowmere")
+		w.enter(t, ayla, "willowmere", "c-1", &worldtest.Sink{})
+		time.Sleep(worldtest.TickInterval)
+		synctest.Wait()
+		if err := w.Input(ayla.ID, "c-1", 1, sim0(), 0); err != nil {
+			t.Fatalf("from the holding connection: %v", err)
+		}
+		if err := w.Input(ayla.ID, "c-2", 1, sim0(), 0); !errors.Is(err, transient.ErrUnavailable) {
+			t.Fatalf("an input from another connection: %v; want unavailable", err)
+		}
+		if err := w.Attack(ayla.ID, "c-2", 0, model.EntityRef{}); !errors.Is(err, transient.ErrUnavailable) {
+			t.Fatalf("an attack from another connection: %v; want unavailable", err)
+		}
+		cancel()
+		<-runDone
+	})
+}
+
+// A command a full map can't take comes back as the map's busy rule, which is unavailable too, whether it queues or waits.
+func TestACommandToAFullMapIsBusyAndUnavailable(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(t, &fakeSaver{}, worldtest.Options{})
+		ctx, cancel := context.WithCancel(context.Background())
+		runDone := make(chan error, 1)
+		go func() { runDone <- w.Run(ctx) }()
+		ayla := at(t, "Ayla", "willowmere")
+		w.enter(t, ayla, "willowmere", "c-1", &worldtest.Sink{})
+		time.Sleep(worldtest.TickInterval)
+		synctest.Wait()
+		for range 4096 { // no tick passes, so none is taken
+			if err := w.Input(ayla.ID, "c-1", 1, sim0(), 0); err != nil {
+				break
+			}
+		}
+		for name, err := range map[string]error{
+			"an input": w.Input(ayla.ID, "c-1", 1, sim0(), 0),
+			"a waited": w.EnterPortal(t.Context(), ayla.ID, "c-1", 1),
+		} {
+			if !errors.Is(err, kernel.ErrMapBusy) || !errors.Is(err, transient.ErrUnavailable) {
+				t.Fatalf("%s to a full map: %v; want the busy rule, unavailable", name, err)
+			}
+		}
+		cancel()
+		<-runDone
 	})
 }
