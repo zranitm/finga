@@ -78,202 +78,202 @@ func WSRoutes(w World, errs *transport.ErrorTable) transport.WSRoutes {
 		r.Handle(
 			"Input",
 			h.input,
-			transport.Route{Queue: transport.Actions, Limit: transport.LimitInput, Untraced: true},
+			transport.Route{Queue: transport.Actions, Limit: transport.LimitInput, Use: r.Hot()},
 		)
 		r.Handle(
 			"Attack",
 			h.attack,
-			transport.Route{Queue: transport.Actions, Limit: transport.LimitAttack, Untraced: true},
+			transport.Route{Queue: transport.Actions, Limit: transport.LimitAttack, Use: r.Hot()},
 		)
 		r.Handle(
 			"TakeLoot",
 			h.takeLoot,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitLoot},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitLoot, Use: r.Default()},
 		)
 		r.Handle(
 			"EnterPortal",
 			h.enterPortal,
-			transport.Route{Queue: transport.Actions, Limit: transport.LimitPortal, Untraced: true},
+			transport.Route{Queue: transport.Actions, Limit: transport.LimitPortal, Use: r.Hot()},
 		)
 		r.Handle(
 			"Teleport",
 			h.teleport,
-			transport.Route{Queue: transport.Actions, Limit: transport.LimitTeleport},
+			transport.Route{Queue: transport.Actions, Limit: transport.LimitTeleport, Use: r.Default()},
 		)
 		r.Handle(
 			"SwitchChannel",
 			h.switchChannel,
-			transport.Route{Queue: transport.Actions, Limit: transport.LimitTeleport},
+			transport.Route{Queue: transport.Actions, Limit: transport.LimitTeleport, Use: r.Default()},
 		)
 		r.Handle(
 			"Channels",
 			h.channels,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitChannels},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitChannels, Use: r.Default()},
 		)
 		r.Handle(
 			"Bosses",
 			h.bosses,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitBosses},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitBosses, Use: r.Default()},
 		)
 		r.Handle(
 			"Equip",
 			h.equip,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"Enhance",
 			h.enhance,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"TradeInvite",
 			h.tradeInvite,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"TradeRespond",
 			h.tradeRespond,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"TradeOffer",
 			h.tradeOffer,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"TradeLock",
 			h.tradeLock,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"TradeConfirm",
 			h.tradeConfirm,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"TradeCancel",
 			h.tradeCancel,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"Unequip",
 			h.unequip,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"UseItem",
 			h.useItem,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitPotion},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitPotion, Use: r.Default()},
 		)
 		r.Handle(
 			"SetLook",
 			h.setLook,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"SpendPoints",
 			h.spendPoints,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitPoints},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitPoints, Use: r.Default()},
 		)
 		r.Handle(
 			"ResetPoints",
 			h.resetPoints,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitPoints},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitPoints, Use: r.Default()},
 		)
 		r.Handle(
 			"SpendSkillPoints",
 			h.spendSkillPoints,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitPoints},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitPoints, Use: r.Default()},
 		)
 		r.Handle(
 			"ChooseTrait",
 			h.chooseTrait,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitPoints},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitPoints, Use: r.Default()},
 		)
 		r.Handle(
 			"UseSkill",
 			h.useSkill,
-			transport.Route{Queue: transport.Actions, Limit: transport.LimitSkill},
+			transport.Route{Queue: transport.Actions, Limit: transport.LimitSkill, Use: r.Default()},
 		)
 		r.Handle(
 			"Talk",
 			h.talk,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitDialog},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitDialog, Use: r.Default()},
 		)
 		r.Handle(
 			"ShopOpen",
 			h.shopOpen,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitDialog},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitDialog, Use: r.Default()},
 		)
 		r.Handle(
 			"ShopBuy",
 			h.shopBuy,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"ShopSell",
 			h.shopSell,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"MarketSearch",
 			h.marketSearch,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitDialog},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitDialog, Use: r.Default()},
 		)
 		r.Handle(
 			"MarketMine",
 			h.marketMine,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitDialog},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitDialog, Use: r.Default()},
 		)
 		r.Handle(
 			"MarketList",
 			h.marketList,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"MarketUnlist",
 			h.marketUnlist,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"MarketBuy",
 			h.marketBuy,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"MarketCollect",
 			h.marketCollect,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"ShopBuyBack",
 			h.shopBuyBack,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"Promote",
 			h.promote,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitDialog},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitDialog, Use: r.Default()},
 		)
 		r.Handle(
 			"AcceptQuest",
 			h.acceptQuest,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitDialog},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitDialog, Use: r.Default()},
 		)
 		r.Handle(
 			"AbandonQuest",
 			h.abandonQuest,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitDialog},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitDialog, Use: r.Default()},
 		)
 		r.Handle(
 			"HandInQuest",
 			h.handInQuest,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitDialog},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitDialog, Use: r.Default()},
 		)
 		r.Handle(
 			"PvpForfeit",
 			h.pvpForfeit,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitPvp},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitPvp, Use: r.Default()},
 		)
 	}
 }

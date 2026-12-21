@@ -41,22 +41,22 @@ func WSRoutes(items Items, holds Holds) transport.WSRoutes {
 		r.Handle(
 			"InventoryMove",
 			h.inventoryMove,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"InventoryDiscard",
 			h.inventoryDiscard,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"InventoryDiscardMany",
 			h.inventoryDiscardMany,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"AddToWardrobe",
 			h.addToWardrobe,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Use: r.Default()},
 		)
 	}
 }

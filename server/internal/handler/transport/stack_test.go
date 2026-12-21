@@ -2074,8 +2074,8 @@ func TestAnAnsweredCommandKeepsItsTrace(t *testing.T) {
 	})
 }
 
-// A command opens a trace of its own, and only the routes that say so open none: a recorder of every span, whatever the sampler would keep, sees the command's ws.<Type> and nothing of an Input, an Attack or an EnterPortal.
-func TestOnlyAnUntracedRouteOpensNoSpan(t *testing.T) {
+// A command opens a trace of its own, and only the hot routes, which run through Server.Hot, open none: a recorder of every span, whatever the sampler would keep, sees the command's ws.<Type> and nothing of an Input, an Attack or an EnterPortal.
+func TestOnlyAHotRouteOpensNoSpan(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		every := tracetest.NewSpanRecorder()
 		h := newHarness(t, func(d *deps) {
@@ -2094,7 +2094,7 @@ func TestOnlyAnUntracedRouteOpensNoSpan(t *testing.T) {
 		waitFor(t, "the three actions", h.world.callList, calls+3)
 		synctest.Wait()
 		for _, s := range every.Ended()[before:] {
-			t.Errorf("an untraced route opened the span %s", s.Name())
+			t.Errorf("a hot route opened the span %s", s.Name())
 		}
 		c.send(wsconn.Message{ReqID: "r-1", Data: &clientv1.PartyLeave{}})
 		c.expect("Response")

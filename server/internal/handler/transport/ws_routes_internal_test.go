@@ -17,7 +17,7 @@ func TestASecondRouteForAMessageIsRefused(t *testing.T) {
 		r.Handle(
 			"Input",
 			func(*Context, *clientv1.Input) (*clientv1.Response, error) { return nil, nil },
-			Route{Queue: Commands, Limit: LimitPing},
+			Route{Queue: Commands, Limit: LimitPing, Use: r.Default()},
 		)
 	}
 	opts := ServerOptions{
@@ -35,7 +35,7 @@ func TestASecondRouteForAMessageIsRefused(t *testing.T) {
 		r.Handle(
 			"Ping",
 			func(*Context, *clientv1.Ping) (*clientv1.Response, error) { return nil, nil },
-			Route{Queue: Commands, Limit: LimitPing},
+			Route{Queue: Commands, Limit: LimitPing, Use: r.Default()},
 		)
 	}); err == nil {
 		t.Fatal("a module's route for Ping, which the transport answers itself, was accepted")
@@ -50,7 +50,7 @@ func TestAGroupWithoutUsableRatesIsRefused(t *testing.T) {
 		r.Handle(
 			"Attack",
 			func(*Context, *clientv1.Attack) (*clientv1.Response, error) { return nil, nil },
-			Route{Queue: Actions, Limit: LimitAttack})
+			Route{Queue: Actions, Limit: LimitAttack, Use: r.Default()})
 	}
 	ping := Rates{PerSecond: 1, Burst: 3}
 	for name, limits := range map[string]map[string]Rates{
@@ -89,25 +89,27 @@ func TestARouteWithoutAQueueOrALimitIsRefused(t *testing.T) {
 			r.Handle(name, func(*Context, *clientv1.Attack) (*clientv1.Response, error) { return nil, nil }, p)
 		}
 	}
+	pass := Stack{func(next Handler) Handler { return next }}
 	for name, p := range map[string]Route{
 		"no route":          {},
-		"no queue":          {Limit: LimitAttack},
-		"no limit":          {Queue: Commands},
-		"a limit of no one": {Queue: Actions, Limit: Limit{group: "nobody"}},
+		"no queue":          {Limit: LimitAttack, Use: pass},
+		"no limit":          {Queue: Commands, Use: pass},
+		"no stack":          {Queue: Commands, Limit: LimitAttack},
+		"a limit of no one": {Queue: Actions, Limit: Limit{group: "nobody"}, Use: pass},
 	} {
 		if _, err := NewServer(nil, opts, route("Attack", p)); err == nil {
 			t.Errorf("%s was accepted", name)
 		}
 	}
 	for name, p := range map[string]Route{
-		"a command": {Queue: Commands, Limit: LimitAttack},
-		"an action": {Queue: Actions, Limit: LimitAttack},
+		"a command": {Queue: Commands, Limit: LimitAttack, Use: pass},
+		"an action": {Queue: Actions, Limit: LimitAttack, Use: pass},
 	} {
 		if _, err := NewServer(nil, opts, route("Attack", p)); err != nil {
 			t.Errorf("%s was refused: %v", name, err)
 		}
 	}
-	if _, err := NewServer(nil, opts, route("Hello", Route{Queue: Commands})); err != nil {
+	if _, err := NewServer(nil, opts, route("Hello", Route{Queue: Commands, Use: pass})); err != nil {
 		t.Errorf("Hello, which is not limited, was refused: %v", err)
 	}
 }
@@ -146,11 +148,11 @@ func TestOnlyHelloRunsWithoutTheCommandsDeadline(t *testing.T) {
 		r.Handle("Hello", func(c *Context, _ *clientv1.Hello) (*clientv1.Response, error) {
 			_, deadlines["Hello"] = c.Ctx.Deadline()
 			return nil, nil
-		}, Route{Queue: Commands})
+		}, Route{Queue: Commands, Use: Stack{r.Measured, r.Traced}})
 		r.Handle("Attack", func(c *Context, _ *clientv1.Attack) (*clientv1.Response, error) {
 			_, deadlines["Attack"] = c.Ctx.Deadline()
 			return nil, nil
-		}, Route{Queue: Actions, Limit: LimitAttack})
+		}, Route{Queue: Actions, Limit: LimitAttack, Use: r.Hot()})
 	})
 	if err != nil {
 		t.Fatal(err)

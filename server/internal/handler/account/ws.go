@@ -21,7 +21,10 @@ type ws struct {
 func WSRoutes(logins *online.Logins) transport.WSRoutes {
 	h := &ws{logins: logins}
 	return func(r *transport.Server) {
-		r.Handle("Hello", h.hello, transport.Route{Queue: transport.Commands})
+		r.Handle("Hello", h.hello, transport.Route{
+			Queue: transport.Commands,
+			Use:   transport.Stack{r.Measured, r.Traced}, // no deadline: its join has its own
+		})
 	}
 }
 

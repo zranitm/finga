@@ -31,30 +31,19 @@ func (h *Server) needRates(l Limit) {
 	}
 }
 
-// serve is the queued part of a message, in the order it runs: measured, traced, dropped if the Hello failed, given the
-// command's time (all but Hello, whose join has its own), then the handler and its answer.
+// serve is the queued part of a message, in the order it runs: dropped if the Hello failed, the handler through its
+// route's stack, then the answer, which sits outside the stack so that a step's refusal is answered with its code.
 func (h *Server) serve(c *Context, rt route) {
-	h.measured(c, func() error {
-		return h.traced(c, rt.Untraced, func() error {
-			if c.Session.failed {
-				return nil
-			}
-			if c.Message.Type == helloType { // no deadline of ours: its join waits as long as the join timeout says
-				return h.handle(c, rt)
-			}
-			ctx, cancel := context.WithTimeout(c.Ctx, commandTimeout)
-			defer cancel()
-			c.Ctx = ctx
-			return h.handle(c, rt)
-		})
-	})
+	if c.Session.failed {
+		return
+	}
+	result, err := rt.Use.around(rt.call)(c)
+	h.answer(c, result, err)
 }
 
-// handle calls the handler and then answers, exactly when the message has a request ID: a Response with ok, or the
+// answer sends the handler's outcome, exactly when the message has a request ID: a Response with ok, or the
 // handler's own Response with its data, or the failure's code (nothing else goes out after the answer: the server's own messages come through the players' follower); without one nothing is answered and a failure is logged.
-// It returns the handler's error for the steps around it.
-func (h *Server) handle(c *Context, rt route) error {
-	result, err := rt.call(c)
+func (h *Server) answer(c *Context, result *clientv1.Response, err error) {
 	id := c.Message.ReqID
 	switch {
 	case err != nil && id == "":
@@ -67,41 +56,58 @@ func (h *Server) handle(c *Context, rt route) error {
 	default:
 		c.Session.out.Reply(id, &clientv1.Response{Ok: true})
 	}
-	return err
 }
 
-// measured names the command on the context the rest runs under, and counts and times it by the code it ends with.
-func (h *Server) measured(c *Context, next func() error) {
-	start := time.Now()
-	c.Ctx = operation.With(c.Ctx, c.Message.Type)
-	code := Internal.Name // until next returns: a panic ends it
-	defer func() { h.opts.Observer.Command(c.Message.Type, code, time.Since(start)) }()
-	code = codeOf(h.opts.Errors, next())
-}
-
-// traced runs next in a trace of the command's own, which EntryPoint keeps; the span is a server's, as the request a player sent. A route that opens none runs next as it is.
-func (h *Server) traced(c *Context, untraced bool, next func() error) error {
-	if untraced {
-		return next()
+// Measured names the command on the context the rest runs under, and counts and times it by the code it ends with.
+func (h *Server) Measured(next Handler) Handler {
+	return func(c *Context) (*clientv1.Response, error) {
+		start := time.Now()
+		c.Ctx = operation.With(c.Ctx, c.Message.Type)
+		code := Internal.Name // until next returns: a panic ends it
+		defer func() { h.opts.Observer.Command(c.Message.Type, code, time.Since(start)) }()
+		result, err := next(c)
+		code = codeOf(h.opts.Errors, err)
+		return result, err
 	}
-	ctx, span := h.tracer.Start(
-		c.Ctx,
-		spanPrefix+c.Message.Type,
-		trace.WithNewRoot(),
-		trace.WithSpanKind(trace.SpanKindServer),
-	)
-	c.Ctx = ctx
-	panicked := true // until next returns: the panic is then logged under this trace's ID
-	var err error
-	defer func() {
-		if span.IsRecording() {
-			annotate(span, c, panicked, err)
+}
+
+// Traced runs next in a trace of the command's own, which EntryPoint keeps; the span is a server's, as the request a player sent.
+func (h *Server) Traced(next Handler) Handler {
+	return func(c *Context) (*clientv1.Response, error) {
+		ctx, span := h.tracer.Start(
+			c.Ctx,
+			spanPrefix+c.Message.Type,
+			trace.WithNewRoot(),
+			trace.WithSpanKind(trace.SpanKindServer),
+		)
+		c.Ctx = ctx
+		panicked := true // until next returns: the panic is then logged under this trace's ID
+		var (
+			result *clientv1.Response
+			err    error
+		)
+		defer func() {
+			if span.IsRecording() {
+				annotate(span, c, panicked, err)
+			}
+			span.End()
+		}()
+		result, err = next(c)
+		panicked = false
+		return result, err
+	}
+}
+
+// Deadline gives next the time d to run in.
+func (h *Server) Deadline(d time.Duration) Middleware {
+	return func(next Handler) Handler {
+		return func(c *Context) (*clientv1.Response, error) {
+			ctx, cancel := context.WithTimeout(c.Ctx, d)
+			defer cancel()
+			c.Ctx = ctx
+			return next(c)
 		}
-		span.End()
-	}()
-	err = next()
-	panicked = false
-	return err
+	}
 }
 
 func annotate(span trace.Span, c *Context, panicked bool, err error) {
