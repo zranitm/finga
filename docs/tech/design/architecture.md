@@ -67,7 +67,7 @@ The read loop is `handler/transport/ws/connection.go`. It runs on the connection
 - The first message must be Hello, and only the first. Anything else closes the socket with a kick.
 - Ping is answered there, within its own rate limit.
 - A message type with no route is queued to be refused as not implemented, behind the commands queued before it.
-- Each route names a limit group. The connection keeps a token bucket per group, sized for the world's tick rate; a message over its limit is refused as `rate_limited`.
+- A route may name a limit group. The connection keeps a token bucket per group, sized for the world's tick rate; a message over its limit is refused as `rate_limited`.
 
 The rest of the message waits in one of two queues, each run in order on its own goroutine. **Commands** is the default. **Actions** (inputs, attacks, skills) start once Hello is answered and never wait behind a command that is waiting on a module. A full queue refuses with `rate_limited`.
 
@@ -84,7 +84,7 @@ Each map, and each channel of a big region, is one instance: one goroutine with 
 - **Commands are queued or waited for.** A command is a message posted to the inbox without blocking; a full inbox answers `map_busy`. A command that needs its outcome posts a message carrying a done channel and waits for it, for the caller's context. Inputs and attacks only post.
 - **A tick** (`pkg/tick` calls `Step` every interval) reads the clock once, drains up to 1,024 inbox messages, then moves the bodies, advances the mobs, lands effects, settles outcomes and loot, and tells its players: their HP, quests, the parties, and one frame each of what changed near them.
 - **The tick never waits** on the database or on another module. Item calls go to a worker pool; checkpoints go to the character module from a separate saving task.
-- **Channels.** A region has several channels, picked for a player by free room and by where their party is; the first never closes, and the rest open as the first fills and close when idle.
+- **Channels.** A region has several channels, picked for a player by free room and by where their party is; in an open region the first never closes, and the rest open as the first fills and close when idle; a place below has no fixed first, and all its channels close once idle.
 - **Moving between maps** is a hand-off. The old map marks the player in transit and `World.Transfer` lands them on the new one, on its own goroutine, so the old tick never waits. A player who cannot land in time is detached, and the server joins them again.
 
 Code: `server/internal/application/world/instance/` (`instance.go`), `server/pkg/tick/`, `server/internal/application/world/world/` (`channels.go`, `transfer.go`).
