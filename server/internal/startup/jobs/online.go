@@ -12,7 +12,7 @@ import (
 func addOnline(p *process.Process, every time.Duration, k *online.Keeper) {
 	const module = "online"
 	p.Task(module, "session check", func(ctx context.Context) error {
-		return matchEach(ctx, every, func(time.Time) { k.CheckSessions(ctx) })
+		return runEvery(ctx, every, func(time.Time) { k.CheckSessions(ctx) })
 	}, process.Restartable)
 	p.OnDrain(k.Drain)
 }

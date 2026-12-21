@@ -30,20 +30,13 @@ func addItem(p *process.Process, cfg config.Item, m *item.Module) error {
 		return retention.Run(ctx, "idempotency_keys", keys, m.PruneKeys, metrics, log)
 	}, process.Restartable)
 	p.Task(module, "market expiry", func(ctx context.Context) error {
-		sweep := time.NewTicker(sweepEvery)
-		defer sweep.Stop()
-		for {
-			select {
-			case <-ctx.Done():
-				return nil
-			case <-sweep.C:
-			}
-			if n, err := m.ExpireDue(ctx, time.Now(), expireBatch); err != nil {
+		return runEvery(ctx, sweepEvery, func(now time.Time) {
+			if n, err := m.ExpireDue(ctx, now, expireBatch); err != nil {
 				log.WarnContext(ctx, "the listing sweep failed; the next tries again", "err", err)
 			} else if n > 0 {
 				log.InfoContext(ctx, "listings expired", "count", n)
 			}
-		}
+		})
 	}, process.Restartable)
 	return nil
 }

@@ -25,27 +25,13 @@ func addPvp(p *process.Process, m *pvp.Module) {
 	p.Task(
 		module,
 		"matcher",
-		func(ctx context.Context) error { return matchEach(ctx, matchEvery, m.Match) },
+		func(ctx context.Context) error { return runEvery(ctx, matchEvery, m.Match) },
 		process.Restartable,
 	)
 	p.Task(module, "party follow", m.FollowParties, process.Restartable)
 	p.Task(module, "match results", func(ctx context.Context) error {
 		return recordEach(ctx, rec, m.FollowResults, m.Record)
 	}, process.Restartable)
-}
-
-// matchEach calls match every d until ctx ends.
-func matchEach(ctx context.Context, d time.Duration, match func(now time.Time)) error {
-	tick := time.NewTicker(d)
-	defer tick.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return nil
-		case now := <-tick.C:
-			match(now)
-		}
-	}
 }
 
 // recordEach stores each result follow hands it on its own goroutine, storesAtOnce at most, so one slow store holds up no other match's; it waits for those under way before it returns.
