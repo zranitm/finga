@@ -12,7 +12,7 @@ import (
 // adminErrors are the package-level vars named ErrAdmin*, in a var block or standalone, with the reason each is made from.
 func adminErrors(t *testing.T) map[string]string {
 	t.Helper()
-	file, err := parser.ParseFile(token.NewFileSet(), "http_admin.go", nil, 0)
+	file, err := parser.ParseFile(token.NewFileSet(), "admin.go", nil, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +67,7 @@ func errorsNewReason(e ast.Expr) (string, bool) {
 func TestEveryAdminFailureHasAStatus(t *testing.T) {
 	found := adminErrors(t)
 	if len(found) == 0 {
-		t.Fatal("no admin failures found in http_admin.go")
+		t.Fatal("no admin failures found in admin.go")
 	}
 	for name, reason := range found {
 		row := false
