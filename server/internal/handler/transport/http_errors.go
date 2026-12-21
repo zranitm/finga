@@ -11,13 +11,17 @@ const (
 	causeKey   = "finga.internal_cause"
 )
 
-// errorsKey is where the REST middleware keeps the table WriteError reads.
-const errorsKey = "finga.errors"
+// errorsKey and statusesKey are where the REST middleware keeps the tables WriteError reads.
+const (
+	errorsKey   = "finga.errors"
+	statusesKey = "finga.statuses"
+)
 
-// withErrors gives the request's handlers the table that says what an error reads as.
-func withErrors(t *ErrorTable) gin.HandlerFunc {
+// withErrors gives the request's handlers the tables that say what an error reads as, and its status.
+func withErrors(t *ErrorTable, s *StatusTable) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.Set(errorsKey, t)
+		c.Set(statusesKey, s)
 		c.Next()
 	}
 }
@@ -46,7 +50,9 @@ func codeOf(errs *ErrorTable, err error) string {
 // WritePublic sends p and notes it for the request log.
 func WritePublic(c *gin.Context, p Public) {
 	c.Set(refusalKey, p)
-	WriteJSON(c, p.Status, ErrorResponse{Code: p.Code, Message: p.Message})
+	statuses, _ := c.Get(statusesKey)
+	table, _ := statuses.(*StatusTable) // the edge's own refusals have no table: they are all generic
+	WriteJSON(c, table.Of(p), ErrorResponse{Code: p.Code, Message: p.Message})
 }
 
 // WriteJSON sends body as exactly application/json; Gin's renderer would add a charset.

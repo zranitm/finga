@@ -200,7 +200,7 @@ sequenceDiagram
 | `StatsChanged` (server) | New: the sheet, HP, max HP |
 
 - Golden files for every new or changed message go in `server/testdata/contracts/`, which the client's protocol tests read too.
-- **New error codes**, each declared once as a row in the module handler's `errors.go`, for a kernel rule, with its code, name and status (`codes.json` is written from them), and the client's words:
+- **New error codes**, each declared once as a row in the module handler's `errors.go`, for a kernel rule, with its code, name and message (`codes.json` is written from them), and the client's words:
   - `LEVEL_TOO_LOW` (220014): "Your level is too low for that item.";
   - `WRONG_CLASS` (220020): "Your class can't use that item.";
   - `WRONG_EQUIP_SLOT` (220021): "That item doesn't go there.";

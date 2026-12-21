@@ -81,12 +81,17 @@ func buildTransport(
 	if err != nil {
 		return fmt.Errorf("websocket routes: %w", err)
 	}
+	statuses, err := StatusTable(errs)
+	if err != nil {
+		return fmt.Errorf("status table: %w", err)
+	}
 	engine := transport.NewEngine()
 	transport.Mount(engine, transport.RESTOptions{
 		Logger:   log,
 		Panics:   rec,
 		Traces:   p.Traces(),
 		Errors:   errs,
+		Statuses: statuses,
 		Observer: traffic,
 		Sessions: mods.Account,
 		Limit:    ratelimit.NewBuckets(cfg.HTTP.AccountLimit.PerSecond, cfg.HTTP.AccountLimit.Burst),
