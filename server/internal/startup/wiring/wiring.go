@@ -50,12 +50,22 @@ func build(ctx context.Context, p *process.Process, cfg config.Config, data *gam
 	if err != nil {
 		return jobs.Modules{}, err
 	}
-	keeper, err := buildTransport(
+	players, err := buildOnline(p, cfg, router, onlineModules{
+		Account: accounts,
+		Item:    items,
+		World:   maps,
+		Social:  parties,
+		Pvp:     matches,
+	})
+	if err != nil {
+		return jobs.Modules{}, err
+	}
+	err = buildTransport(
 		ctx,
 		p,
 		cfg,
 		errs,
-		router,
+		players,
 		transportModules{
 			Account:   accounts,
 			Character: characters,
@@ -75,6 +85,6 @@ func build(ctx context.Context, p *process.Process, cfg config.Config, data *gam
 		Social:  parties,
 		World:   maps,
 		Pvp:     matches,
-		Keeper:  keeper,
+		Keeper:  players.Keeper,
 	}, nil
 }
