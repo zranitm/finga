@@ -230,12 +230,13 @@ flowchart LR
     WLD["world: positions, mobs, drops on the ground"]
     SOC["social: parties, invites"]
   end
-  WLD -->|"checkpoint every 30 s, and on leaving"| CHR
+  WLD -->|"checkpoint: every 30 s, and at once on big changes"| CHR
   WLD -->|"item calls, saved at once"| ITM
 ```
 
-- A restart loses the parties, the mobs and the drops on the ground. A crash loses up to 30 s of a player's position and progress, the time since their last checkpoint; a clean shutdown checkpoints every player first. Items and gold are never lost, as they are saved by the call that changes them.
-- A checkpoint is also taken when a player leaves, goes through a portal or into a match, and as a paid reset applies; a cave's explored map is saved every 10 s while it changes. Chat lines are only sent, never kept.
+- A restart loses the parties, the mobs and the drops on the ground. A crash loses up to 30 s of what changes all the time: position, HP, energy, EXP within a level and quest counters. A clean shutdown checkpoints every player first.
+- Big changes are checkpointed at once: a level, a promotion, a quest accepted, abandoned or finished, skill and stat points (spent or reset, free or paid) and traits, as are leaving, a portal and a match. "At once" means queued at once and written a moment later by the saves task. A cave's explored map is saved every 10 s while it changes.
+- An item or gold share is safe once its grant is stored. A drop on the ground, and a take or gold share whose grant hasn't been answered, are still only in memory (`loot/take.go`), and a crash can lose them. Chat lines are only sent, never kept.
 - One migration sequence (goose) for every module. A transaction is opened by the application: `Store.InTx(ctx, fn func(tx Tx) error)`, one flat `Tx` per module.
 
 Code: `server/internal/infra/repository/`, `server/internal/infra/migration/`, `server/internal/application/world/world/saving.go`, `server/config/config.yaml` (`world.checkpoint_interval`).
