@@ -69,9 +69,21 @@ The read loop is `handler/transport/ws/connection.go`. It runs on the connection
 - A message type with no route is queued to be refused as not implemented, behind the commands queued before it.
 - A route may name a limit group. The connection keeps a token bucket per group, sized for the world's tick rate; a message over its limit is refused as `rate_limited`.
 
-The rest of the message waits in one of two queues, each run in order on its own goroutine. **Commands** is the default. **Actions** (inputs, attacks, skills) start once Hello is answered and never wait behind a command that is waiting on a module. A full queue refuses with `rate_limited`.
+The rest of the message waits in one of two queues, each run in order on its own goroutine. Every route names its queue; `NewServer` returns an error for one that names none. **Commands** is for most messages. **Actions** (inputs, attacks, skills) start once Hello is answered and never wait behind a command that is waiting on a module. A full queue refuses with `rate_limited`.
 
-The queued message runs through its route's stack (`routes.go`, `chain.go`): it is measured (counted and timed by the code it ends with), traced, and given a deadline. Hot actions that only queue work skip the trace. The answer is sent after the stack, exactly when the message carries a request ID: `ok`, the handler's own response, or the failure's code. A panic in a chain becomes an internal-error answer and the connection stays open.
+The queued message runs through its route's stack (`routes.go`, `chain.go`). The stack is nested calls on one goroutine, not parallel work: each step does its part, calls the next, waits for it, then finishes its own part on the way out.
+
+```text
+Measured                 starts the clock, names the command
+  Traced                 opens the trace
+    Deadline             sets the time limit
+      handler            calls its module's facade
+    Deadline             ends the limit
+  Traced                 ends the trace
+Measured                 counts and times it by the code it ends with
+```
+
+What runs side by side is the two queues: in order within a queue, in parallel between them. There are two stacks. **Default** is all three steps, and most routes use it. **Hot** drops Traced, and inputs, basic attacks and portal entry use it, since they only queue work. The answer is sent after the stack, exactly when the message carries a request ID: `ok`, the handler's own response, or the failure's code. A panic in a chain becomes an internal-error answer and the connection stays open.
 
 A world command goes through `World.OnMap`, which finds the map the connection's character is on and hands the command to that map's instance. What the server sends beyond the answer (state changes, frames) goes out by push (section 6), not through the answer.
 
