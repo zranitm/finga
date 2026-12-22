@@ -55,11 +55,13 @@ flowchart TD
   H -->|world commands| W["World.OnMap: the connection's map"]
   W -->|post, or post and wait| I[Map instance inbox]
   I -->|drained each tick| T[Tick]
+  T -.->|"result, if it waited"| H
   T -->|events, frames| P["The module's Push port"]
   P --> RT[Router finds the connection]
   RT --> O[Outbox, then the connection's writer]
   O -->|message| B
-  M -->|answer, if the message has a request ID| O
+  H -->|returns the result or error| M
+  M -->|"then the answer, if the message has a request ID"| O
 ```
 
 The read loop is `handler/transport/ws/connection.go`. It runs on the connection's read goroutine, and only does the cheap checks:
