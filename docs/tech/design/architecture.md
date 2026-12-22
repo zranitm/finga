@@ -140,18 +140,25 @@ flowchart LR
     S4 --> S5["tell each player"]
   end
   IN --> S1
-  S5 -->|"events, one frame each"| PUSH["Push port"]
-  tick -.->|"item call: the tick doesn't wait"| WK["Item worker pool"]
+  subgraph out ["Handed over, the tick never waits"]
+    PUSH["Push port"]
+    WK["Item worker pool"]
+    CH["character module"]
+    TR["The new map's inbox"]
+  end
+  tick -->|"events and one frame per player, queued on each connection's outbox"| PUSH
+  tick -->|"item call: to a worker"| WK
+  tick -->|"checkpoint: queued, the saves task writes it"| CH
+  tick -->|"portal, teleport, match: the player is taken off this map, a background goroutine lands them on the new one"| TR
   WK --> IT["item module: Postgres"]
   IT -->|"answer, as a new message"| IN
-  tick -.->|"checkpoints, from a saving task"| CH["character module"]
-  tick -->|"portals, teleports, matches"| TR["Hand-off to the new map's inbox"]
 ```
 
 - One goroutine per map or channel owns its state, so there are no locks inside a map. A full inbox answers `map_busy`.
 - An item call (an equip, a shop sale, a hand-in, a loot grant) goes round the loop: tick N hands the call to a worker and goes on; the worker calls the item module; its answer is posted to the same inbox; a later tick drains it, changes the map's state and tells the player. Only the tick's goroutine may touch map state, so the worker never does.
 - Every call to the item module made for a map goes this way, through the pool and back into the inbox. A command that waits is waiting on the tick that applies the answer, and a full pool queue is refused at once as unavailable. The player stays on the map while a call is out.
-- A region has several channels, picked by free room and by where the player's party is. A transfer is a hand-off on its own goroutine; a player who cannot land in time is detached and joined again.
+- Only the item call comes back to this map. The other three send nothing back: a hand-off that cannot land detaches the player, and the server joins them again.
+- A region has several channels, picked by free room and by where the player's party is. A transfer is a hand-off on its own goroutine.
 
 ## 6. Sessions
 
