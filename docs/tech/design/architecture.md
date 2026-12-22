@@ -71,15 +71,41 @@ flowchart LR
   pkg["pkg: knows nothing of the game"]
 ```
 
+Which module calls which:
+
 ```mermaid
 flowchart TD
-  online["online: connections, Hello, session check"]
-  online --> account & character & item & world & social & pvp
+  online --> pvp & world & account & social & item
+  pvp --> world & social & character & item
+  world --> character & item & social
+  character --> item
+  character ~~~ account & social
 ```
+
+| Caller | Calls | For |
+| --- | --- | --- |
+| online | account | check and rotate the token, the session check |
+| | world | join and leave a map |
+| | social | the character is online, offline |
+| | pvp | leave the queue, the matches missed while away |
+| | item | what the Welcome shows, clear the buy-back list |
+| pvp | world | open a match, its results |
+| | social | the party that queues |
+| | character | who the fighters are |
+| | item | rank and feat pieces |
+| world | character | load on join, checkpoints |
+| | item | worn items, loot, shop, trade, quests |
+| | social | parties |
+| character | item | starter items |
+
+`account`, `social` and `item` call no other module.
+
+- Arrows go one way, with no cycles. A module that needs to tell its caller something does it by an event the caller follows (match results, party changes) or by push.
+- The one place that builds the modules and connects them is `startup`.
 
 - Imports point inward, and lint rules hold them there; `application` never imports `infra`. The Go game client is a separate program that no server package imports.
 - A module's inner layers are private to it: another module reaches it only through its facade.
-- `account`: logins and sessions. `character`: characters, quests, skills, checkpoints. `item`: items, inventory, trade, market. `world`: the maps, with no tables. `social`: parties and chat, in memory. `pvp`: queue, ratings, matches.
+- `account`: logins and sessions. `character`: characters, quests, skills, checkpoints. `item`: items, inventory, trade, market. `world`: the maps, with no tables. `social`: parties, in memory, and chat, only sent on. `pvp`: queue, ratings, matches.
 
 ## 4. A message's path
 
