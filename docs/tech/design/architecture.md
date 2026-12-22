@@ -131,7 +131,7 @@ Code: `server/internal/handler/transport/ws/` (`connection.go`, `routes.go`, `ch
 
 ```mermaid
 flowchart LR
-  CMD["Commands: post, or post and wait"] --> IN["Inbox"]
+  CMD["Command: post, or post and wait"] --> IN["Inbox"]
   subgraph tick ["One tick, 20 Hz"]
     direction TB
     S1["read the clock once"] --> S2["drain up to 1,024 messages"]
@@ -141,16 +141,19 @@ flowchart LR
   end
   IN --> S1
   S5 -->|"events, one frame each"| PUSH["Push port"]
-  tick -.->|"item calls"| WK["Item worker pool"]
+  tick -.->|"item call: the tick doesn't wait"| WK["Item worker pool"]
+  WK --> IT["item module: Postgres"]
+  IT -->|"answer, as a new message"| IN
   tick -.->|"checkpoints, from a saving task"| CH["character module"]
   tick -->|"portals, teleports, matches"| TR["World.Transfer: the new map's inbox"]
 ```
 
 - One goroutine per map or channel owns its state, so there are no locks inside a map. A full inbox answers `map_busy`.
-- The tick never waits on the database or on another module.
+- An item call (an equip, a shop sale, a hand-in, a loot grant) goes round the loop: tick N hands the call to a worker and goes on; the worker calls the item module; its answer is posted to the same inbox; a later tick drains it, changes the map's state and tells the player. Only the tick's goroutine may touch map state, so the worker never does.
+- Every call to the item module made for a map goes this way, through the pool and back into the inbox. A command that waits is waiting on the tick that applies the answer, and a full pool queue is refused at once as unavailable. The player stays on the map while a call is out.
 - A region has several channels, picked by free room and by where the player's party is. A transfer is a hand-off on its own goroutine; a player who cannot land in time is detached and joined again.
 
-Code: `server/internal/application/world/instance/` (`instance.go`), `server/pkg/tick/`, `server/internal/application/world/world/` (`channels.go`, `transfer.go`).
+Code: `server/internal/application/world/instance/` (`instance.go`: `Step`, `drain`, `settled`; `itemcall.go`: `answerTo`), `server/internal/application/world/itemcalls/`, `server/pkg/tick/`, `server/internal/application/world/world/` (`channels.go`, `transfer.go`).
 
 ## 6. Sessions
 
@@ -163,23 +166,27 @@ sequenceDiagram
   participant W as world
   C->>R: login
   R->>A: start a session, ending the older one
-  R-->>C: token
-  C->>O: Hello with the token, over the WebSocket
-  O->>A: validate the token
+  R-->>C: token 1, kept in memory
+  C->>O: Hello(token 1), over the WebSocket
+  O->>A: validate token 1
   O->>W: join the character to a map
-  O->>A: rotate the token, last
-  O-->>C: Welcome, with the new token
+  O->>A: rotate: store token 2's hash, keep token 1's as the previous one
+  O-->>C: Welcome carries token 2
+  Note over C: replaces token 1 with token 2, REST calls use token 2 from now on
   Note over C,O: the connection drops
-  C->>O: Hello with the new token, retried with backoff
-  Note over O: a retired token still works for 60 s
+  C->>O: Hello(token 2), retried with backoff
+  O-->>C: Welcome carries token 3
+  Note over C,A: Welcome lost: the client still holds token 1, which works for 60 s after the rotation
 ```
 
-- The server keeps only the token's hash. A session ends after 7 days unused or 30 days from login, and an account has one session at a time.
-- The newest connection of a character wins; an older one ends as `logged_in_elsewhere`. The rotation comes last, so a failed Hello leaves the token as it was; reusing a retired token after the 60 s revokes the session.
+- Every successful Hello gives a new token, inside Welcome; there is no separate refresh call.
+- The server keeps only each token's hash: the current one, and the one before it. A session ends after 7 days unused or 30 days from login, and an account has one session at a time.
+- The previous token is the Welcome-lost case: a Hello retried with it works for 60 s from the rotation; used later than that, it revokes the session. The rotation comes last in a Hello, so a failed Hello leaves the client's token as it was.
+- The newest connection of a character wins; an older one ends as `logged_in_elsewhere`.
 - `online` holds the registry of connections (the push router's only writer) and the keeper: a session check every minute, and on a restart a drain that ends every connection with `server_restart`.
-- The client keeps its token in memory only (`web/src/net/token.ts`).
+- The client keeps its token in memory only, and takes the new one from each Welcome (`setToken` in `web/src/net/socket.ts`).
 
-Code: `server/internal/application/account/sessions.go`, `server/internal/application/online/`.
+Code: `server/internal/application/online/hello.go`, `server/internal/application/account/sessions.go` (`Validate`, `previous`, `Rotate`), `web/src/net/token.ts`, `web/src/net/socket.ts`.
 
 ## 7. Push
 
@@ -221,41 +228,40 @@ flowchart LR
 
 Code: `server/internal/handler/transport/rest/`, `server/internal/infra/repository/`, `server/internal/infra/migration/`, `server/api/openapi.yaml`.
 
-## 9. The process
-
-```mermaid
-flowchart LR
-  MAIN["main"] --> WIRE["wiring: builds the modules"]
-  WIRE --> PROC["process: listeners and tasks"]
-  PROC --> VITAL["Vital tasks: map ticks, saves, item workers"]
-  PROC --> REST["Restartable tasks: jobs"]
-  VITAL -->|"one fails"| DOWN["Process shuts down, Compose restarts it"]
-  REST -->|"one fails"| BACK["Restarts with backoff"]
-  SIG["SIGTERM"] --> S1["readiness drops"] --> S2["drain: players kicked, server_restart"] --> S3["listeners stop"] --> S4["tasks stop"]
-```
-
-- A panic is recovered where the work came in and counted.
-- The jobs (`startup/jobs`) are each module's timers: retention sweeps, the market's expiry, the pvp matcher, the session check.
-- The client reconnects to the new process.
-
-Code: `server/internal/startup/`, `server/cmd/finga/main.go`.
-
-## 10. The client
+## 9. In-app processes
 
 ```mermaid
 flowchart TD
-  SRV["Server"] <-->|"WebSocket, REST"| NET["net: socket, rest, token"]
-  NET --> PR["protocol: codec, expand"]
-  PR --> HD["app/handlers: message to store update"]
-  HD --> ST["state: zustand stores"]
-  ST --> FE["features: one folder per window"]
-  ST --> GM["game: world3d draws, systems run each frame, prediction"]
-  GM --> SIM["sim: the movement rules"]
-  FE -->|"requests"| NET
-  GM -->|"inputs"| NET
+  subgraph proc ["finga: one OS process, every box a goroutine or a few"]
+    subgraph ls ["Listeners"]
+      L1["public :8080: /api, /ws"]
+      L2["ops :9100: healthz, readyz, metrics"]
+      L3["admin :9200: off in production"]
+    end
+    subgraph vt ["Vital tasks"]
+      V1["tick: every map's tick"]
+      V2["saves: the checkpoint flush"]
+      V3["item calls: the worker pool"]
+    end
+    subgraph rt ["Restartable tasks, from startup/jobs"]
+      R1["session retention, idempotency key retention, member retention"]
+      R2["market expiry, session check"]
+      R3["matcher, party follow, match results, party copy"]
+    end
+  end
+  ls -->|"one fails"| X["the process shuts down: Compose restarts it"]
+  vt -->|"one fails"| X
+  rt -->|"one fails"| Y["that task restarts, with backoff"]
 ```
 
-- `net` knows no store and no game. `protocol` holds the generated types and `expand.ts`, which turns a frame's steps back into whole views.
-- `sim` is the movement rules in TypeScript, op for op with `server/internal/model/sim`, pinned by shared test vectors. The player's body is stepped ahead of the world on it and set right from each frame.
+```mermaid
+flowchart LR
+  SIG["SIGTERM"] --> S1["readiness drops"] --> S2["drain: players kicked, server_restart"] --> S3["listeners stop"] --> S4["tasks stop, last saves flushed"]
+```
 
-Code: `web/src/net/`, `web/src/protocol/`, `web/src/sim/`, `web/src/game/`, `web/src/state/`, `web/src/app/`, `web/src/features/`.
+- finga is one OS process, and everything here is a goroutine inside it. Postgres, nginx and the obs stack are other containers (section 1).
+- A panic is recovered where the work came in and counted. A restartable task that panics is restarted like one that fails; one that panics during shutdown stops the process.
+- The jobs (`startup/jobs`) are each module's tasks: the retention sweeps, the market's expiry, the session check, the pvp matcher and its follows, the world's party copy. The maps' ticks, saves and item calls are vital, as a world that stops ticking, saving or calling is no world.
+- The client reconnects to the new process.
+
+Code: `server/internal/startup/process/` (`run.go`), `server/internal/startup/jobs/`, `server/cmd/finga/main.go`.

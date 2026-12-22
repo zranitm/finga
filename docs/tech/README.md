@@ -4,7 +4,7 @@ How the game is built. The full tech design was removed on 2026-11-05; pages com
 
 One rule runs through every page: **the client computes, the server validates.** Whatever is display-only, and derivable from game data and state the client already holds, the client works out itself, so the server can serve more players. Examples are markers, previews, and progress counts. Where a client copy of a rule could drift, shared test vectors pin both sides. The server checks every action, and computes whatever grants or changes state.
 
-- [Architecture overview](./design/architecture.md): one diagram a section: the whole system, deploy, the server's layers and modules, a message's path, map instances, sessions, push, REST and data, the process, and the client.
+- [Architecture overview](./design/architecture.md): one diagram a section: the whole system, deploy, the server's layers and modules, a message's path, map instances, sessions, push, REST and data, and the in-app processes.
 - [Equipment, rolled stats, and item details](./equipment-and-item-details.md): D3, D6, D7.
 - [Auto pickup and the combat channel](./auto-pickup-and-combat-channel.md): D1, E3's party loot, E5.
 - [Stat system: points, fifteen derived stats, damage types, and speed](./stat-system.md): C6, Progression, Combat.
