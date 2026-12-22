@@ -90,6 +90,15 @@ Code: `server/.golangci.yml`, `server/internal/application/<module>/`, `server/i
 
 ## 4. A message's path
 
+The client reaches the server two ways, and both call the same module facades:
+
+| | Used for | Where |
+| --- | --- | --- |
+| REST | before play and the account screens: sign-up, login and logout, the character list, the skill bar, settings, the wardrobe, the PvP profile, an arena build, the leaderboard | `/api`, `server/api/openapi.yaml` |
+| WebSocket | everything in play | `/ws`, the path below |
+
+- Failures are rows in one error table that give each a six-digit code; the REST contract is `server/api/openapi.yaml`, checked for drift.
+
 ```mermaid
 flowchart TD
   B[Browser] -->|WebSocket frame| R["Read loop: Hello first, Ping answered, route lookup, rate limit"]
@@ -125,7 +134,7 @@ Measured                 counts and times it by the code it ends with
 - Two stacks: **Default** is all three steps; **Hot** drops Traced, for inputs, basic attacks and portal entry.
 - The answer is `ok`, the handler's own response, or the failure's code. A panic becomes an internal-error answer and the connection stays open. Everything else the server sends goes out by push (section 7).
 
-Code: `server/internal/handler/transport/ws/` (`connection.go`, `routes.go`, `chain.go`), `server/internal/handler/<module>/ws.go`, `server/internal/application/world/world/commands.go`.
+Code: `server/internal/handler/transport/ws/` (`connection.go`, `routes.go`, `chain.go`), `server/internal/handler/<module>/ws.go`, `server/internal/handler/transport/rest/`, `server/internal/application/world/world/commands.go`.
 
 ## 5. Map instances
 
@@ -207,26 +216,29 @@ flowchart LR
 
 Code: `server/internal/infra/push/` (`router.go`, `outbox.go`, `message/`), `server/internal/model/kernel/address.go`, each module's `ports.go`.
 
-## 8. REST and data
+## 8. Where data lives
 
 ```mermaid
 flowchart LR
-  C["Client"] -->|"/api"| H["REST handlers of the four stored modules"]
-  H --> F["Module facades"]
-  F --> account & character & item & pvp
-  account & character & item & pvp --> RP["Repositories: sqlc queries, Store.InTx"]
-  RP --> PG[("Postgres: each module's own tables")]
-  WS["Client, over the WebSocket"] --> social["social: in memory"]
-  WS --> world["world: no tables"]
-  world -->|"saves through"| character
+  subgraph pg ["Postgres: each module's own tables"]
+    ACC[("account: accounts, sessions")]
+    CHR[("character: characters, quests, skills, waypoints, explored map")]
+    ITM[("item: items, wallets, market listings, outfits")]
+    PVP[("pvp: ratings, matches, builds")]
+  end
+  subgraph mem ["Memory only"]
+    WLD["world: positions, mobs, drops on the ground"]
+    SOC["social: parties, invites"]
+  end
+  WLD -->|"checkpoint every 30 s, and on leaving"| CHR
+  WLD -->|"item calls, saved at once"| ITM
 ```
 
-- REST is for what needs no live connection: signing up and in, the character list, settings, the wardrobe, the PvP profile. Everything in play goes over the WebSocket.
-- Failures are rows in one error table that give each a six-digit code; the contract is `server/api/openapi.yaml`, checked for drift.
-- The admin API is a separate listener, private to the network; production keeps it off.
+- A restart loses the parties, the mobs and the drops on the ground. A crash loses up to 30 s of a player's position and progress, the time since their last checkpoint; a clean shutdown checkpoints every player first. Items and gold are never lost, as they are saved by the call that changes them.
+- A checkpoint is also taken when a player leaves, goes through a portal or into a match, and as a paid reset applies; a cave's explored map is saved every 10 s while it changes. Chat lines are only sent, never kept.
 - One migration sequence (goose) for every module. A transaction is opened by the application: `Store.InTx(ctx, fn func(tx Tx) error)`, one flat `Tx` per module.
 
-Code: `server/internal/handler/transport/rest/`, `server/internal/infra/repository/`, `server/internal/infra/migration/`, `server/api/openapi.yaml`.
+Code: `server/internal/infra/repository/`, `server/internal/infra/migration/`, `server/internal/application/world/world/saving.go`, `server/config/config.yaml` (`world.checkpoint_interval`).
 
 ## 9. In-app processes
 
