@@ -141,9 +141,9 @@ flowchart LR
   end
   IN --> S1
   S5 -->|"events, one frame each"| PUSH["Push port"]
-  S2 -.->|"item calls"| WK["Item worker pool"]
-  S5 -.->|"checkpoints, from a saving task"| CH["character module"]
-  S5 -->|"leaving a map"| TR["World.Transfer: the new map's inbox"]
+  tick -.->|"item calls"| WK["Item worker pool"]
+  tick -.->|"checkpoints, from a saving task"| CH["character module"]
+  tick -->|"portals, teleports, matches"| TR["World.Transfer: the new map's inbox"]
 ```
 
 - One goroutine per map or channel owns its state, so there are no locks inside a map. A full inbox answers `map_busy`.
@@ -188,14 +188,14 @@ flowchart LR
   MOD["A module: world, item, pvp, social, account"] -->|"Push(to, event)"| PORT["Its Push port"]
   PORT --> RT["Router: the address book"]
   REG["online: connection registry"] -->|"the only writer"| RT
-  RT -->|"message package encodes"| OB["Outbox: one connection's sending side"]
-  OB --> WR["Connection writer"]
+  RT -->|"the event"| OB["Outbox: one connection's sending side"]
+  OB --> WR["Connection writer: encodes, and makes the world's messages"]
   WR --> SK["Socket"]
   RT -.->|"false: no connection"| MOD
 ```
 
 - The event is the module's own type, so no module knows the wire protocol. `kernel.Address` names a character, a connection, an account or a login session.
-- A refused push means the player is gone; the world's map drops them.
+- The router makes the client message of an item, pvp or social event at once; a world event is made and encoded on the connection's writer, so the map's tick never does. A refused push means the player is gone; the world's map drops them.
 - The outbox holds deliveries back during a join until the Welcome is out, never blocks, and ends the connection once. A world frame is cut for each recipient, its parts encoded once and shared.
 
 Code: `server/internal/infra/push/` (`router.go`, `outbox.go`, `message/`), `server/internal/model/kernel/address.go`, each module's `ports.go`.
@@ -204,13 +204,13 @@ Code: `server/internal/infra/push/` (`router.go`, `outbox.go`, `message/`), `ser
 
 ```mermaid
 flowchart LR
-  C["Client"] -->|"/api"| H["REST handlers, one set per module"]
+  C["Client"] -->|"/api"| H["REST handlers of the four stored modules"]
   H --> F["Module facades"]
   F --> account & character & item & pvp
   account & character & item & pvp --> RP["Repositories: sqlc queries, Store.InTx"]
   RP --> PG[("Postgres: each module's own tables")]
-  F --> social["social: in memory"]
-  F --> world["world: no tables"]
+  WS["Client, over the WebSocket"] --> social["social: in memory"]
+  WS --> world["world: no tables"]
   world -->|"saves through"| character
 ```
 
@@ -249,8 +249,8 @@ flowchart TD
   PR --> HD["app/handlers: message to store update"]
   HD --> ST["state: zustand stores"]
   ST --> FE["features: one folder per window"]
-  ST --> GM["game: world3d draws, systems run each frame"]
-  GM --> SIM["sim: movement rules, prediction"]
+  ST --> GM["game: world3d draws, systems run each frame, prediction"]
+  GM --> SIM["sim: the movement rules"]
   FE -->|"requests"| NET
   GM -->|"inputs"| NET
 ```
