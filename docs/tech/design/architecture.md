@@ -1,50 +1,94 @@
 # Architecture overview
 
-How the repo fits together and how the game runs, in one page. It describes the code on main and keeps to the big shapes; each section ends with where to read more. Why the server is one binary of modules, and not six services, is in [One binary: a modular monolith](../modular-monolith.md) and is not repeated here.
+How the repo fits together and how the game runs, one picture a section. It describes the code on main and keeps to the big shapes. Why the server is one binary of modules, and not six services, is in [One binary: a modular monolith](../modular-monolith.md).
 
-The rule behind the split of work is in [docs/tech/README.md](../README.md): **the client computes, the server validates.** The client works out what is only for display and what it can derive from game data and state it already holds. The server checks every action, and computes whatever grants or changes state.
+The rule behind the split of work is in [docs/tech/README.md](../README.md): **the client computes, the server validates.**
 
-## 1. The parts
+## 1. The whole system
 
-- **The server** is Go, one binary: `server/cmd/finga`. It serves the game's REST API and WebSocket, runs the world, and talks to Postgres. `server/cmd/migrate` is a one-shot job that applies the schema; `server/cmd/tools` holds the developer tools (the bot, the test accounts, the region and map bakers, the test Postgres).
-- **The web client** is in `web/`: React for the windows, Babylon.js for the 3D world, zustand for state, Vite to build. It talks to the server over one WebSocket and a small REST API. The same Protobuf messages (`server/api/proto/client/v1/client.proto`) generate the Go and the TypeScript types.
-- **Postgres** holds accounts, characters, items and PvP ratings. One database, one migration sequence.
-- **Infra** is `infra/`. `docker-compose.yml` runs Postgres, the migration, the game and the web client on one machine. `nginx/` serves the client and passes `/api` and `/ws` to the game, so the browser sees one origin. `obs/` is the observability stack (metrics, logs, traces). `deploy/` is production on AWS behind Cloudflare, and `terraform/` builds that side.
+```mermaid
+flowchart LR
+  B["Browser: React, Babylon.js"] -->|"HTTPS, WSS :443"| CF["Cloudflare: DNS, proxy"]
+  subgraph host ["EC2 host, Docker Compose"]
+    N["nginx: static client"]
+    subgraph game ["game"]
+      PUB["public :8080: /api, /ws"]
+      OPS["ops :9100: healthz, readyz, metrics"]
+      ADM["admin :9200: off in production"]
+    end
+    MIG["migrate: one-shot"]
+    PG[("Postgres")]
+    subgraph obs ["obs stack: off in production"]
+      AL["Alloy: scrapes, tails logs, relays traces"]
+      ST["Mimir, Loki, Tempo"]
+      GR["Grafana"]
+    end
+  end
+  CF -->|"HTTPS :443, Cloudflare IPs only"| N
+  N -->|"HTTP :8080: /api, /ws"| PUB
+  game -->|"SQL :5432"| PG
+  MIG -->|"schema, SQL :5432"| PG
+  AL -->|"scrapes :9100"| OPS
+  game -->|"traces, OTLP gRPC :4317"| AL
+  AL -->|"push"| ST
+  GR -->|"queries"| ST
+```
 
-The game process opens up to three listeners: the public one (`/api`, `/ws`), a private admin API when it is enabled, and an ops one (`/healthz`, `/readyz`, `/metrics`).
+- Locally there is no Cloudflare or TLS: the browser reaches nginx on `:4173`, and the obs stack is its own Compose project (`make up OBS=1`).
+- Production leaves obs off (`COMPOSE_PROFILES` is empty in `prod.env`) and the admin listener off; only nginx's 443 is open, to Cloudflare's addresses.
+- The client and the server share one schema: the Protobuf messages in `server/api/proto/client/v1/client.proto` generate the Go and the TypeScript types.
+- `server/cmd/tools` holds the developer tools: the bot, the test accounts, the region and map bakers, the test Postgres.
 
-Code: `server/cmd/`, `web/`, `infra/README.md`, `server/api/`.
+Code: `infra/docker-compose.yml`, `infra/nginx/finga.conf`, `infra/obs/`, `infra/README.md`, `server/cmd/`, `web/`.
 
-## 2. The server's layers and modules
+## 2. Deploy
 
-The server's code is in `server/internal`, in layers. Each layer owns one kind of thing, and imports point inward. `server/.golangci.yml` (the depguard rules) holds them.
+```mermaid
+flowchart LR
+  TF["Terraform"] -->|"writes secrets"| PS[("SSM Parameter Store")]
+  GHA["GitHub Actions: ci passed on main"] -->|"push images"| ECR[("ECR: images by commit")]
+  GHA -->|"upload infra bundle"| S3[("S3: infra bundle")]
+  GHA -->|"SSM Run Command"| CR["compose-release, on the host"]
+  CR -->|"fetches the bundle"| S3
+  CR --> DS["deploy.sh"]
+  DS -->|"reads secrets"| PS
+  DS -->|"pulls images"| ECR
+  DS --> DC["Docker Compose: stop, up, health checks"]
+```
 
-| Layer | Owns |
-| --- | --- |
-| `model/` | The rules and state of the game, with the shared kernel (`kernel`, `gamedata`, `sim`, `progression`, the map packages). Imports no other layer. |
-| `application/` | Each module's use cases, behind its facade. It declares the ports it needs (its `Store`, its `Push`) and never imports `infra`. |
-| `adapter/` | Where one module calls another: small in-process adapters that serve a module's ports with other modules' facades. |
-| `handler/` | The protocol edge: REST and WebSocket routes, error codes, the wire protocol. A handler calls its own module's facade, never storage. |
-| `infra/` | What implements the ports: `repository` (Postgres through sqlc), `push` (the way out to connections), `metrics`, `migration`. Nothing above imports it. |
-| `startup/` | `wiring` builds every module and connects them, `jobs` adds the background jobs, `process` runs the one process. The only layer that sees everything. |
+- Every image is tagged with the commit and built once; the bundle is `infra/` without Terraform, so the deploy logic always matches its release.
+- `deploy.sh` stops the game first, brings the release up, then waits for Postgres to be healthy and the game's `/readyz` to answer.
+- Terraform builds the instance, the registries, the roles and the Cloudflare side. Nothing secret is in the repo or the images.
 
-Beside them: `pkg/` holds code that knows nothing of the game (the tick loop, the WebSocket library, the database helpers, panic recovery), and `internal/client` is the Go game client that the bot, the test accounts and the end-to-end tests use; no server package imports it.
+Code: `.github/workflows/deploy.yml`, `infra/deploy/` (`README.md` has the rest), `infra/terraform/envs/prod/main.tf`.
 
-The direction: `model` ← `application` ← `adapter` and `handler` ← `startup`, with `infra` implementing application's ports and wired in by `startup`. A module's inner layers are private to it, so another module reaches it only through its facade.
+## 3. The server's layers and modules
 
-| Module | What it does |
-| --- | --- |
-| `account` | Accounts, passwords, login sessions, settings. |
-| `character` | The characters, their quests, skills and checkpoints. |
-| `item` | Items with an append-only history, inventory, equipment, wallet, shops, trade, the marketplace, the wardrobe, enhancement. |
-| `world` | The maps: one actor per map or channel, with movement, combat, mobs, loot, parties' view of the map, and PvP match maps. It has no tables; it saves through `character`. |
-| `social` | Parties, invites and chat. Its store is in memory. |
-| `pvp` | The matchmaking queue, bots, ratings, match history and arena builds. |
-| `online` | The players connected to this server: the registry of connections, the Hello and join, the Welcome, the session check and the drain. It sits above the other modules, which stay peers. |
+```mermaid
+flowchart LR
+  startup["startup: wiring, jobs, process"] --> handler
+  startup --> adapter
+  startup --> infra
+  handler["handler: REST, WebSocket"] --> application
+  adapter["adapter: module to module"] --> application
+  application["application: use cases, ports"] --> model["model: rules, state, kernel"]
+  infra["infra: repository, push, metrics, migration"] -.->|"implements ports"| application
+  pkg["pkg: knows nothing of the game"]
+```
+
+```mermaid
+flowchart TD
+  online["online: connections, Hello, session check"]
+  online --> account & character & item & world & social & pvp
+```
+
+- Imports point inward (`server/.golangci.yml` holds the rules); `application` never imports `infra`. `internal/client`, the Go game client, is imported by no server package.
+- A module's inner layers are private to it: another module reaches it only through its facade.
+- `account`: logins and sessions. `character`: characters, quests, skills, checkpoints. `item`: items, inventory, trade, market. `world`: the maps, with no tables. `social`: parties and chat, in memory. `pvp`: queue, ratings, matches.
 
 Code: `server/.golangci.yml`, `server/internal/application/<module>/`, `server/internal/adapter/`.
 
-## 3. A message's path
+## 4. A message's path
 
 ```mermaid
 flowchart TD
@@ -64,16 +108,9 @@ flowchart TD
   M -->|"then the answer, if the message has a request ID"| O
 ```
 
-The read loop is `handler/transport/ws/connection.go`. It runs on the connection's read goroutine, and only does the cheap checks:
-
-- The first message must be Hello, and only the first. Anything else closes the socket with a kick.
-- Ping is answered there, within its own rate limit.
-- A message type with no route is queued to be refused as not implemented, behind the commands queued before it.
-- A route may name a limit group. The connection keeps a token bucket per group, sized for the world's tick rate; a message over its limit is refused as `rate_limited`.
-
-The rest of the message waits in one of two queues, each run in order on its own goroutine. Every route names its queue; `NewServer` returns an error for one that names none. **Commands** is for most messages. **Actions** (inputs, attacks, skills) start once Hello is answered and never wait behind a command that is waiting on a module. A full queue refuses with `rate_limited`.
-
-The queued message runs through its route's stack (`routes.go`, `chain.go`). The stack is nested calls on one goroutine, not parallel work: each step does its part, calls the next, waits for it, then finishes its own part on the way out.
+- **The read loop** only does the cheap checks: Hello first and only once, Ping answered, an unrouted type refused as not implemented, a token bucket per limit group (over it, `rate_limited`).
+- **Two queues**, each in order on its own goroutine. Every route names its queue. **Actions** (inputs, attacks, skills) never wait behind a command waiting on a module. A full queue refuses with `rate_limited`.
+- **The stack is nested calls on one goroutine, not parallel work.** What runs side by side is the two queues.
 
 ```text
 Measured                 starts the clock, names the command
@@ -85,77 +122,140 @@ Measured                 starts the clock, names the command
 Measured                 counts and times it by the code it ends with
 ```
 
-What runs side by side is the two queues: in order within a queue, in parallel between them. There are two stacks. **Default** is all three steps, and most routes use it. **Hot** drops Traced, and inputs, basic attacks and portal entry use it, since they only queue work. The answer is sent after the stack, exactly when the message carries a request ID: `ok`, the handler's own response, or the failure's code. A panic in a chain becomes an internal-error answer and the connection stays open.
-
-A world command goes through `World.OnMap`, which finds the map the connection's character is on and hands the command to that map's instance. What the server sends beyond the answer (state changes, frames) goes out by push (section 6), not through the answer.
+- Two stacks: **Default** is all three steps; **Hot** drops Traced, for inputs, basic attacks and portal entry.
+- The answer is `ok`, the handler's own response, or the failure's code. A panic becomes an internal-error answer and the connection stays open. Everything else the server sends goes out by push (section 7).
 
 Code: `server/internal/handler/transport/ws/` (`connection.go`, `routes.go`, `chain.go`), `server/internal/handler/<module>/ws.go`, `server/internal/application/world/world/commands.go`.
 
-## 4. Map instances
+## 5. Map instances
 
-Each map, and each channel of a big region, is one instance: one goroutine with an inbox and a fixed tick. The tick rate is 20 Hz (`world.tick_rate_hz`). Nothing else touches the instance's state, so there are no locks inside a map.
+```mermaid
+flowchart LR
+  CMD["Commands: post, or post and wait"] --> IN["Inbox"]
+  subgraph tick ["One tick, 20 Hz"]
+    direction TB
+    S1["read the clock once"] --> S2["drain up to 1,024 messages"]
+    S2 --> S3["move bodies, advance mobs"]
+    S3 --> S4["land effects, settle outcomes and loot"]
+    S4 --> S5["tell each player"]
+  end
+  IN --> S1
+  S5 -->|"events, one frame each"| PUSH["Push port"]
+  S2 -.->|"item calls"| WK["Item worker pool"]
+  S5 -.->|"checkpoints, from a saving task"| CH["character module"]
+  S5 -->|"leaving a map"| TR["World.Transfer: the new map's inbox"]
+```
 
-- **Commands are queued or waited for.** A command is a message posted to the inbox without blocking; a full inbox answers `map_busy`. A command that needs its outcome posts a message carrying a done channel and waits for it, for the caller's context. Inputs and attacks only post.
-- **A tick** (`pkg/tick` calls `Step` every interval) reads the clock once, drains up to 1,024 inbox messages, then moves the bodies, advances the mobs, lands effects, settles outcomes and loot, and tells its players: their HP, quests, the parties, and one frame each of what changed near them.
-- **The tick never waits** on the database or on another module. Item calls go to a worker pool; checkpoints go to the character module from a separate saving task.
-- **Channels.** A region has several channels, picked for a player by free room and by where their party is; in an open region the first never closes, and the rest open as the first fills and close when idle; a place below has no fixed first, and all its channels close once idle.
-- **Moving between maps** is a hand-off. The old map marks the player in transit and `World.Transfer` lands them on the new one, on its own goroutine, so the old tick never waits. A player who cannot land in time is detached, and the server joins them again.
+- One goroutine per map or channel owns its state, so there are no locks inside a map. A full inbox answers `map_busy`.
+- The tick never waits on the database or on another module.
+- A region has several channels, picked by free room and by where the player's party is. A transfer is a hand-off on its own goroutine; a player who cannot land in time is detached and joined again.
 
 Code: `server/internal/application/world/instance/` (`instance.go`), `server/pkg/tick/`, `server/internal/application/world/world/` (`channels.go`, `transfer.go`).
 
-## 5. Sessions
+## 6. Sessions
 
-- **The token.** Logging in (REST) issues a random token and starts a session. The server keeps only its hash. A session ends after 7 days unused, and never lives longer than 30 days from login. Starting a session ends the account's older one, so an account has one session at a time, and tells its connection to leave.
-- **Hello** (the account's WebSocket handler calls `application/online/hello.go`) turns a token into a player on a map. It validates the token, joins the character to the world, builds the Welcome (character, inventory, quests, missed PvP matches), rotates the token and puts the new one in the Welcome, and makes this connection the character's. The newest connection of a character wins; an older one is ended as `logged_in_elsewhere`. The rotation comes last, so a Hello that fails leaves the client's token as it was, and the retired token still works for 60 seconds, so a retried Hello after a lost Welcome succeeds. Reusing it after that revokes the session.
-- **The registry** (`connections.go`) holds the connected players and finds one by connection, account, character or login session. It is the only writer of the push router's address book.
-- **The keeper** (`keeper_check.go`, `keeper_drain.go`) asks the account module every minute whether each login session still holds, and ends those that ended. On a restart its drain refuses new connections, ends open ones with `server_restart`, and waits for them to close.
-- **The client keeps its token in memory only** (`web/src/net/token.ts`), as the single copy. A REST call with a token older than the last Hello would revoke the session.
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant R as REST handler
+  participant O as online
+  participant A as account
+  participant W as world
+  C->>R: login
+  R->>A: start a session, ending the older one
+  R-->>C: token
+  C->>O: Hello with the token, over the WebSocket
+  O->>A: validate the token
+  O->>W: join the character to a map
+  O->>A: rotate the token, last
+  O-->>C: Welcome, with the new token
+  Note over C,O: the connection drops
+  C->>O: Hello with the new token, retried with backoff
+  Note over O: a retired token still works for 60 s
+```
+
+- The server keeps only the token's hash. A session ends after 7 days unused or 30 days from login, and an account has one session at a time.
+- The newest connection of a character wins; an older one ends as `logged_in_elsewhere`. The rotation comes last, so a failed Hello leaves the token as it was; reusing a retired token after the 60 s revokes the session.
+- `online` holds the registry of connections (the push router's only writer) and the keeper: a session check every minute, and on a restart a drain that ends every connection with `server_restart`.
+- The client keeps its token in memory only (`web/src/net/token.ts`).
 
 Code: `server/internal/application/account/sessions.go`, `server/internal/application/online/`.
 
-## 6. Push
+## 7. Push
 
-Every module tells a player the same way: its application declares a `Push(to kernel.Address, event) bool` port, and the wiring fills it from `infra/push`. The event is the module's own type, so no module knows the wire protocol.
+```mermaid
+flowchart LR
+  MOD["A module: world, item, pvp, social, account"] -->|"Push(to, event)"| PORT["Its Push port"]
+  PORT --> RT["Router: the address book"]
+  REG["online: connection registry"] -->|"the only writer"| RT
+  RT -->|"message package encodes"| OB["Outbox: one connection's sending side"]
+  OB --> WR["Connection writer"]
+  WR --> SK["Socket"]
+  RT -.->|"false: no connection"| MOD
+```
 
-- **The address.** `kernel.Address` names a character, a connection, an account or a login session.
-- **The router** is the address book: it finds the connection an address names, under a read lock, and writes the event's message to that connection's outbox. It returns whether a connection was there to hear it. The world's map uses that answer: a refused push means the player is gone, and the map drops them. The registry is the book's only writer, and a closed connection leaves it only after its leave has reached the modules.
-- **The message** package turns each module's events into the client's messages. A world frame is cut for each recipient; its parts are encoded once and shared by everyone who sees them.
-- **The outbox** is one connection's sending side. It holds deliveries back during a join until the Welcome is out, keeps the world's tick numbers growing across a rejoin, never blocks, and ends the connection once. World events are encoded by the connection's writer, not by the map's tick.
+- The event is the module's own type, so no module knows the wire protocol. `kernel.Address` names a character, a connection, an account or a login session.
+- A refused push means the player is gone; the world's map drops them.
+- The outbox holds deliveries back during a join until the Welcome is out, never blocks, and ends the connection once. A world frame is cut for each recipient, its parts encoded once and shared.
 
 Code: `server/internal/infra/push/` (`router.go`, `outbox.go`, `message/`), `server/internal/model/kernel/address.go`, each module's `ports.go`.
 
-## 7. REST
+## 8. REST and data
 
-REST is for what needs no live connection: signing up and in, and reading or saving things outside a map. Everything in play goes over the WebSocket.
+```mermaid
+flowchart LR
+  C["Client"] -->|"/api"| H["REST handlers, one set per module"]
+  H --> F["Module facades"]
+  F --> account & character & item & pvp
+  account & character & item & pvp --> RP["Repositories: sqlc queries, Store.InTx"]
+  RP --> PG[("Postgres: each module's own tables")]
+  F --> social["social: in memory"]
+  F --> world["world: no tables"]
+  world -->|"saves through"| character
+```
 
-- Public, under `/api`: register (`POST /accounts`) and login (`POST /sessions`).
-- With a session: log out (`DELETE /sessions/current`, `DELETE /sessions`), account settings, the character list, create and skill bar, the wardrobe, and the PvP profile, arena build and leaderboard.
-- **The admin API** is a separate listener, private to the network, with the modules' admin routes. The test-account tool writes through it; production keeps it off.
+- REST is for what needs no live connection: signing up and in, the character list, settings, the wardrobe, the PvP profile. Everything in play goes over the WebSocket.
+- Failures are rows in one error table that give each a six-digit code; the contract is `server/api/openapi.yaml`, checked for drift.
+- The admin API is a separate listener, private to the network; production keeps it off.
+- One migration sequence (goose) for every module. A transaction is opened by the application: `Store.InTx(ctx, fn func(tx Tx) error)`, one flat `Tx` per module.
 
-Each module's handler adds its routes (`http_rest.go`). Its failures are rows in one error table (`handler/transport/errors.go`) that give each a six-digit code and a name, and a REST module adds a status table (`rest/status.go`) that gives a code its HTTP status; a client-caused failure with no row answers 409. The contract is `server/api/openapi.yaml`, checked by a test for drift.
+Code: `server/internal/handler/transport/rest/`, `server/internal/infra/repository/`, `server/internal/infra/migration/`, `server/api/openapi.yaml`.
 
-Code: `server/internal/handler/transport/rest/`, `server/internal/handler/<module>/http_*.go`, `server/api/openapi.yaml`.
+## 9. The process
 
-## 8. Data and process
+```mermaid
+flowchart LR
+  MAIN["main"] --> WIRE["wiring: builds the modules"]
+  WIRE --> PROC["process: listeners and tasks"]
+  PROC --> VITAL["Vital tasks: map ticks, saves, item workers"]
+  PROC --> REST["Restartable tasks: jobs"]
+  VITAL -->|"one fails"| DOWN["Process shuts down, Compose restarts it"]
+  REST -->|"one fails"| BACK["Restarts with backoff"]
+  SIG["SIGTERM"] --> S1["readiness drops"] --> S2["drain: players kicked, server_restart"] --> S3["listeners stop"] --> S4["tasks stop"]
+```
 
-- **Postgres per module.** `account`, `character`, `item` and `pvp` each have a repository in `infra/repository/<module>`: hand-written queries in `queries/` that sqlc turns into Go, over one module's tables only. `social` keeps its parties in memory, and `world` has no tables. The migrations (goose, one sequence for every module) are embedded in `infra/migration`. A transaction is opened by the application: `Store.InTx(ctx, fn func(tx Tx) error)`, with one flat `Tx` per module.
-- **Wiring** (`startup/wiring`) builds the modules in the order they call each other, gives each its Store, ports and observer, and connects the adapters.
-- **The process** (`startup/process`) runs everything the game starts: the listeners and the tasks. A **vital** task owns live game state (the maps' ticks, the saves, the item-call workers); if it fails, the process shuts down and Compose restarts it. A **restartable** task keeps no live state of its own and restarts with backoff. A panic is recovered where the work came in and counted.
-- **Background jobs** (`startup/jobs`) add each module's tasks: retention sweeps, the market's expiry, the pvp matcher, the keeper's session check. Most run a step on a timer with `runEvery`.
-- **Shutdown** on SIGTERM or SIGINT: readiness drops, the drain steps run (the keeper kicks every player with `server_restart`), the listeners stop, then the tasks. The client reconnects to the new process.
+- A panic is recovered where the work came in and counted.
+- The jobs (`startup/jobs`) are each module's timers: retention sweeps, the market's expiry, the pvp matcher, the session check.
+- The client reconnects to the new process.
 
-Code: `server/internal/infra/repository/`, `server/internal/infra/migration/`, `server/sqlc.yaml`, `server/internal/startup/`, `server/cmd/finga/main.go`.
+Code: `server/internal/startup/`, `server/cmd/finga/main.go`.
 
-## 9. The client
+## 10. The client
 
-The client follows the rule from the top: it computes what it can, and the server decides.
+```mermaid
+flowchart TD
+  SRV["Server"] <-->|"WebSocket, REST"| NET["net: socket, rest, token"]
+  NET --> PR["protocol: codec, expand"]
+  PR --> HD["app/handlers: message to store update"]
+  HD --> ST["state: zustand stores"]
+  ST --> FE["features: one folder per window"]
+  ST --> GM["game: world3d draws, systems run each frame"]
+  GM --> SIM["sim: movement rules, prediction"]
+  FE -->|"requests"| NET
+  GM -->|"inputs"| NET
+```
 
-- `web/src/net`: `socket.ts` (the WebSocket: Hello, requests with ids, reconnect with backoff, the idempotency keys), `rest.ts` and `token.ts`. It knows no store and no game.
-- `web/src/protocol`: the generated message types, the codec, and `expand.ts`, which turns a frame's steps back into whole views.
-- `web/src/sim`: the movement rules in TypeScript, op for op with `server/internal/model/sim`, pinned by shared test vectors. The player's body is stepped ahead of the world on it (`game/systems/prediction.ts`) and set right from each frame's state for its last input.
-- `web/src/game`: the world. `world3d` draws it (Babylon.js: terrain, figures, effects), and `systems` run each frame.
-- `web/src/state`: zustand stores, one per concern (inventory, party, pvp, character and so on).
-- `web/src/app`: the wiring. `handlers/` turn each server message into store updates, and the windows and the game mount sit here.
-- `web/src/features`: the UI, a folder per window (inventory, skills, market, party, pvp, quests and the rest).
+- `net` knows no store and no game. `protocol` holds the generated types and `expand.ts`, which turns a frame's steps back into whole views.
+- `sim` is the movement rules in TypeScript, op for op with `server/internal/model/sim`, pinned by shared test vectors. The player's body is stepped ahead of the world on it and set right from each frame.
 
-Code: `web/src/net/`, `web/src/sim/`, `web/src/game/`, `web/src/state/`, `web/src/app/`, `web/src/features/`.
+Code: `web/src/net/`, `web/src/protocol/`, `web/src/sim/`, `web/src/game/`, `web/src/state/`, `web/src/app/`, `web/src/features/`.
