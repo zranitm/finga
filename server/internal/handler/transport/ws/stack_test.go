@@ -4149,21 +4149,18 @@ func TestTheWardrobesCommands(t *testing.T) {
 	})
 }
 
-// The shop's commands go to the world, which checks the shopkeeper and answers once the player has the slots and the gold: ShopOpen answers with the stock and the buy-back list, and a refusal reaches the player as its code.
+// The shop's commands go to the economy module, which asks the world for the shopkeeper and the item module for the rest, and answers once the player has the slots and the gold: ShopOpen answers with the stock and the buy-back list, and a refusal reaches the player as its code.
 func TestTheShopsCommands(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		sale := world.ShopSale{
+		sale := item.Sale{
 			ID:       uuidv7.New(),
 			Template: "wooden_sword",
 			Quantity: 1,
 			Price:    56,
 			Stats:    &progression.ItemStats{PhysicalAttack: 11},
 		}
-		h := newHarness(t)
-		h.world.opened = world.ShopOpened{
-			Shop:  world.Shop{Items: []world.ShopItem{{Template: "red_potion", Price: 30}}},
-			Sales: []world.ShopSale{sale},
-		}
+		items := &fakeItems{sales: []item.Sale{sale}, wallet: &item.Wallet{Balance: 410, Delta: -90, Revision: 41}}
+		h := newHarness(t, func(d *deps) { d.Items = items })
 		c := h.dial(t)
 		c.hello(tokenAlice, aylaID)
 		c.expect("Welcome")
@@ -4180,58 +4177,82 @@ func TestTheShopsCommands(t *testing.T) {
 				b[0].GetStats().GetPhysicalAttack() != 11 {
 				t.Fatalf("the buy-back list %+v", b)
 			}
+			if n := h.world.nears; len(n) != 1 || n[0].npc != "willowbrook_shopkeeper" ||
+				n[0].role != world.Shopkeeper ||
+				n[0].p.Character != aylaID {
+				t.Fatalf("the world was asked %+v", n)
+			}
 		})
-		part(t, "a buy, a sale and a buy-back go to the world as sent, under their keys", func() {
-			item2 := kernel.NewItemID()
-			for i, m := range []proto.Message{
-				&clientv1.ShopBuy{IdempotencyKey: "k-1", NpcId: "willowbrook_shopkeeper", Template: "red_potion", Quantity: 3},
-				&clientv1.ShopSell{IdempotencyKey: "k-2", NpcId: "willowbrook_shopkeeper", ItemIds: []string{item2.String()}},
-				&clientv1.ShopBuyBack{IdempotencyKey: "k-3", NpcId: "willowbrook_shopkeeper", SaleId: sale.ID.String()},
-			} {
-				time.Sleep(time.Second) // under the inventory limit
-				c.send(wsconn.Message{ReqID: "b-" + strconv.Itoa(i), Data: m})
-				if r := c.expect("Response").Data.(*clientv1.Response); !r.GetOk() {
-					t.Fatalf("%T: %+v", m, r)
+		part(
+			t,
+			"a buy, a sale and a buy-back go to the item module as sent, under their keys, and tell the player the gold under the shop's cause",
+			func() {
+				item2 := kernel.NewItemID()
+				for i, m := range []proto.Message{
+					&clientv1.ShopBuy{IdempotencyKey: "k-1", NpcId: "willowbrook_shopkeeper", Template: "red_potion", Quantity: 3},
+					&clientv1.ShopSell{IdempotencyKey: "k-2", NpcId: "willowbrook_shopkeeper", ItemIds: []string{item2.String()}},
+					&clientv1.ShopBuyBack{IdempotencyKey: "k-3", NpcId: "willowbrook_shopkeeper", SaleId: sale.ID.String()},
+				} {
+					time.Sleep(time.Second) // under the inventory limit
+					c.send(wsconn.Message{ReqID: "b-" + strconv.Itoa(i), Data: m})
+					got := c.expectEach("Response", "WalletChanged")
+					if r := got["Response"].Data.(*clientv1.Response); !r.GetOk() {
+						t.Fatalf("%T: %+v", m, r)
+					}
+					if w := got["WalletChanged"].Data.(*clientv1.WalletChanged); w.GetGold() != 410 ||
+						w.GetDelta() != -90 ||
+						w.GetCause() != "shop" ||
+						w.GetRevision() != 41 {
+						t.Fatalf("%T told the gold %+v", m, w)
+					}
 				}
-			}
-			calls := h.world.shopCalls[1:]
-			if len(calls) != 3 || calls[0].method != "ShopBuy" || calls[0].template != "red_potion" ||
-				calls[0].quantity != 3 ||
-				calls[0].key != "k-1" ||
-				calls[1].method != "ShopSell" ||
-				len(calls[1].items) != 1 ||
-				calls[1].items[0] != item2 ||
-				calls[2].method != "ShopBuyBack" ||
-				calls[2].sale != sale.ID {
-				t.Fatalf("the world got %+v", calls)
-			}
-		})
-		part(t, "the world's refusal reaches the player as its code, for each command", func() {
-			h.world.mu.Lock()
-			h.world.shopErr = kernel.ErrNpcOutOfReach
-			h.world.mu.Unlock()
-			for i, m := range []proto.Message{
-				&clientv1.ShopOpen{NpcId: "willowbrook_shopkeeper"},
-				&clientv1.ShopBuy{IdempotencyKey: "k-4", NpcId: "willowbrook_shopkeeper", Template: "red_potion", Quantity: 1},
-				&clientv1.ShopSell{IdempotencyKey: "k-5", NpcId: "willowbrook_shopkeeper", ItemIds: []string{kernel.NewItemID().String()}},
-				&clientv1.ShopBuyBack{IdempotencyKey: "k-6", NpcId: "willowbrook_shopkeeper", SaleId: sale.ID.String()},
-			} {
-				time.Sleep(time.Second)
-				c.send(wsconn.Message{ReqID: "o-" + strconv.Itoa(i), Data: m})
-				r := c.expect("Response").Data.(*clientv1.Response)
-				if r.GetOk() || r.GetCode() != int32(transporttest.Public(kernel.ErrNpcOutOfReach).Code) {
-					t.Fatalf("%T out of reach: %+v", m, r)
+				items.mu.Lock()
+				defer items.mu.Unlock()
+				buy, sell, back := items.shopBuys, items.shopSells, items.buyBacks
+				if len(buy) != 1 || buy[0].req.TemplateID != "red_potion" || buy[0].req.Quantity != 3 ||
+					buy[0].req.Key != "k-1" || buy[0].actor.Character != aylaID ||
+					len(
+						sell,
+					) != 1 || sell[0].req.Key != "k-2" || len(sell[0].req.ItemIDs) != 1 || sell[0].req.ItemIDs[0] != item2 ||
+					len(back) != 1 || back[0].req.Sale != sale.ID || back[0].req.Key != "k-3" {
+					t.Fatalf("the item module got %+v %+v %+v", buy, sell, back)
 				}
-			}
-		})
+			},
+		)
+		part(
+			t,
+			"the world's refusal reaches the player as its code, for each command, and no call reaches the item module",
+			func() {
+				h.world.mu.Lock()
+				h.world.nearErr = kernel.ErrNpcOutOfReach
+				h.world.mu.Unlock()
+				before := len(items.shops)
+				for i, m := range []proto.Message{
+					&clientv1.ShopOpen{NpcId: "willowbrook_shopkeeper"},
+					&clientv1.ShopBuy{IdempotencyKey: "k-4", NpcId: "willowbrook_shopkeeper", Template: "red_potion", Quantity: 1},
+					&clientv1.ShopSell{IdempotencyKey: "k-5", NpcId: "willowbrook_shopkeeper", ItemIds: []string{kernel.NewItemID().String()}},
+					&clientv1.ShopBuyBack{IdempotencyKey: "k-6", NpcId: "willowbrook_shopkeeper", SaleId: sale.ID.String()},
+				} {
+					time.Sleep(time.Second)
+					c.send(wsconn.Message{ReqID: "o-" + strconv.Itoa(i), Data: m})
+					r := c.expect("Response").Data.(*clientv1.Response)
+					if r.GetOk() || r.GetCode() != int32(transporttest.Public(kernel.ErrNpcOutOfReach).Code) {
+						t.Fatalf("%T out of reach: %+v", m, r)
+					}
+				}
+				if len(items.shops) != before {
+					t.Fatalf("the item module heard of %v", items.shops[before:])
+				}
+			},
+		)
 	})
 }
 
-// The marketplace's commands go to the world, which checks the broker and answers once the player has the slots and the gold: a browse and the seller's own list answer with every listing's fields, and a refusal reaches the player as its code.
+// The marketplace's commands go to the economy module, which asks the world for the broker and the item module for the rest: a browse and the seller's own list answer with every listing's fields, and a refusal reaches the player as its code.
 func TestTheMarketsCommands(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		now := time.Now()
-		listing := world.Listing{
+		listing := item.Listing{
 			ID:       uuidv7.New(),
 			Seller:   kernel.NewCharacterID(),
 			Template: "iron_sword",
@@ -4243,12 +4264,12 @@ func TestTheMarketsCommands(t *testing.T) {
 			Expires:  now.Add(time.Hour),
 			Fee:      0,
 		}
-		h := newHarness(t)
-		h.world.listings = []world.Listing{listing}
-		h.world.mine = world.MarketMine{
-			Listings: []world.Listing{listing},
-			Waiting:  []world.WaitingItem{{Item: kernel.NewItemID(), Template: "slime_gel", Quantity: 3}},
+		items := &fakeItems{
+			listings: []item.Listing{listing},
+			waiting:  []item.Item{{ID: kernel.NewItemID(), TemplateID: "slime_gel", Quantity: 3}},
+			wallet:   &item.Wallet{Balance: 600, Delta: -400, Revision: 52},
 		}
+		h := newHarness(t, func(d *deps) { d.Items = items })
 		c := h.dial(t)
 		c.hello(tokenAlice, aylaID)
 		c.expect("Welcome")
@@ -4278,14 +4299,17 @@ func TestTheMarketsCommands(t *testing.T) {
 				l[0].GetSellerId() != listing.Seller.String() {
 				t.Fatalf("the browse: %+v", r)
 			}
-			got := h.world.shopCalls[0].search
+			got := items.searches[0]
 			if got.Name != "sword" || got.MinLevel != 3 || got.MaxPrice != 500 || got.Stat != "physical_attack" ||
 				got.MinStat != 5 ||
 				got.Sort != "price" ||
 				got.Page != 2 ||
 				len(got.Kinds) != 1 ||
 				got.Kinds[0] != "weapon" {
-				t.Fatalf("the world was asked %+v", got)
+				t.Fatalf("the item module was asked %+v", got)
+			}
+			if n := h.world.nears; len(n) != 1 || n[0].npc != "willowbrook_broker" || n[0].role != world.Broker {
+				t.Fatalf("the world was asked %+v", n)
 			}
 		})
 		part(t, "MarketMine answers with the player's listings and what waits at Collect", func() {
@@ -4298,37 +4322,44 @@ func TestTheMarketsCommands(t *testing.T) {
 				t.Fatalf("the seller's own: %+v", r)
 			}
 		})
-		part(t, "a listing, an unlisting, a buy and a collect go to the world as sent, under their keys", func() {
-			item := kernel.NewItemID()
-			for i, m := range []proto.Message{
-				&clientv1.MarketList{IdempotencyKey: "k-1", NpcId: "willowbrook_broker", ItemId: item.String(), Quantity: 2, Price: 90},
-				&clientv1.MarketUnlist{IdempotencyKey: "k-2", NpcId: "willowbrook_broker", ListingId: listing.ID.String()},
-				&clientv1.MarketBuy{IdempotencyKey: "k-3", NpcId: "willowbrook_broker", ListingId: listing.ID.String()},
-				&clientv1.MarketCollect{IdempotencyKey: "k-4", NpcId: "willowbrook_broker"},
-			} {
-				time.Sleep(time.Second) // under the inventory limit
-				c.send(wsconn.Message{ReqID: "c-" + strconv.Itoa(i), Data: m})
-				if r := c.expect("Response").Data.(*clientv1.Response); !r.GetOk() {
-					t.Fatalf("%T: %+v", m, r)
+		part(
+			t,
+			"a listing, an unlisting, a buy and a collect go to the item module as sent, under their keys, and tell the gold under the market's cause",
+			func() {
+				itemID := kernel.NewItemID()
+				for i, m := range []proto.Message{
+					&clientv1.MarketList{IdempotencyKey: "k-1", NpcId: "willowbrook_broker", ItemId: itemID.String(), Quantity: 2, Price: 90},
+					&clientv1.MarketUnlist{IdempotencyKey: "k-2", NpcId: "willowbrook_broker", ListingId: listing.ID.String()},
+					&clientv1.MarketBuy{IdempotencyKey: "k-3", NpcId: "willowbrook_broker", ListingId: listing.ID.String()},
+					&clientv1.MarketCollect{IdempotencyKey: "k-4", NpcId: "willowbrook_broker"},
+				} {
+					time.Sleep(time.Second) // under the inventory limit
+					c.send(wsconn.Message{ReqID: "c-" + strconv.Itoa(i), Data: m})
+					got := c.expectEach("Response", "WalletChanged")
+					if r := got["Response"].Data.(*clientv1.Response); !r.GetOk() {
+						t.Fatalf("%T: %+v", m, r)
+					}
+					if w := got["WalletChanged"].Data.(*clientv1.WalletChanged); w.GetCause() != "market" ||
+						w.GetRevision() != 52 {
+						t.Fatalf("%T told the gold %+v", m, w)
+					}
 				}
-			}
-			calls := h.world.shopCalls[2:]
-			if len(calls) != 4 || calls[0].method != "MarketList" || calls[0].item != item || calls[0].quantity != 2 ||
-				calls[0].price != 90 ||
-				calls[0].key != "k-1" ||
-				calls[1].method != "MarketUnlist" ||
-				calls[1].listing != listing.ID ||
-				calls[2].method != "MarketBuy" ||
-				calls[2].listing != listing.ID ||
-				calls[3].method != "MarketCollect" ||
-				calls[3].key != "k-4" {
-				t.Fatalf("the world got %+v", calls)
-			}
-		})
+				items.mu.Lock()
+				defer items.mu.Unlock()
+				l, u, b, co := items.lists, items.unlists, items.marketBuys, items.collects
+				if len(l) != 1 || l[0].req.ItemID != itemID || l[0].req.Quantity != 2 || l[0].req.Price != 90 ||
+					l[0].req.Key != "k-1" ||
+					len(u) != 1 || u[0].req.Listing != listing.ID ||
+					len(b) != 1 || b[0].req.Listing != listing.ID ||
+					len(co) != 1 || co[0].req.Key != "k-4" {
+					t.Fatalf("the item module got %+v %+v %+v %+v", l, u, b, co)
+				}
+			},
+		)
 		part(t, "a refusal reaches the player as its code, a bad listing ID as LISTING_GONE", func() {
-			h.world.mu.Lock()
-			h.world.shopErr = kernel.ErrListingGone
-			h.world.mu.Unlock()
+			items.mu.Lock()
+			items.err = kernel.ErrListingGone
+			items.mu.Unlock()
 			time.Sleep(time.Second)
 			c.send(
 				wsconn.Message{

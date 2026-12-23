@@ -38,8 +38,6 @@ func World(cache *Cache, event any) (any, error) {
 		return walletChanged(e), nil
 	case world.Enhanced:
 		return enhanced(e), nil
-	case world.MarketSold:
-		return marketSold(e), nil
 	case world.Loot:
 		return loot(e), nil
 	case world.PiecesAdded:

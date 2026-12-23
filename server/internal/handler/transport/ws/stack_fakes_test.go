@@ -14,7 +14,6 @@ import (
 
 	"finga/internal/infra/push/message"
 
-	"github.com/google/uuid"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"go.opentelemetry.io/otel/trace"
 
@@ -206,14 +205,11 @@ type fakeWorld struct {
 	timers     []skillTimer           // the skill timers Join reports
 	questCalls []questCall            // Talk, AcceptQuest, AbandonQuest and HandInQuest
 	questErr   error                  // the four fail with it
-	opened     world.ShopOpened       // what ShopOpen answers with
-	shopErr    error                  // every shop command fails with it
-	shopCalls  []shopCall
-	listings   []world.Listing  // what MarketSearch answers with
-	mine       world.MarketMine // what MarketMine answers with
-	calls      []string         // commands in arrival order
-	traceIDs   []string         // each Join's and SwitchChannel's, in arrival order
-	joinGate   chan struct{}    // set: a join reports on joining, then waits for the gate to close
+	nearErr    error                  // every check at an NPC fails with it
+	nears      []nearCall
+	calls      []string      // commands in arrival order
+	traceIDs   []string      // each Join's and SwitchChannel's, in arrival order
+	joinGate   chan struct{} // set: a join reports on joining, then waits for the gate to close
 	joining    chan struct{}
 	block      chan struct{} // when set, Attack and TakeLoot wait for it (or their context)
 	blocked    chan error    // they report here that they're waiting, then why they stopped
@@ -782,93 +778,19 @@ func (f *fakeWorld) Forfeit(_ context.Context, p world.Presence) error {
 	return f.forfeitErr
 }
 
-func (f *fakeWorld) ShopOpen(_ context.Context, p world.Presence, npc string) (world.ShopOpened, error) {
+func (f *fakeWorld) Near(_ context.Context, p world.Presence, npc string, role world.NpcRole) error {
 	f.ops.Add(1)
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.shopCalls = append(f.shopCalls, shopCall{method: "ShopOpen", p: p, npc: npc})
-	return f.opened, f.shopErr
+	f.nears = append(f.nears, nearCall{p: p, npc: npc, role: role})
+	return f.nearErr
 }
 
-func (f *fakeWorld) ShopBuy(_ context.Context, p world.Presence, npc, key, template string, quantity int) error {
-	return f.shopCall(shopCall{method: "ShopBuy", p: p, npc: npc, key: key, template: template, quantity: quantity})
-}
-
-func (f *fakeWorld) ShopSell(_ context.Context, p world.Presence, npc, key string, items []kernel.ItemID) error {
-	return f.shopCall(shopCall{method: "ShopSell", p: p, npc: npc, key: key, items: items})
-}
-
-func (f *fakeWorld) ShopBuyBack(_ context.Context, p world.Presence, npc, key string, sale uuid.UUID) error {
-	return f.shopCall(shopCall{method: "ShopBuyBack", p: p, npc: npc, key: key, sale: sale})
-}
-
-func (f *fakeWorld) MarketSearch(
-	_ context.Context,
-	p world.Presence,
-	npc string,
-	s world.MarketSearch,
-) ([]world.Listing, error) {
-	f.ops.Add(1)
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.shopCalls = append(f.shopCalls, shopCall{method: "MarketSearch", p: p, npc: npc, search: s})
-	return f.listings, f.shopErr
-}
-
-func (f *fakeWorld) MarketMine(_ context.Context, p world.Presence, npc string) (world.MarketMine, error) {
-	f.ops.Add(1)
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.shopCalls = append(f.shopCalls, shopCall{method: "MarketMine", p: p, npc: npc})
-	return f.mine, f.shopErr
-}
-
-func (f *fakeWorld) MarketList(
-	_ context.Context,
-	p world.Presence,
-	npc, key string,
-	item kernel.ItemID,
-	quantity int,
-	price int64,
-) error {
-	return f.shopCall(
-		shopCall{method: "MarketList", p: p, npc: npc, key: key, item: item, quantity: quantity, price: price},
-	)
-}
-
-func (f *fakeWorld) MarketUnlist(_ context.Context, p world.Presence, npc, key string, listing uuid.UUID) error {
-	return f.shopCall(shopCall{method: "MarketUnlist", p: p, npc: npc, key: key, listing: listing})
-}
-
-func (f *fakeWorld) MarketBuy(_ context.Context, p world.Presence, npc, key string, listing uuid.UUID) error {
-	return f.shopCall(shopCall{method: "MarketBuy", p: p, npc: npc, key: key, listing: listing})
-}
-
-func (f *fakeWorld) MarketCollect(_ context.Context, p world.Presence, npc, key string) error {
-	return f.shopCall(shopCall{method: "MarketCollect", p: p, npc: npc, key: key})
-}
-
-func (f *fakeWorld) shopCall(c shopCall) error {
-	f.ops.Add(1)
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.shopCalls = append(f.shopCalls, c)
-	return f.shopErr
-}
-
-// shopCall is a shop command as the world got it.
-type shopCall struct {
-	method   string
-	p        world.Presence
-	npc, key string
-	template string
-	quantity int
-	items    []kernel.ItemID
-	sale     uuid.UUID
-	price    int64
-	listing  uuid.UUID
-	item     kernel.ItemID
-	search   world.MarketSearch
+// nearCall is a check at an NPC as the world got it.
+type nearCall struct {
+	p    world.Presence
+	npc  string
+	role world.NpcRole
 }
 
 func (f *fakeWorld) questCall(c questCall) error {
@@ -1022,6 +944,19 @@ type fakeItems struct {
 	discards    []itemCall[item.DiscardRequest]
 	discardMany []itemCall[item.DiscardManyRequest]
 	wardrobe    []itemCall[item.WardrobeRequest]
+	shops       []string // each shop or market command, by name, in arrival order
+	shopBuys    []itemCall[item.ShopBuyRequest]
+	shopSells   []itemCall[item.ShopSellRequest]
+	buyBacks    []itemCall[item.BuyBackRequest]
+	lists       []itemCall[item.ListRequest]
+	unlists     []itemCall[item.UnlistRequest]
+	marketBuys  []itemCall[item.MarketBuyRequest]
+	collects    []itemCall[item.CollectRequest]
+	searches    []item.SearchRequest
+	sales       []item.Sale
+	listings    []item.Listing
+	waiting     []item.Item
+	wallet      *item.Wallet // the gold every shop or market command moved
 	changed     []item.Slot
 	piece       string // the piece a wardrobe add makes
 	revision    uint64 // every answer's
@@ -1102,6 +1037,103 @@ func (f *fakeItems) AddToWardrobe(ctx context.Context, a item.Actor, r item.Ward
 		) // as the module tells the character of the piece it added
 	}
 	return res, err
+}
+
+// shopped is a shop or market command's answer, the caller holding mu: what it changed, then the gold, told to the character as the module does, the market's cause for a market command.
+func (f *fakeItems) shopped(ctx context.Context, name string, a item.Actor, cause string) (item.Result, error) {
+	f.ops.Add(1)
+	f.shops = append(f.shops, name)
+	res, err := f.result(ctx)
+	if err != nil {
+		return res, err
+	}
+	res.Wallet = f.wallet
+	f.told(a, res)
+	if w := f.wallet; w != nil {
+		f.out.Push(
+			kernel.ToCharacter(a.Character),
+			item.WalletChanged{Balance: w.Balance, Delta: w.Delta, Cause: cause, Revision: w.Revision},
+		)
+	}
+	return res, nil
+}
+
+func (f *fakeItems) ShopBuy(ctx context.Context, a item.Actor, r item.ShopBuyRequest) (item.Result, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.shopBuys = append(f.shopBuys, itemCall[item.ShopBuyRequest]{a, r})
+	return f.shopped(ctx, "ShopBuy", a, "shop")
+}
+
+func (f *fakeItems) ShopSell(ctx context.Context, a item.Actor, r item.ShopSellRequest) (item.Result, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.shopSells = append(f.shopSells, itemCall[item.ShopSellRequest]{a, r})
+	return f.shopped(ctx, "ShopSell", a, "shop")
+}
+
+func (f *fakeItems) BuyBack(ctx context.Context, a item.Actor, r item.BuyBackRequest) (item.Result, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.buyBacks = append(f.buyBacks, itemCall[item.BuyBackRequest]{a, r})
+	return f.shopped(ctx, "BuyBack", a, "shop")
+}
+
+func (f *fakeItems) MarketList(ctx context.Context, a item.Actor, r item.ListRequest) (item.Result, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.lists = append(f.lists, itemCall[item.ListRequest]{a, r})
+	return f.shopped(ctx, "MarketList", a, "market")
+}
+
+func (f *fakeItems) MarketUnlist(ctx context.Context, a item.Actor, r item.UnlistRequest) (item.Result, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.unlists = append(f.unlists, itemCall[item.UnlistRequest]{a, r})
+	return f.shopped(ctx, "MarketUnlist", a, "market")
+}
+
+func (f *fakeItems) MarketBuy(ctx context.Context, a item.Actor, r item.MarketBuyRequest) (item.Result, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.marketBuys = append(f.marketBuys, itemCall[item.MarketBuyRequest]{a, r})
+	return f.shopped(ctx, "MarketBuy", a, "market")
+}
+
+func (f *fakeItems) MarketCollect(ctx context.Context, a item.Actor, r item.CollectRequest) (item.Result, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.collects = append(f.collects, itemCall[item.CollectRequest]{a, r})
+	return f.shopped(ctx, "MarketCollect", a, "market")
+}
+
+func (f *fakeItems) Sales(_ context.Context, _ kernel.CharacterID) ([]item.Sale, error) {
+	f.ops.Add(1)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.sales, f.err
+}
+
+func (f *fakeItems) MarketSearch(_ context.Context, s item.SearchRequest) ([]item.Listing, error) {
+	f.ops.Add(1)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.searches = append(f.searches, s)
+	return f.listings, f.err
+}
+
+func (f *fakeItems) MarketMine(_ context.Context, _ kernel.CharacterID) ([]item.Listing, error) {
+	f.ops.Add(1)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.listings, f.err
+}
+
+func (f *fakeItems) MarketWaiting(_ context.Context, _ kernel.CharacterID) ([]item.Item, error) {
+	f.ops.Add(1)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.waiting, f.err
 }
 
 func (f *fakeItems) ClearBuyBack(context.Context, kernel.CharacterID) error {

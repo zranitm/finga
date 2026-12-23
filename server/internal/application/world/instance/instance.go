@@ -48,10 +48,8 @@ type Services struct {
 	Feats     Feats
 	Looks     Looks
 	Potions   Potions
-	Shopping  Shopping
 	Trading   Trading
 	Holds     *holds.Holds // the items open trades hold; nil holds none
-	Notify    Notifier     // tells a player on another map of a sale of their listing; nil tells no one
 	ItemCalls *itemcalls.Pool
 	Traces    trace.TracerProvider // starts each grant call's trace
 }

@@ -199,6 +199,12 @@ type TradeGiver struct {
 	Gold      int64
 }
 
+// ShopResult is what a trade changed for a side: the inventory's slots, and the gold the swap moved.
+type ShopResult struct {
+	Items  Inventory
+	Wallet *Wallet
+}
+
 // Traded is what the swap changed for each side, in the trade's side order.
 type Traded struct {
 	Sides [2]ShopResult

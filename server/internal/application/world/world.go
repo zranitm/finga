@@ -10,7 +10,6 @@ import (
 	"slices"
 	"time"
 
-	"github.com/google/uuid"
 	"go.opentelemetry.io/otel/trace"
 
 	"finga/config"
@@ -51,7 +50,6 @@ type Ports struct {
 		instance.Feats
 		instance.Looks
 		instance.Potions
-		instance.Shopping
 		instance.Trading
 		game.HandedIns
 		game.Wardrobe
@@ -116,7 +114,6 @@ func New(
 		Feats:      equipment,
 		Looks:      equipment,
 		Potions:    equipment,
-		Shopping:   equipment,
 		Trading:    equipment,
 		Holds:      held,
 		HandedIns:  equipment,
@@ -390,10 +387,10 @@ func (m *Module) Talk(ctx context.Context, p Presence, npc string) error {
 	})
 }
 
-// ShopOpen is the shop of an NPC within reach and what the character may buy back; model.ErrNpcOutOfReach when it stands too far or keeps none.
-func (m *Module) ShopOpen(ctx context.Context, p Presence, npc string) (model.ShopOpened, error) {
-	return m.runFor(ctx, p, func(ctx context.Context, i *instance.Instance) (model.ShopOpened, error) {
-		return i.ShopOpen(ctx, p.Character, p.Conn, npc)
+// Near is nil when the character is alive on its map and within reach of an NPC of the role, which no other command at the NPC asks again; model.ErrNpcOutOfReach when the NPC stands too far, is on another map or is none, and kernel.ErrCharacterDead for the dead.
+func (m *Module) Near(ctx context.Context, p Presence, npc string, role NpcRole) error {
+	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
+		return i.Near(ctx, p.Character, p.Conn, npc, role)
 	})
 }
 
@@ -409,76 +406,6 @@ func (m *Module) Trade(ctx context.Context, p Presence, act model.TradeAct) erro
 // Held is whether the character offered any of the items in an open trade, which they may not touch until it ends.
 func (m *Module) Held(character kernel.CharacterID, items ...kernel.ItemID) bool {
 	return m.holds.Any(character, items...)
-}
-
-// ShopBuy buys a count of one of the NPC's items, and answers once the character has the items and its gold; an item the NPC doesn't sell is model.ErrNotInStock.
-func (m *Module) ShopBuy(ctx context.Context, p Presence, npc, key, template string, quantity int) error {
-	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
-		return i.ShopBuy(ctx, p.Character, p.Conn, npc, key, template, quantity)
-	})
-}
-
-// ShopSell sells whole items to the NPC for a share of their price.
-func (m *Module) ShopSell(ctx context.Context, p Presence, npc, key string, items []kernel.ItemID) error {
-	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
-		return i.ShopSell(ctx, p.Character, p.Conn, npc, key, items)
-	})
-}
-
-// ShopBuyBack takes back an item the character sold, for what the shop paid.
-func (m *Module) ShopBuyBack(ctx context.Context, p Presence, npc, key string, sale uuid.UUID) error {
-	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
-		return i.ShopBuyBack(ctx, p.Character, p.Conn, npc, key, sale)
-	})
-}
-
-// MarketSearch is a page of the marketplace's listings, asked of a broker within reach; model.ErrNpcOutOfReach when the NPC stands too far or is no broker.
-func (m *Module) MarketSearch(ctx context.Context, p Presence, npc string, s MarketSearch) ([]Listing, error) {
-	return m.runFor(ctx, p, func(ctx context.Context, i *instance.Instance) ([]Listing, error) {
-		return i.MarketSearch(ctx, p.Character, p.Conn, npc, s)
-	})
-}
-
-// MarketMine is the character's own listings and what waits at their Collect.
-func (m *Module) MarketMine(ctx context.Context, p Presence, npc string) (MarketMine, error) {
-	return m.runFor(ctx, p, func(ctx context.Context, i *instance.Instance) (MarketMine, error) {
-		return i.MarketMine(ctx, p.Character, p.Conn, npc)
-	})
-}
-
-// MarketList offers an inventory item for a price, and answers once the character has the slots it changed.
-func (m *Module) MarketList(
-	ctx context.Context,
-	p Presence,
-	npc, key string,
-	item kernel.ItemID,
-	quantity int,
-	price int64,
-) error {
-	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
-		return i.MarketList(ctx, p.Character, p.Conn, npc, key, item, quantity, price)
-	})
-}
-
-// MarketUnlist takes a listing back, to the inventory or to Collect.
-func (m *Module) MarketUnlist(ctx context.Context, p Presence, npc, key string, listing uuid.UUID) error {
-	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
-		return i.MarketUnlist(ctx, p.Character, p.Conn, npc, key, listing)
-	})
-}
-
-// MarketBuy buys a whole listing, and answers once the character has the item and has paid; the seller is told.
-func (m *Module) MarketBuy(ctx context.Context, p Presence, npc, key string, listing uuid.UUID) error {
-	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
-		return i.MarketBuy(ctx, p.Character, p.Conn, npc, key, listing)
-	})
-}
-
-// MarketCollect moves what waits at Collect into the inventory, what fits.
-func (m *Module) MarketCollect(ctx context.Context, p Presence, npc, key string) error {
-	return m.run(ctx, p, func(ctx context.Context, i *instance.Instance) error {
-		return i.MarketCollect(ctx, p.Character, p.Conn, npc, key)
-	})
 }
 
 // AcceptQuest takes a quest the NPC within reach gives, and answers once it is in the log.

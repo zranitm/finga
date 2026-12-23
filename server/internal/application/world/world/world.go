@@ -106,8 +106,6 @@ func New(d Deps, t Tuning) *World {
 			observer: d.Observer,
 		},
 	}
-	w.deps.Notify = w // a map tells a player of a sale of their listing through the world, which knows where they are
-	d.Notify = w
 	w.mapsCtx, w.mapsStopped = context.WithCancel(context.Background())
 	w.jobsCtx, w.stopBackground = context.WithCancel(context.Background())
 	w.tuning = instance.Tuning{

@@ -201,11 +201,6 @@ func TestEveryPushedEventKeepsItsValues(t *testing.T) {
 			m.Skip["Reason"], m.Computed["Reason"] = enumMapped, enumMapped // by name: TestTradeEndsReachTheClientByName
 			return named[world.TradeEnded, clientv1.TradeEnded](m).Diff(tradeEnded)
 		},
-		"MarketSold": func() []string {
-			m := match()
-			m.Renames["Balance"] = "Gold"
-			return named[world.MarketSold, clientv1.MarketSold](m).Diff(marketSold)
-		},
 		"Loot": func() []string {
 			m := match()
 			with(m.Renames, map[string]string{"Pouch": "PouchId", "Owner": "OwnerId", "Items": "Items"})
@@ -1142,7 +1137,7 @@ var worldEvents = []any{
 	world.Died{}, world.Respawned{}, world.ExpGained{}, world.LevelUp{}, world.StatsChanged{}, world.Promoted{},
 	world.QuestChanged{}, world.Chat{}, world.Explored{}, world.WaypointFound{}, world.TeleportCancelled{},
 	world.Teleport{}, world.FieldBoss{}, world.FieldBossGone{}, world.MatchState{}, world.ArenaBar{},
-	world.PartySpots{}, world.InventoryChanged{}, world.WalletChanged{}, world.Enhanced{}, world.MarketSold{},
+	world.PartySpots{}, world.InventoryChanged{}, world.WalletChanged{}, world.Enhanced{},
 	world.Loot{}, world.PiecesAdded{}, world.NpcDialog{}, world.TradeInvited{}, world.TradeState{},
 	world.TradeEnded{},
 }
