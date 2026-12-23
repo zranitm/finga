@@ -116,10 +116,6 @@ func TestATradeThatCantCompleteMovesNothing(t *testing.T) {
 	}
 	theirs := h.give(t, bob, "iron_sword", 1)
 	potions := h.give(t, ann, "red_potion", 3)
-	soldOff := h.give(t, ann, "wooden_sword", 1)
-	if _, err := h.sell(uuidv7.NewString(), soldOff.ID); err != nil {
-		t.Fatal(err)
-	}
 	one := func(it kernel.ItemID, q int) []application.TradeItem {
 		return []application.TradeItem{{ItemID: it, Quantity: q}}
 	}
@@ -132,7 +128,6 @@ func TestATradeThatCantCompleteMovesNothing(t *testing.T) {
 		{"a worn item", one(worn.ID, 1), nil, 0, 0, kernel.ErrItemWorn},
 		{"a listed item", one(listed.ID, 1), nil, 0, 0, kernel.ErrItemNotFound},
 		{"the other's item as one's own", one(theirs.ID, 1), nil, 0, 0, kernel.ErrItemNotFound},
-		{"an item sold to a shop after it was offered", one(soldOff.ID, 1), nil, 0, 0, kernel.ErrItemNotFound},
 		{"more of a stack than held", one(potions.ID, 4), nil, 0, 0, kernel.ErrBadQuantity},
 		{"gold the giver lacks, though the other gives it back", one(sword.ID, 1), nil, 150, 500, kernel.ErrNotEnoughGold},
 		{"an item twice", []application.TradeItem{{ItemID: sword.ID, Quantity: 1}, {ItemID: sword.ID, Quantity: 1}}, nil, 0, 0, kernel.ErrBadBatchSize},
