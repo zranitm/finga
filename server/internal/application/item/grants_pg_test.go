@@ -29,7 +29,40 @@ import (
 
 // These rules are about transactions, so they run against real Postgres.
 
+// pushLog keeps what the module pushed to whom, for a test to read.
+type pushLog struct {
+	mu  sync.Mutex
+	got []pushed
+}
+
+// pushed is one push: where it went and what it said.
+type pushed struct {
+	to kernel.Address
+	d  application.Delivery
+}
+
+func (l *pushLog) Push(to kernel.Address, d application.Delivery) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.got = append(l.got, pushed{to, d})
+	return true
+}
+
+// to is what was pushed to the character so far.
+func (l *pushLog) to(c kernel.CharacterID) []application.Delivery {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	var out []application.Delivery
+	for _, p := range l.got {
+		if p.to == kernel.ToCharacter(c) {
+			out = append(out, p.d)
+		}
+	}
+	return out
+}
+
 type harness struct {
+	heard *pushLog
 	pool  *pgxpool.Pool
 	store *repository.Store
 	svc   *application.Module
@@ -42,7 +75,9 @@ func newHarness(t *testing.T) *harness {
 	data := gamedatatest.Shipped(t)
 	pool := dbtest.DB(t)
 	store := repository.New(pool, nil)
+	heard := &pushLog{}
 	return &harness{
+		heard: heard,
 		pool:  pool,
 		store: store,
 		svc: application.NewModuleOver(
@@ -51,6 +86,7 @@ func newHarness(t *testing.T) *harness {
 				Content: data,
 				Dice:    application.SystemDice(),
 				Logger:  slog.New(slog.DiscardHandler),
+				Push:    heard,
 			},
 		),
 		data:  data,

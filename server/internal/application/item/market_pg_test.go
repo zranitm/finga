@@ -235,8 +235,37 @@ func TestABuyPaysTheSellerLessTheFeeAndDestroysTheFee(t *testing.T) {
 	if n := h.count(t, `SELECT count(*) FROM wallet_events WHERE cause_type = 'fee' AND delta = -50`); n != 1 {
 		t.Fatalf("%d fee events of 50, want 1", n)
 	}
+	sellerHeard := h.heard.to(h.actor.Character)
+	last := sellerHeard[len(sellerHeard)-2:]
+	if w, ok := last[0].(application.WalletChanged); !ok || w.Revision == 0 {
+		t.Fatalf("the seller was told %+v, want the gold then the notice last", sellerHeard)
+	}
+	wantSeller := []application.Delivery{
+		application.WalletChanged{
+			Balance:  950,
+			Delta:    950,
+			Cause:    "market",
+			Revision: last[0].(application.WalletChanged).Revision,
+		},
+		application.MarketSold{Template: "iron_sword", Quantity: 1, Price: 1000, Fee: 50, Balance: 950},
+	}
+	if !slices.Equal(last, wantSeller) {
+		t.Fatalf("the seller was told %+v, want %+v last", sellerHeard, wantSeller)
+	}
+	buyerHeard := h.heard.to(buyer.Character)
+	w, ok := buyerHeard[len(buyerHeard)-1].(application.WalletChanged)
+	if !ok || w.Balance != 500 || w.Delta != -1000 || w.Cause != "market" || w.Revision != res.Wallet.Revision {
+		t.Fatalf("the buyer was told %+v last, want the gold under the market's cause", buyerHeard)
+	}
+	toldBefore, buyerBefore := len(sellerHeard), len(buyerHeard)
 	if again, err := h.svc.MarketBuy(context.Background(), buyer, in); err != nil || again.Sold != nil {
 		t.Fatalf("the retry tells the seller again: %+v, %v", again.Sold, err)
+	}
+	if n := len(h.heard.to(h.actor.Character)); n != toldBefore {
+		t.Fatalf("the retry told the seller %d more", n-toldBefore)
+	}
+	if n := len(h.heard.to(buyer.Character)); n <= buyerBefore {
+		t.Fatalf("the retry told the buyer nothing: a replayed key tells the player what it told them")
 	}
 	if _, err := h.svc.MarketBuy(
 		context.Background(),
