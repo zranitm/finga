@@ -21,6 +21,10 @@ func Item(event any) (proto.Message, error) {
 		return itemsChanged(d), nil
 	case item.PiecesAdded:
 		return pieceAdded(d), nil
+	case item.WalletChanged:
+		return itemWallet(d), nil
+	case item.MarketSold:
+		return itemSold(d), nil
 	}
 	return nil, fmt.Errorf("push: the item delivery %T has no message", d)
 }
@@ -36,6 +40,22 @@ func itemsChanged(d item.InventoryChanged) *clientv1.InventoryChanged {
 		slots = append(slots, slot)
 	}
 	return &clientv1.InventoryChanged{Slots: slots, Revision: d.Revision}
+}
+
+// itemWallet is the message for the gold a shop or the market moved.
+func itemWallet(d item.WalletChanged) *clientv1.WalletChanged {
+	return &clientv1.WalletChanged{Gold: d.Balance, Delta: d.Delta, Cause: d.Cause, Revision: d.Revision}
+}
+
+// itemSold is the seller's notice of a sale, with their gold after it.
+func itemSold(d item.MarketSold) *clientv1.MarketSold {
+	return &clientv1.MarketSold{
+		Template: d.Template,
+		Quantity: uint32(d.Quantity), //nolint:gosec // a stack is small
+		Price:    d.Price,
+		Fee:      d.Fee,
+		Gold:     d.Balance,
+	}
 }
 
 // welcomeInventory fills the Welcome's items, what is worn, the revision they show and the gold read with them.

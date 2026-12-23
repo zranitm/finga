@@ -83,31 +83,12 @@ type Potions interface {
 	Use(ctx context.Context, c model.UseCall) (inv model.Inventory, replayed bool, err error)
 }
 
-// Shopping is the item module's shop calls, made from the item-call pool, never inside a tick; a failure that is no rule is transient.ErrUnavailable.
-type Shopping interface {
-	Buy(ctx context.Context, c model.ShopCall) (model.ShopResult, error)
-	Sell(ctx context.Context, c model.ShopCall) (model.ShopResult, error)
-	BuyBack(ctx context.Context, c model.ShopCall) (model.ShopResult, error)
-	Sales(ctx context.Context, character kernel.CharacterID) ([]model.ShopSale, error)
-	List(ctx context.Context, c model.ShopCall) (model.ShopResult, error)
-	Unlist(ctx context.Context, c model.ShopCall) (model.ShopResult, error)
-	MarketBuy(ctx context.Context, c model.ShopCall) (model.ShopResult, error)
-	Collect(ctx context.Context, c model.ShopCall) (model.ShopResult, error)
-	Search(ctx context.Context, s model.MarketSearch) ([]model.Listing, error)
-	Mine(ctx context.Context, character kernel.CharacterID) (model.MarketMine, error)
-}
-
 // Trading is the item module's side of a trade, called from the item-call pool, never inside a tick; a failure that is no rule is transient.ErrUnavailable.
 type Trading interface {
 	// Offered is what the character holds of the items asked, a count of a stack, as the other side will see it; it is an item rule's error when one isn't theirs, is worn or is short, and kernel.ErrNotEnoughGold when the wallet holds less than gold.
 	Offered(ctx context.Context, who kernel.CharacterID, asked []model.TradeAsk, gold int64) ([]model.TradeItem, error)
 	// Swap gives each side what the other offered, all or nothing, once under the call's key.
 	Swap(ctx context.Context, c model.TradeCall) (model.Traded, error)
-}
-
-// Notifier tells a player on any map of something that happened to them elsewhere, as a sale of their listing: it finds where they are, and a player not online hears at the next login.
-type Notifier interface {
-	Sold(n model.SoldNotice)
 }
 
 // Results takes a match's outcome; Ended must not block.

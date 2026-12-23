@@ -25,17 +25,14 @@ type Presence struct {
 	Seq       uint32 // the input the client had sent when it made the call, for a press that reads where the player stands; 0 for none
 }
 
-// Shop is what a shopkeeper sells, as the model has it.
-type Shop = model.Shop
+// NpcRole is what an NPC is asked to be, a shopkeeper or a broker.
+type NpcRole = model.NpcRole
 
-// ShopItem is one thing a shop sells at its price.
-type ShopItem = model.ShopItem
-
-// ShopSale is an item the character sold, which it may buy back.
-type ShopSale = model.ShopSale
-
-// ShopOpened is a visit to a shop: its stock and the character's buy-back list.
-type ShopOpened = model.ShopOpened
+// The roles a command at an NPC names.
+const (
+	Shopkeeper = model.Shopkeeper
+	Broker     = model.Broker
+)
 
 // Channels are a region's open channels and how full each is, against the players a channel takes before the next opens.
 type Channels = model.Channels
@@ -139,18 +136,6 @@ const (
 	RefusedNotEnoughGold = model.RefusedNotEnoughGold
 )
 
-// MarketSearch is a browse of the marketplace, as the model has it.
-type MarketSearch = model.MarketSearch
-
-// Listing is an item offered on the marketplace.
-type Listing = model.Listing
-
-// MarketMine is a seller's own listings and what waits at their Collect.
-type MarketMine = model.MarketMine
-
-// WaitingItem is an item at Collect.
-type WaitingItem = model.WaitingItem
-
 // AreaEntered tells the player they stepped into another of the region's areas, by its id, and of its field boss.
 type AreaEntered = model.AreaEntered
 
@@ -225,9 +210,6 @@ type LootItem = model.LootItem
 
 // LootKind is what became of a pouch's items.
 type LootKind = model.LootKind
-
-// MarketSold tells a seller a listing of theirs sold: what, for how much, the fee destroyed and their gold after.
-type MarketSold = model.MarketSold
 
 // MatchFighter is a fighter as the match lists them.
 type MatchFighter = model.MatchFighter

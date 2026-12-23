@@ -12,7 +12,6 @@ import (
 	"finga/internal/application/world"
 	"finga/internal/handler/transport"
 	"finga/internal/handler/transport/ws"
-	"finga/internal/infra/push/message"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
 	"finga/internal/model/kernel/failure"
@@ -31,7 +30,6 @@ type World interface {
 	Equip(ctx context.Context, p world.Presence, key string, item kernel.ItemID, equipSlot string) error
 	Enhance(ctx context.Context, p world.Presence, npc, key string, item kernel.ItemID, at int) error
 	Trade(ctx context.Context, p world.Presence, act world.TradeAct) error
-	Held(character kernel.CharacterID, items ...kernel.ItemID) bool
 	SetLook(ctx context.Context, p world.Presence, key string, look world.Look) error
 	TakeLoot(ctx context.Context, p world.Presence, picks []world.Pick) ([]world.PickAnswer, error)
 	UseItem(ctx context.Context, p world.Presence, key string, item kernel.ItemID, template string) error
@@ -43,23 +41,6 @@ type World interface {
 	UseSkill(ctx context.Context, p world.Presence, use world.SkillUse, seq uint32) error
 	Promote(ctx context.Context, p world.Presence, npc string, class kernel.Class) error
 	Talk(ctx context.Context, p world.Presence, npc string) error
-	ShopOpen(ctx context.Context, p world.Presence, npc string) (world.ShopOpened, error)
-	ShopBuy(ctx context.Context, p world.Presence, npc, key, template string, quantity int) error
-	ShopSell(ctx context.Context, p world.Presence, npc, key string, items []kernel.ItemID) error
-	ShopBuyBack(ctx context.Context, p world.Presence, npc, key string, sale uuid.UUID) error
-	MarketSearch(ctx context.Context, p world.Presence, npc string, s world.MarketSearch) ([]world.Listing, error)
-	MarketMine(ctx context.Context, p world.Presence, npc string) (world.MarketMine, error)
-	MarketList(
-		ctx context.Context,
-		p world.Presence,
-		npc, key string,
-		item kernel.ItemID,
-		quantity int,
-		price int64,
-	) error
-	MarketUnlist(ctx context.Context, p world.Presence, npc, key string, listing uuid.UUID) error
-	MarketBuy(ctx context.Context, p world.Presence, npc, key string, listing uuid.UUID) error
-	MarketCollect(ctx context.Context, p world.Presence, npc, key string) error
 	AcceptQuest(ctx context.Context, p world.Presence, npc, quest string) error
 	AbandonQuest(ctx context.Context, p world.Presence, quest string) error
 	HandInQuest(ctx context.Context, p world.Presence, npc, quest string) error
@@ -200,56 +181,6 @@ func WSRoutes(w World, errs *transport.ErrorTable) ws.Routes {
 			"Talk",
 			h.talk,
 			ws.Route{Queue: ws.Commands, Limit: ws.LimitDialog, Use: r.Default()},
-		)
-		r.Handle(
-			"ShopOpen",
-			h.shopOpen,
-			ws.Route{Queue: ws.Commands, Limit: ws.LimitDialog, Use: r.Default()},
-		)
-		r.Handle(
-			"ShopBuy",
-			h.shopBuy,
-			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
-		)
-		r.Handle(
-			"ShopSell",
-			h.shopSell,
-			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
-		)
-		r.Handle(
-			"MarketSearch",
-			h.marketSearch,
-			ws.Route{Queue: ws.Commands, Limit: ws.LimitDialog, Use: r.Default()},
-		)
-		r.Handle(
-			"MarketMine",
-			h.marketMine,
-			ws.Route{Queue: ws.Commands, Limit: ws.LimitDialog, Use: r.Default()},
-		)
-		r.Handle(
-			"MarketList",
-			h.marketList,
-			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
-		)
-		r.Handle(
-			"MarketUnlist",
-			h.marketUnlist,
-			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
-		)
-		r.Handle(
-			"MarketBuy",
-			h.marketBuy,
-			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
-		)
-		r.Handle(
-			"MarketCollect",
-			h.marketCollect,
-			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
-		)
-		r.Handle(
-			"ShopBuyBack",
-			h.shopBuyBack,
-			ws.Route{Queue: ws.Commands, Limit: ws.LimitInventory, Use: r.Default()},
 		)
 		r.Handle(
 			"Promote",
@@ -523,186 +454,6 @@ func aimOf(yaw float32) (float32, error) {
 func presence(c *ws.Context) world.Presence {
 	s := c.Session.Session()
 	return world.Presence{Character: s.Character(), Conn: s.ConnID(), Seq: c.Message.Seq}
-}
-
-// shopOpen answers with what the shopkeeper within reach sells, at its prices, and what the character may buy back.
-func (h *wsHandler) shopOpen(c *ws.Context, in *clientv1.ShopOpen) (*clientv1.Response, error) {
-	opened, err := h.world.ShopOpen(c.Ctx, presence(c), in.GetNpcId())
-	if err != nil {
-		return nil, err
-	}
-	return &clientv1.Response{Ok: true, Shop: shopStock(opened)}, nil
-}
-
-// shopBuy, shopSell and shopBuyBack answer once the item module did and the player has the slots and the gold it changed, which come as InventoryChanged and WalletChanged.
-func (h *wsHandler) shopBuy(c *ws.Context, in *clientv1.ShopBuy) (*clientv1.Response, error) {
-	return nil, h.world.ShopBuy(
-		c.Ctx,
-		presence(c),
-		in.GetNpcId(),
-		in.GetIdempotencyKey(),
-		in.GetTemplate(),
-		int(in.GetQuantity()),
-	)
-}
-
-func (h *wsHandler) shopSell(c *ws.Context, in *clientv1.ShopSell) (*clientv1.Response, error) {
-	ids := make([]kernel.ItemID, 0, len(in.GetItemIds()))
-	for _, raw := range in.GetItemIds() {
-		id, err := kernel.ParseItemID(raw)
-		if err != nil {
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	return nil, h.world.ShopSell(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey(), ids)
-}
-
-func (h *wsHandler) shopBuyBack(c *ws.Context, in *clientv1.ShopBuyBack) (*clientv1.Response, error) {
-	sale, err := uuid.Parse(in.GetSaleId())
-	if err != nil {
-		return nil, kernel.ErrItemNotFound
-	}
-	return nil, h.world.ShopBuyBack(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey(), sale)
-}
-
-// shopStock is a shop's stock and the character's buy-back list as the client reads them.
-func shopStock(o world.ShopOpened) *clientv1.ShopStock {
-	out := &clientv1.ShopStock{
-		Items:   make([]*clientv1.ShopItem, 0, len(o.Shop.Items)),
-		BuyBack: make([]*clientv1.ShopSale, 0, len(o.Sales)),
-	}
-	for _, it := range o.Shop.Items {
-		out.Items = append(out.Items, &clientv1.ShopItem{Template: it.Template, Price: it.Price})
-	}
-	for _, s := range o.Sales {
-		out.BuyBack = append(
-			out.BuyBack,
-			&clientv1.ShopSale{
-				SaleId:   s.ID.String(),
-				Template: s.Template,
-				Quantity: uint32(s.Quantity),
-				Price:    s.Price,
-				Stats:    message.ItemStats(s.Stats),
-			},
-		) //nolint:gosec // a stack is small
-	}
-	return out
-}
-
-// marketSearch answers with a page of the marketplace's listings, asked of a broker within reach.
-func (h *wsHandler) marketSearch(c *ws.Context, in *clientv1.MarketSearch) (*clientv1.Response, error) {
-	found, err := h.world.MarketSearch(c.Ctx, presence(c), in.GetNpcId(), world.MarketSearch{
-		Kinds:    in.GetKinds(),
-		Name:     in.GetName(),
-		MinLevel: int(in.GetMinLevel()),
-		MaxLevel: int(in.GetMaxLevel()),
-		MinStars: int(in.GetMinStars()),
-		MaxStars: int(in.GetMaxStars()),
-		Class: kernel.Class(
-			in.GetClass(),
-		),
-		MinPrice:       in.GetMinPrice(),
-		MaxPrice:       in.GetMaxPrice(),
-		Stat:           in.GetStat(),
-		MinStat:        int(in.GetMinStat()),
-		MinEnhancement: int(in.GetMinEnhancement()),
-		Sort:           in.GetSort(),
-		Page:           int(in.GetPage()),
-	})
-	if err != nil {
-		return nil, err
-	}
-	return &clientv1.Response{Ok: true, Market: &clientv1.MarketPage{Listings: marketListings(found)}}, nil
-}
-
-// marketMine answers with the player's own listings and what waits at their Collect.
-func (h *wsHandler) marketMine(c *ws.Context, in *clientv1.MarketMine) (*clientv1.Response, error) {
-	mine, err := h.world.MarketMine(c.Ctx, presence(c), in.GetNpcId())
-	if err != nil {
-		return nil, err
-	}
-	out := &clientv1.MarketMineAnswer{
-		Listings: marketListings(mine.Listings),
-		Waiting:  make([]*clientv1.CollectItem, 0, len(mine.Waiting)),
-	}
-	for _, w := range mine.Waiting {
-		out.Waiting = append(
-			out.Waiting,
-			&clientv1.CollectItem{
-				ItemId:      w.Item.String(),
-				Template:    w.Template,
-				Quantity:    uint32(w.Quantity),
-				Stats:       message.ItemStats(w.Stats),
-				Enhancement: int32(w.Enhancement),
-			},
-		) //nolint:gosec // a stack and a level are small
-	}
-	return &clientv1.Response{Ok: true, Mine: out}, nil
-}
-
-// marketList, marketUnlist, marketBuy and marketCollect answer once the item module did and the player has the slots and the gold it changed, which come as InventoryChanged and WalletChanged.
-func (h *wsHandler) marketList(c *ws.Context, in *clientv1.MarketList) (*clientv1.Response, error) {
-	id, err := kernel.ParseItemID(in.GetItemId())
-	if err != nil {
-		return nil, err
-	}
-	return nil, h.world.MarketList(
-		c.Ctx,
-		presence(c),
-		in.GetNpcId(),
-		in.GetIdempotencyKey(),
-		id,
-		int(in.GetQuantity()),
-		in.GetPrice(),
-	)
-}
-
-func (h *wsHandler) marketUnlist(c *ws.Context, in *clientv1.MarketUnlist) (*clientv1.Response, error) {
-	listing, err := uuid.Parse(in.GetListingId())
-	if err != nil {
-		return nil, kernel.ErrListingGone
-	}
-	return nil, h.world.MarketUnlist(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey(), listing)
-}
-
-func (h *wsHandler) marketBuy(c *ws.Context, in *clientv1.MarketBuy) (*clientv1.Response, error) {
-	listing, err := uuid.Parse(in.GetListingId())
-	if err != nil {
-		return nil, kernel.ErrListingGone
-	}
-	return nil, h.world.MarketBuy(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey(), listing)
-}
-
-func (h *wsHandler) marketCollect(c *ws.Context, in *clientv1.MarketCollect) (*clientv1.Response, error) {
-	return nil, h.world.MarketCollect(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey())
-}
-
-// marketListings are listings as the client reads them.
-func marketListings(found []world.Listing) []*clientv1.MarketListing {
-	out := make([]*clientv1.MarketListing, 0, len(found))
-	for _, l := range found {
-		m := &clientv1.MarketListing{
-			ListingId: l.ID.String(),
-			SellerId:  l.Seller.String(),
-			Template:  l.Template,
-			Quantity:  uint32(l.Quantity),
-			Price:     l.Price, //nolint:gosec // a stack is small
-			Stats: message.ItemStats(
-				l.Stats,
-			),
-			Enhancement: int32(l.Enhancement),
-			State:       l.State,
-			ListedAtMs:  l.ListedAt.UnixMilli(),
-			ExpiresAtMs: l.Expires.UnixMilli(),
-			Fee:         l.Fee,
-		}
-		if l.SoldAt != nil {
-			m.SoldAtMs = l.SoldAt.UnixMilli()
-		}
-		out = append(out, m)
-	}
-	return out
 }
 
 func (h *wsHandler) trade(c *ws.Context, act world.TradeAct, tradeID string) (*clientv1.Response, error) {

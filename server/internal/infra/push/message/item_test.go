@@ -109,3 +109,17 @@ func TestTheItemEventsMakeMessages(t *testing.T) {
 		}
 	}
 }
+
+// The gold a shop or the market moved, and a seller's notice of a sale, reach the client with every field.
+func TestWhatTheItemModuleSaysOfGoldKeepsItsFields(t *testing.T) {
+	wallet := copytest.Match{
+		Renames:  map[string]string{"Balance": "Gold"},
+		Computed: map[string]string{"Mob": "only a kill's gold, which the world tells, names a mob"},
+	}
+	if got := wallet.Diff(itemWallet); len(got) > 0 {
+		t.Errorf("WalletChanged: %v", got)
+	}
+	if got := (copytest.Match{Renames: map[string]string{"Balance": "Gold"}}).Diff(itemSold); len(got) > 0 {
+		t.Errorf("MarketSold: %v", got)
+	}
+}

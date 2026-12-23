@@ -94,7 +94,7 @@ func (m *Module) ShopBuy(ctx context.Context, actor Actor, in ShopBuyRequest) (R
 		)
 		return err
 	})
-	return res, err
+	return m.settled(actor, res, err, causeShop)
 }
 
 // ShopSell sells whole items or stacks to a shop for a share of their price, all of them or none.
@@ -126,7 +126,7 @@ func (m *Module) ShopSell(ctx context.Context, actor Actor, in ShopSellRequest) 
 		)
 		return err
 	})
-	return res, err
+	return m.settled(actor, res, err, causeShop)
 }
 
 func (m *Module) shopSell(
@@ -223,7 +223,7 @@ func (m *Module) BuyBack(ctx context.Context, actor Actor, in BuyBackRequest) (R
 		)
 		return err
 	})
-	return res, err
+	return m.settled(actor, res, err, causeShop)
 }
 
 func (m *Module) buyBack(

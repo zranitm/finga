@@ -6,7 +6,6 @@ import (
 
 	"finga/internal/application/world/instance"
 	"finga/internal/model/kernel"
-	model "finga/internal/model/world"
 	"finga/pkg/transient"
 )
 
@@ -58,21 +57,4 @@ func (w *World) OnMap(id kernel.CharacterID, conn string, run func(*instance.Ins
 		return fmt.Errorf("%w: the connection doesn't hold the character", transient.ErrUnavailable)
 	}
 	return run(at.inst)
-}
-
-// Sold tells the seller of a sale of their listing, if they are on a map; a player who is not hears of it from the Sold list and the wallet at the next login. It never waits.
-func (w *World) Sold(n model.SoldNotice) {
-	at, ok := w.presences.get(n.Seller)
-	if !ok {
-		return
-	}
-	if err := at.inst.TellSold(n); err != nil {
-		w.deps.Logger.Warn(
-			"a seller was not told of a sale: their map couldn't take it",
-			"character_id",
-			n.Seller,
-			"err",
-			err,
-		)
-	}
 }

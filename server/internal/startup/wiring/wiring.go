@@ -50,7 +50,7 @@ func build(ctx context.Context, p *process.Process, cfg config.Config, data *gam
 	if err != nil {
 		return jobs.Modules{}, err
 	}
-	economyModule := buildEconomy(maps, items)
+	economyModule := buildEconomy(data, maps, items)
 	players, err := buildOnline(p, cfg, router, onlineModules{
 		Account: accounts,
 		Item:    items,

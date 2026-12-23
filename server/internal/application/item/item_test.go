@@ -157,3 +157,60 @@ func TestUpkeepCallsReachTheStore(t *testing.T) {
 		}
 	}
 }
+
+// A shop or market command tells its character the slots it changed, then the gold, under the cause; a command that failed tells no one, and one that moved no gold tells no gold.
+func TestAShopCommandTellsTheSlotsThenTheGoldUnderItsCause(t *testing.T) {
+	res := Result{
+		Revision: 9,
+		Changed:  []model.Slot{{Tab: "use", Slot: 0}},
+		Wallet:   &model.Wallet{Balance: 410, Delta: -90, Revision: 41},
+	}
+	for cause, want := range map[string]string{causeShop: "shop", causeMarket: "market"} {
+		heard := &heardPushes{}
+		m := newModule(nil, nil, nil, nil, heard)
+		if got, err := m.settled(actor, res, nil, cause); err != nil || got.Revision != 9 {
+			t.Fatalf("settled %+v, %v", got, err)
+		}
+		to := kernel.ToCharacter(actor.Character)
+		wantPushes := []told{
+			{to, InventoryChanged{Changed: []Slot{{Tab: "use", Slot: 0}}, Revision: 9}},
+			{to, WalletChanged{Balance: 410, Delta: -90, Cause: want, Revision: 41}},
+		}
+		if !reflect.DeepEqual(heard.got, wantPushes) {
+			t.Fatalf("%s: pushed %+v, want %+v", cause, heard.got, wantPushes)
+		}
+	}
+	heard := &heardPushes{}
+	m := newModule(nil, nil, nil, nil, heard)
+	refused := errors.New("refused")
+	if _, err := m.settled(actor, res, refused, causeShop); !errors.Is(err, refused) || len(heard.got) != 0 {
+		t.Fatalf("a failed command: %v, pushed %+v", err, heard.got)
+	}
+	res.Wallet = nil
+	_, _ = m.settled(actor, res, nil, causeShop)
+	if len(heard.got) != 1 {
+		t.Fatalf("a command that moved no gold pushed %+v", heard.got)
+	}
+}
+
+// A sale tells the seller their gold, as their wallet stands, and then the notice; a result with no notice, as a replayed buy's, tells no one.
+func TestASaleTellsTheSellerTheGoldAndTheNoticeOnce(t *testing.T) {
+	seller := kernel.NewCharacterID()
+	heard := &heardPushes{}
+	m := newModule(nil, nil, nil, nil, heard)
+	m.sold(Result{})
+	if len(heard.got) != 0 {
+		t.Fatalf("a result with no sale pushed %+v", heard.got)
+	}
+	m.sold(Result{Sold: &model.SoldNotice{
+		Seller: seller, Template: "iron_sword", Quantity: 1, Price: 400, Fee: 20, Balance: 1380, Revision: 63,
+	}})
+	to := kernel.ToCharacter(seller)
+	want := []told{
+		{to, WalletChanged{Balance: 1380, Delta: 380, Cause: causeMarket, Revision: 63}},
+		{to, MarketSold{Template: "iron_sword", Quantity: 1, Price: 400, Fee: 20, Balance: 1380}},
+	}
+	if !reflect.DeepEqual(heard.got, want) {
+		t.Fatalf("pushed %+v, want %+v", heard.got, want)
+	}
+}

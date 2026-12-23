@@ -90,14 +90,14 @@ flowchart TD
 | | social | the character is online, offline |
 | | pvp | leave the queue, the matches missed while away |
 | | item | what the Welcome shows, clear the buy-back list |
-| economy | world | which items a trade holds |
-| | item | the inventory commands |
+| economy | world | is the player at the shopkeeper or broker, which items a trade holds |
+| | item | the inventory, shop and market commands |
 | pvp | world | open a match, its results |
 | | social | the party that queues |
 | | character | who the fighters are |
 | | item | rank and feat pieces |
 | world | character | load on join, checkpoints |
-| | item | worn items, loot, shop, trade, quests |
+| | item | worn items, loot, trade, quests |
 | | social | parties |
 | character | item | starter items |
 
@@ -108,7 +108,7 @@ flowchart TD
 
 - Imports point inward, and lint rules hold them there; `application` never imports `infra`. The Go game client is a separate program that no server package imports.
 - A module's inner layers are private to it: another module reaches it only through its facade.
-- `account`: logins and sessions. `character`: characters, quests, skills, checkpoints. `item`: items, inventory, trade, market. `world`: the maps, with no tables. `social`: parties, in memory, and chat, only sent on. `pvp`: queue, ratings, matches. `economy`: the inventory commands, and no tables of its own.
+- `account`: logins and sessions. `character`: characters, quests, skills, checkpoints. `item`: items, inventory, trade, market. `world`: the maps, with no tables. `social`: parties, in memory, and chat, only sent on. `pvp`: queue, ratings, matches. `economy`: the inventory, shop and market commands, and no tables of its own.
 
 ## 4. A message's path
 
@@ -184,7 +184,7 @@ flowchart LR
 ```
 
 - One goroutine per map or channel owns its state, so there are no locks inside a map. A full inbox answers `map_busy`.
-- An item call (an equip, a shop sale, a hand-in, a loot grant) goes round the loop: tick N hands the call to a worker and goes on; the worker calls the item module; its answer is posted to the same inbox; a later tick drains it, changes the map's state and tells the player. Only the tick's goroutine may touch map state, so the worker never does.
+- An item call (an equip, a hand-in, a loot grant) goes round the loop: tick N hands the call to a worker and goes on; the worker calls the item module; its answer is posted to the same inbox; a later tick drains it, changes the map's state and tells the player. Only the tick's goroutine may touch map state, so the worker never does.
 - Every call to the item module made for a map goes this way, through the pool and back into the inbox. A command that waits is waiting on the tick that applies the answer, and a full pool queue is refused at once as unavailable. The player stays on the map while a call is out.
 - Only the item call comes back to this map. The other three send nothing back: a hand-off that cannot land detaches the player, and the server joins them again.
 - A region has several channels, picked by free room and by where the player's party is. A transfer is a hand-off on its own goroutine.

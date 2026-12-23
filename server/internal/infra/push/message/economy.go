@@ -97,17 +97,6 @@ func loot(p world.Loot) *clientv1.Loot {
 	} //nolint:gosec // pouch IDs count up within one map instance
 }
 
-// marketSold is the seller's notice of a sale, with their gold after it.
-func marketSold(p world.MarketSold) *clientv1.MarketSold {
-	return &clientv1.MarketSold{
-		Template: p.Template,
-		Quantity: uint32(p.Quantity),
-		Price:    p.Price,
-		Fee:      p.Fee,
-		Gold:     p.Balance,
-	} //nolint:gosec // a stack is small
-}
-
 func npcDialog(d world.NpcDialog) *clientv1.NpcDialog {
 	out := &clientv1.NpcDialog{NpcId: d.NPC}
 	for _, o := range d.Gives {

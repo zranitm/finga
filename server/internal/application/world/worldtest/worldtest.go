@@ -516,10 +516,8 @@ type Options struct {
 	Feats              instance.Feats
 	Looks              instance.Looks
 	Potions            instance.Potions
-	Shopping           instance.Shopping
 	Trading            instance.Trading
 	Holds              *holds.Holds
-	Notify             instance.Notifier
 	ItemCalls          *itemcalls.Pool
 	Parties            instance.Parties
 	Characters         world.Characters
@@ -573,9 +571,6 @@ func (o Options) Fill() Options {
 	if o.Potions == nil {
 		o.Potions = nobody{}
 	}
-	if o.Shopping == nil {
-		o.Shopping = nobody{}
-	}
 	if o.Trading == nil {
 		o.Trading = nobody{}
 	}
@@ -628,10 +623,8 @@ func (o Options) Services() instance.Services {
 		Feats:     o.Feats,
 		Looks:     o.Looks,
 		Potions:   o.Potions,
-		Shopping:  o.Shopping,
 		Trading:   o.Trading,
 		Holds:     o.Holds,
-		Notify:    o.Notify,
 		ItemCalls: o.ItemCalls,
 		Parties:   o.Parties,
 		Traces:    o.Traces,
@@ -904,26 +897,6 @@ func (nobody) Update(model.MemberUpdate) {}
 // Retryable is never.
 func (nobody) Retryable(error) bool { return false }
 
-// Buy has no shop to call.
-func (nobody) Buy(context.Context, model.ShopCall) (model.ShopResult, error) {
-	return model.ShopResult{}, transient.ErrUnavailable
-}
-
-// Sell has no shop to call.
-func (nobody) Sell(context.Context, model.ShopCall) (model.ShopResult, error) {
-	return model.ShopResult{}, transient.ErrUnavailable
-}
-
-// BuyBack has no shop to call.
-func (nobody) BuyBack(context.Context, model.ShopCall) (model.ShopResult, error) {
-	return model.ShopResult{}, transient.ErrUnavailable
-}
-
-// Sales has no shop to call.
-func (nobody) Sales(context.Context, kernel.CharacterID) ([]model.ShopSale, error) {
-	return nil, transient.ErrUnavailable
-}
-
 // Offered has no item module to read.
 func (nobody) Offered(context.Context, kernel.CharacterID, []model.TradeAsk, int64) ([]model.TradeItem, error) {
 	return nil, transient.ErrUnavailable
@@ -1009,36 +982,6 @@ func (nobody) SetLook(context.Context, model.LookCall) (model.Look, error) {
 
 // Look is the class's own in every slot, so a join goes on.
 func (nobody) Look(context.Context, kernel.CharacterID) (model.Look, error) { return model.Look{}, nil }
-
-// List has no marketplace to call.
-func (nobody) List(context.Context, model.ShopCall) (model.ShopResult, error) {
-	return model.ShopResult{}, transient.ErrUnavailable
-}
-
-// Unlist has no marketplace to call.
-func (nobody) Unlist(context.Context, model.ShopCall) (model.ShopResult, error) {
-	return model.ShopResult{}, transient.ErrUnavailable
-}
-
-// MarketBuy has no marketplace to call.
-func (nobody) MarketBuy(context.Context, model.ShopCall) (model.ShopResult, error) {
-	return model.ShopResult{}, transient.ErrUnavailable
-}
-
-// Collect has no marketplace to call.
-func (nobody) Collect(context.Context, model.ShopCall) (model.ShopResult, error) {
-	return model.ShopResult{}, transient.ErrUnavailable
-}
-
-// Search has no marketplace to call.
-func (nobody) Search(context.Context, model.MarketSearch) ([]model.Listing, error) {
-	return nil, transient.ErrUnavailable
-}
-
-// Mine has no marketplace to call.
-func (nobody) Mine(context.Context, kernel.CharacterID) (model.MarketMine, error) {
-	return model.MarketMine{}, transient.ErrUnavailable
-}
 
 // Explored finds nothing: no character has explored any place.
 func (nobody) Explored(context.Context, kernel.CharacterID, string) (model.ExploredRecord, bool, error) {

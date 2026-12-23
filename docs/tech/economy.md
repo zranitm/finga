@@ -139,13 +139,14 @@ Wallets, shops, trades and listings live in the item module, beside the items th
 ## 7. The world and the gateway
 
 - **Gold drops** take a drop's path (auto-pickup-and-combat-channel.md sections 3 to 5). A gold drop is one share per member with its own key, and its grant credits the wallet. `Loot` gains a gold amount.
+- **The shop and market commands** belong to the economy module, which sits above the world and the item module. It asks the world one question, whether the player is alive on their map and within reach of a shopkeeper or a broker, which the map answers on its tick; it checks the shop's stock and what a trade holds; then it makes one call to the item module, which tells the player the slots and the gold it changed before the command is answered, and tells a seller their gold and the sale once.
 - **The NPC dialog** shows a Shop button for a `shop` NPC and a Marketplace button for a `broker`. The shop and the marketplace windows close when the player walks out of reach, as the dialog does.
 - **Trade** is held in the world, which knows both players' places, combat and maps:
   - It runs the invite, both sides' offers, the locks and the confirms, and ends the trade on any rule in section 4.
   - It calls `Trade` once both confirm, under the trade's id as its key.
   - Each player's held items are marked in their inventory view.
   - The economy module refuses a move, discard or wardrobe add of an item a trade holds (`ITEM_HELD`) before it calls the item module.
-- **Calls take the item module's lane** (`itemcalls`), so a slow call never freezes a player's moves (#319).
+- **The world's item calls** (equips, hand-ins, potions, loot) take the item module's lane (`itemcalls`), so a slow call never freezes a player's moves (#319). A shop or market call is the economy module's, bound at 3.5 s inside the command's 5 s, and takes no lane.
 
 ## 8. The protocol
 
@@ -188,9 +189,9 @@ All additive, in `client.proto`:
 | --- | --- | --- |
 | A shop or market call times out | "Try again"; nothing changed, or it went through | The idempotency key replays the stored answer |
 | Two buyers take one listing | One gets it; the other is told it sold | The listing's row is locked in the buy's transaction |
-| A trade's item is listed or sold elsewhere mid-trade | It can't be: a held item can't be listed or sold | Holding is the item module's, checked in `List` and `ShopSell` |
+| A trade's item is listed or sold elsewhere mid-trade | It can't be: a held item can't be listed or sold | Holding is checked by the economy module before `List` and `ShopSell`, and a swap finds a sold item gone |
 | The world crashes mid-trade | The trade is gone, both keep their items | The swap is one transaction, run only after both confirm |
-| A seller is offline | Their gold is there at login, with the Sold list | The wallet is the item module's, not the world's |
+| A seller is offline | Their gold is there at login, with the Sold list | The wallet is the item module's, which tells the seller itself |
 | Inventory full at a buy | Refused before any gold moves | The room check is in the transaction |
 | A listing expires with a full inventory | The item waits at Collect | Collect has no limit |
 
