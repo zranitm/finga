@@ -77,7 +77,7 @@ func (m *Module) MarketList(ctx context.Context, actor Actor, in ListRequest) (R
 		)
 		return err
 	})
-	return res, err
+	return m.settled(actor, res, err, causeMarket)
 }
 
 func (m *Module) list(ctx context.Context, tx Tx, owner kernel.CharacterID, in ListRequest) (Changes, error) {
@@ -198,7 +198,7 @@ func (m *Module) MarketUnlist(ctx context.Context, actor Actor, in UnlistRequest
 		)
 		return err
 	})
-	return res, err
+	return m.settled(actor, res, err, causeMarket)
 }
 
 func (m *Module) unlist(ctx context.Context, tx Tx, owner kernel.CharacterID, id uuid.UUID) (Changes, error) {
@@ -285,6 +285,10 @@ func (m *Module) MarketBuy(ctx context.Context, actor Actor, in MarketBuyRequest
 		return err
 	})
 	res.Sold = sold
+	res, err = m.settled(actor, res, err, causeMarket)
+	if err == nil {
+		m.sold(res)
+	}
 	return res, err
 }
 
@@ -419,7 +423,7 @@ func (m *Module) MarketCollect(ctx context.Context, actor Actor, in CollectReque
 		)
 		return err
 	})
-	return res, err
+	return m.settled(actor, res, err, causeMarket)
 }
 
 func (m *Module) collect(ctx context.Context, tx Tx, owner kernel.CharacterID) (Changes, error) {
