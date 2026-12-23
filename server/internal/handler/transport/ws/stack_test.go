@@ -31,12 +31,12 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/config"
+	aeconomy "finga/internal/adapter/economy"
 	"finga/internal/application/account"
 	"finga/internal/application/item"
 	"finga/internal/application/online"
 	"finga/internal/application/social"
 	"finga/internal/application/world"
-	hitem "finga/internal/handler/item"
 	"finga/internal/handler/protocol"
 	hpvp "finga/internal/handler/pvp"
 	hsocial "finga/internal/handler/social"
@@ -94,11 +94,12 @@ type (
 		online.ConnectionsWorld
 		hworld.World
 		hsocial.Says
+		aeconomy.WorldModule
 	}
 	itemModule interface {
 		online.ConnectionsItems
 		online.LoginsItems
-		hitem.Items
+		aeconomy.ItemModule
 	}
 	socialModule interface {
 		online.ConnectionsSocial
@@ -1235,6 +1236,13 @@ func TestInventoryInWelcomeAndCommands(t *testing.T) {
 			if r.GetOk() || r.Code != int32(transporttest.Public(kernel.ErrBadQuantity).Code) {
 				t.Fatalf("response %+v", r)
 			}
+			items.mu.Lock()
+			if d := items.discards; len(d) == 0 || d[len(d)-1].req.Quantity != 9 ||
+				d[len(d)-1].req.ItemID != potion.ID ||
+				d[len(d)-1].req.Key != "k-2" {
+				t.Fatalf("discards %+v, want one of 9 potions under k-2", d)
+			}
+			items.mu.Unlock()
 			items.err = nil
 		})
 		part(t, "a malformed item ID is BAD_ID without reaching the item module", func() {

@@ -169,6 +169,37 @@ func TestATradeThatCantCompleteMovesNothing(t *testing.T) {
 	checkInvariants(t, h.pool, h.data)
 }
 
+// An item sold to a shop after it was offered is not found when the trade swaps, and nothing moves: the economy checks a trade's holds before a sale, but the swap does not rely on it.
+func TestATradeOfAnItemSoldToAShopMovesNothing(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	ann, bob := h.actor, h.other()
+	sword := h.give(t, ann, "wooden_sword", 1)
+	if _, err := h.sell(uuidv7.NewString(), sword.ID); err != nil {
+		t.Fatal(err)
+	}
+	beforeA, beforeB := h.snapshot(t, ann), h.snapshot(t, bob)
+	goldA, goldB := h.goldOf(t, ann), h.goldOf(t, bob)
+	_, _, err := h.trade(
+		uuidv7.NewString(),
+		ann,
+		bob,
+		[]application.TradeItem{{ItemID: sword.ID, Quantity: 1}},
+		nil,
+		0,
+		0,
+	)
+	if !errors.Is(err, kernel.ErrItemNotFound) {
+		t.Fatalf("a trade of a sold item: %v; want ErrItemNotFound", err)
+	}
+	if len(h.snapshot(t, ann)) != len(beforeA) || len(h.snapshot(t, bob)) != len(beforeB) ||
+		h.goldOf(t, ann) != goldA ||
+		h.goldOf(t, bob) != goldB {
+		t.Error("the trade moved something")
+	}
+	checkInvariants(t, h.pool, h.data)
+}
+
 // lacking is the character a refused trade names as the one short of room or gold.
 func lacking(err error) kernel.CharacterID {
 	if l, ok := errors.AsType[*kernel.Lacks](err); ok {

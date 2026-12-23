@@ -144,6 +144,7 @@ Wallets, shops, trades and listings live in the item module, beside the items th
   - It runs the invite, both sides' offers, the locks and the confirms, and ends the trade on any rule in section 4.
   - It calls `Trade` once both confirm, under the trade's id as its key.
   - Each player's held items are marked in their inventory view.
+  - The economy module refuses a move, discard or wardrobe add of an item a trade holds (`ITEM_HELD`) before it calls the item module.
 - **Calls take the item module's lane** (`itemcalls`), so a slow call never freezes a player's moves (#319).
 
 ## 8. The protocol

@@ -1,9 +1,11 @@
 package ws_test
 
 import (
+	aeconomy "finga/internal/adapter/economy"
+	"finga/internal/application/economy"
 	"finga/internal/application/online"
 	haccount "finga/internal/handler/account"
-	hitem "finga/internal/handler/item"
+	heconomy "finga/internal/handler/economy"
 	hpvp "finga/internal/handler/pvp"
 	hsocial "finga/internal/handler/social"
 	"finga/internal/handler/transport/transporttest"
@@ -21,7 +23,9 @@ func newServer(
 	opts.Errors = transporttest.Errors()
 	routes := []ws.Routes{
 		haccount.WSRoutes(logins),
-		hitem.WSRoutes(m.Items, m.World),
+		heconomy.WSRoutes(
+			economy.New(economy.Ports{World: aeconomy.NewWorld(m.World), Items: aeconomy.NewItems(m.Items)}),
+		),
 		hsocial.WSRoutes(m.Social, m.Social, m.World),
 		hworld.WSRoutes(m.World, transporttest.Errors()),
 	}
