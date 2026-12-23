@@ -76,6 +76,7 @@ Which module calls which:
 ```mermaid
 flowchart TD
   online --> pvp & world & account & social & item
+  economy --> world & item
   pvp --> world & social & character & item
   world --> character & item & social
   character --> item
@@ -89,6 +90,8 @@ flowchart TD
 | | social | the character is online, offline |
 | | pvp | leave the queue, the matches missed while away |
 | | item | what the Welcome shows, clear the buy-back list |
+| economy | world | which items a trade holds |
+| | item | the inventory commands |
 | pvp | world | open a match, its results |
 | | social | the party that queues |
 | | character | who the fighters are |
@@ -105,7 +108,7 @@ flowchart TD
 
 - Imports point inward, and lint rules hold them there; `application` never imports `infra`. The Go game client is a separate program that no server package imports.
 - A module's inner layers are private to it: another module reaches it only through its facade.
-- `account`: logins and sessions. `character`: characters, quests, skills, checkpoints. `item`: items, inventory, trade, market. `world`: the maps, with no tables. `social`: parties, in memory, and chat, only sent on. `pvp`: queue, ratings, matches.
+- `account`: logins and sessions. `character`: characters, quests, skills, checkpoints. `item`: items, inventory, trade, market. `world`: the maps, with no tables. `social`: parties, in memory, and chat, only sent on. `pvp`: queue, ratings, matches. `economy`: the inventory commands, and no tables of its own.
 
 ## 4. A message's path
 
