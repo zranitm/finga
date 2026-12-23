@@ -3,9 +3,6 @@ package hub
 
 import "sync"
 
-// Sole is the id of the one subscription of a hub that has a single follower.
-const Sole = "sole"
-
 // Hub holds the subscriptions.
 type Hub[T any] struct {
 	queue int
@@ -44,14 +41,6 @@ func (h *Hub[T]) Subscribe(id string) *Sub[T] {
 		old.close()
 	}
 	return s
-}
-
-// Get is the current subscription under id.
-func (h *Hub[T]) Get(id string) (*Sub[T], bool) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	s, ok := h.subs[id]
-	return s, ok
 }
 
 // Broadcast sends v to every subscription; a full one is closed.

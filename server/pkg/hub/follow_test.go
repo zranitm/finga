@@ -52,20 +52,18 @@ func TestFollowSubscribesAgainAfterAClose(t *testing.T) {
 		h := hub.New[string](1)
 		ctx, cancel := context.WithCancel(t.Context())
 		defer cancel()
-		opened := 0
+		opened := &subs{}
 		var breaks []error
 		go hub.Follow(ctx, func() *hub.Sub[string] {
-			opened++
-			return h.Subscribe("w")
+			return opened.add(h.Subscribe("w"))
 		}, nil, func(string) {}, hub.FollowOptions{OnBreak: func(err error) { breaks = append(breaks, err) }})
 		synctest.Wait()
-		sub, _ := h.Get("w")
-		sub.Close() // as a full queue closes it
+		opened.get()[0].Close() // as a full queue closes it
 		synctest.Wait()
 		time.Sleep(2 * time.Second) // past the longest backoff
 		synctest.Wait()
-		if opened != 2 || len(breaks) != 1 || !errors.Is(breaks[0], hub.ErrClosed) {
-			t.Fatalf("opened %d, breaks %v; want a second subscription after one ErrClosed", opened, breaks)
+		if n := len(opened.get()); n != 2 || len(breaks) != 1 || !errors.Is(breaks[0], hub.ErrClosed) {
+			t.Fatalf("opened %d, breaks %v; want a second subscription after one ErrClosed", n, breaks)
 		}
 	})
 }
@@ -155,11 +153,10 @@ func TestAPanicHandlingAnEventBreaksTheSubscriptionAndIsRecorded(t *testing.T) {
 		rec := panics.NewRecorder(slog.New(slog.DiscardHandler), count)
 		ctx, cancel := context.WithCancel(t.Context())
 		defer cancel()
-		opened := 0
+		opened := &subs{}
 		var broke error
 		go hub.Follow(ctx, func() *hub.Sub[string] {
-			opened++
-			return h.Subscribe("w")
+			return opened.add(h.Subscribe("w"))
 		}, nil, func(s string) {
 			if s == "bad" {
 				panic("handler bug")
@@ -170,24 +167,28 @@ func TestAPanicHandlingAnEventBreaksTheSubscriptionAndIsRecorded(t *testing.T) {
 		synctest.Wait()
 		time.Sleep(time.Second)
 		synctest.Wait()
-		if _, ok := errors.AsType[*panics.Error](broke); !ok || opened != 2 || count.n[panics.FlowStream] != 1 {
+		all := opened.get()
+		if _, ok := errors.AsType[*panics.Error](broke); !ok || len(all) != 2 || count.n[panics.FlowStream] != 1 {
 			t.Fatalf(
 				"broke with %v, opened %d, %v recorded; want the panic, a second subscription and one stream panic",
 				broke,
-				opened,
+				len(all),
 				count.n,
 			)
 		}
-		if _, ok := h.Get("w"); !ok {
-			t.Fatal("no subscription after the panic")
+		select {
+		case <-all[1].Done():
+			t.Fatal("no open subscription after the panic")
+		default:
 		}
 	})
 }
 
 // opens records when a follower subscribes, and waits for its next subscription on synctest's clock.
 type opens struct {
-	mu sync.Mutex
-	at []time.Time
+	mu   sync.Mutex
+	at   []time.Time
+	list []*hub.Sub[string]
 }
 
 func (o *opens) subscribe(h *hub.Hub[string]) func() *hub.Sub[string] {
@@ -195,8 +196,17 @@ func (o *opens) subscribe(h *hub.Hub[string]) func() *hub.Sub[string] {
 		o.mu.Lock()
 		defer o.mu.Unlock()
 		o.at = append(o.at, time.Now())
-		return h.Subscribe("w")
+		sub := h.Subscribe("w")
+		o.list = append(o.list, sub)
+		return sub
 	}
+}
+
+// last is the newest subscription the follower opened.
+func (o *opens) last() *hub.Sub[string] {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return o.list[len(o.list)-1]
 }
 
 // reach waits until the follower has subscribed n times, and answers when the last one opened.
@@ -224,8 +234,7 @@ func TestFollowStartsOverAfterASubscriptionThatHeld(t *testing.T) {
 		o.reach(1)
 		cut := func() time.Time {
 			synctest.Wait()
-			sub, _ := h.Get("w")
-			sub.Close()
+			o.last().Close()
 			return time.Now()
 		}
 		var grown time.Duration
@@ -257,10 +266,7 @@ func TestFollowClosesItsSubscriptionWhenItsContextEnds(t *testing.T) {
 			close(done)
 		}()
 		o.reach(1)
-		sub, ok := h.Get("w")
-		if !ok {
-			t.Fatal("no subscription open")
-		}
+		sub := o.last()
 		cancel()
 		synctest.Wait()
 		select {

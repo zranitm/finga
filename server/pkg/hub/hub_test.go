@@ -23,18 +23,18 @@ func TestSendReachesOnlyItsSubscriber(t *testing.T) {
 	}
 }
 
-func TestGetFindsTheCurrentSubscription(t *testing.T) {
+func TestAClosedSubscriptionLeavesTheHub(t *testing.T) {
 	h := hub.New[int](4)
-	if _, ok := h.Get("a"); ok {
-		t.Fatal("found a subscription nobody made")
+	if h.Len() != 0 {
+		t.Fatal("a subscription nobody made")
 	}
 	a := h.Subscribe("a")
-	if got, ok := h.Get("a"); !ok || got != a {
-		t.Fatal("Get does not return the subscription")
+	if h.Len() != 1 {
+		t.Fatal("the hub does not hold the subscription")
 	}
 	a.Close()
-	if _, ok := h.Get("a"); ok {
-		t.Fatal("a closed subscription is still found")
+	if h.Len() != 0 {
+		t.Fatal("a closed subscription is still held")
 	}
 }
 
@@ -68,8 +68,8 @@ func TestAFullQueueClosesThatSubscription(t *testing.T) {
 	if slow.Send(3) {
 		t.Fatal("a closed subscription accepted a send")
 	}
-	if _, ok := h.Get("slow"); ok {
-		t.Fatal("the hub still lists the closed subscription")
+	if h.Len() != 1 {
+		t.Fatalf("the hub holds %d subscriptions, want only the open one", h.Len())
 	}
 	h.Broadcast(9) // the closed one is skipped, the open one still served
 	if got := <-fast.C(); got != 9 {
@@ -101,15 +101,16 @@ func TestSubscribingAgainReplacesTheOld(t *testing.T) {
 	if old.Send(1) {
 		t.Fatal("the old subscription accepted a send")
 	}
-	if got, _ := h.Get("gw"); got != fresh {
-		t.Fatal("Get does not return the new subscription")
+	if h.Len() != 1 {
+		t.Fatalf("the hub holds %d subscriptions, want the new one alone", h.Len())
 	}
 	old.Close() // closing the replaced one leaves the new one alone
-	if got, ok := h.Get("gw"); !ok || got != fresh {
+	if h.Len() != 1 {
 		t.Fatal("closing the old subscription removed the new one")
 	}
-	if !fresh.Send(2) || <-fresh.C() != 2 {
-		t.Fatal("the new subscription does not receive")
+	h.Broadcast(2)
+	if got := <-fresh.C(); got != 2 {
+		t.Fatalf("the new subscription got %d after the old one closed", got)
 	}
 }
 
