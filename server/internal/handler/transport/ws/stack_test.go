@@ -1236,6 +1236,13 @@ func TestInventoryInWelcomeAndCommands(t *testing.T) {
 			if r.GetOk() || r.Code != int32(transporttest.Public(kernel.ErrBadQuantity).Code) {
 				t.Fatalf("response %+v", r)
 			}
+			items.mu.Lock()
+			if d := items.discards; len(d) == 0 || d[len(d)-1].req.Quantity != 9 ||
+				d[len(d)-1].req.ItemID != potion.ID ||
+				d[len(d)-1].req.Key != "k-2" {
+				t.Fatalf("discards %+v, want one of 9 potions under k-2", d)
+			}
+			items.mu.Unlock()
 			items.err = nil
 		})
 		part(t, "a malformed item ID is BAD_ID without reaching the item module", func() {

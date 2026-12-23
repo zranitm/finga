@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 	"testing/synctest"
+	"time"
 
 	"finga/internal/application/economy"
 	"finga/internal/model/gamedata"
@@ -21,19 +22,27 @@ func (h holds) Held(_ kernel.CharacterID, items ...kernel.ItemID) bool {
 	return slices.ContainsFunc(items, func(id kernel.ItemID) bool { return h.held[id] })
 }
 
-// items is the item module, recording its calls; a call waits for its context when slow is set.
+// items is the item module, recording its calls; a call takes delay to answer, and for ever when it is negative.
 type items struct {
 	calls []string
-	slow  bool
+	delay time.Duration
 }
 
 func (i *items) call(ctx context.Context, name string) error {
 	i.calls = append(i.calls, name)
-	if i.slow {
-		<-ctx.Done()
+	if i.delay == 0 {
+		return nil
+	}
+	var done <-chan time.Time
+	if i.delay > 0 {
+		done = time.After(i.delay)
+	}
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
 		return ctx.Err()
 	}
-	return nil
 }
 
 func (i *items) Move(ctx context.Context, _ economy.Actor, _ economy.MoveRequest) error {
@@ -121,14 +130,21 @@ func TestAFreeItemGoesToTheItemModule(t *testing.T) {
 	}
 }
 
-func TestAnItemModuleThatDoesNotAnswerInTimeIsUnavailable(t *testing.T) {
+func TestAnItemModuleThatDoesNotAnswerInThreeAndAHalfSecondsIsUnavailable(t *testing.T) {
 	free := kernel.ItemID(uuidv7.New())
 	for name, ask := range commands {
 		t.Run(name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				err := ask(newModule(holds{}, &items{slow: true}), who, free)
+				if err := ask(newModule(holds{}, &items{delay: 3 * time.Second}), who, free); err != nil {
+					t.Fatalf("an answer in 3 s: %v", err)
+				}
+				err := ask(newModule(holds{}, &items{delay: 4 * time.Second}), who, free)
 				if !errors.Is(err, transient.ErrUnavailable) {
-					t.Fatalf("err = %v, want it unavailable", err)
+					t.Fatalf("an answer in 4 s: err = %v, want it unavailable", err)
+				}
+				err = ask(newModule(holds{}, &items{delay: -1}), who, free)
+				if !errors.Is(err, transient.ErrUnavailable) {
+					t.Fatalf("no answer: err = %v, want it unavailable", err)
 				}
 			})
 		})
