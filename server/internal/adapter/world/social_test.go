@@ -48,6 +48,13 @@ func (f *socialFake) SubscribeMemberships(world string) *hub.Sub[social.Membersh
 	return sub
 }
 
+// latest is the newest subscription the fake made.
+func (f *socialFake) latest() *hub.Sub[social.MembershipEvent] {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.subs[len(f.subs)-1]
+}
+
 func (f *socialFake) Memberships(_ context.Context, visit func(social.PartyID, []kernel.CharacterID)) error {
 	f.mu.Lock()
 	f.calls++
@@ -145,8 +152,7 @@ func TestFollowPartiesSubscribesAgainAfterAClose(t *testing.T) {
 		var got []model.PartyEvent
 		go adapter.NewSocial(f, nil).FollowParties(ctx, "w", func(e model.PartyEvent) { got = append(got, e) })
 		synctest.Wait()
-		sub, _ := f.hub.Get("w")
-		sub.Close() // as a full queue closes it
+		f.latest().Close() // as a full queue closes it
 		synctest.Wait()
 		time.Sleep(time.Second) // past the longest backoff
 		synctest.Wait()
