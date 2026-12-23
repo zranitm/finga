@@ -31,12 +31,12 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/config"
+	aeconomy "finga/internal/adapter/economy"
 	"finga/internal/application/account"
 	"finga/internal/application/item"
 	"finga/internal/application/online"
 	"finga/internal/application/social"
 	"finga/internal/application/world"
-	hitem "finga/internal/handler/item"
 	"finga/internal/handler/protocol"
 	hpvp "finga/internal/handler/pvp"
 	hsocial "finga/internal/handler/social"
@@ -94,11 +94,12 @@ type (
 		online.ConnectionsWorld
 		hworld.World
 		hsocial.Says
+		aeconomy.WorldModule
 	}
 	itemModule interface {
 		online.ConnectionsItems
 		online.LoginsItems
-		hitem.Items
+		aeconomy.ItemModule
 	}
 	socialModule interface {
 		online.ConnectionsSocial

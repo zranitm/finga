@@ -7,6 +7,7 @@ import (
 	"finga/config"
 	handleraccount "finga/internal/handler/account"
 	handlercharacter "finga/internal/handler/character"
+	handlereconomy "finga/internal/handler/economy"
 	handleritem "finga/internal/handler/item"
 	handlerpvp "finga/internal/handler/pvp"
 	handlersocial "finga/internal/handler/social"
@@ -29,11 +30,9 @@ type transportModules struct {
 		rest.Sessions
 	}
 	Character handlercharacter.Characters
-	Item      interface {
-		handleritem.Items
-		handleritem.Wardrobes
-	}
-	World interface {
+	Item      handleritem.Wardrobes
+	Economy   handlereconomy.Economy
+	World     interface {
 		handlerworld.World
 		handlersocial.Says
 	}
@@ -76,7 +75,7 @@ func buildTransport(
 		Observer:     traffic,
 	},
 		handleraccount.WSRoutes(on.Logins),
-		handleritem.WSRoutes(mods.Item, mods.World),
+		handlereconomy.WSRoutes(mods.Economy),
 		handlerpvp.WSRoutes(mods.Pvp),
 		handlersocial.WSRoutes(mods.Social, mods.Social, mods.World),
 		handlerworld.WSRoutes(mods.World, errs),
