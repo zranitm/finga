@@ -1,6 +1,6 @@
 # One binary: a modular monolith
 
-> **Status: as built.** The design of the one-process server: six modules, each behind a facade, in one process. The earlier six-service, gRPC form is gone and is not described here.
+> **Status: as built.** The design of the one-process server: seven modules, each behind a facade, in one process. The earlier six-service, gRPC form is gone and is not described here.
 
 ## 1. Why
 
@@ -25,7 +25,7 @@
 
 ## 3. Modules and facades
 
-The modules are account, character, item, pvp, social and world. Each is a package of the application layer, `internal/application/<module>`, whose root is its **facade**. The server's code gathers by layer, each layer split by module:
+The modules are account, character, economy, item, pvp, social and world. Each is a package of the application layer, `internal/application/<module>`, whose root is its **facade**. The server's code gathers by layer, each layer split by module:
 
 - `internal/model/<module>`: the rules and state; beside them sit the packages every module builds on (`kernel`, `gamedata`, `progression`, `sim` and the map packages), which import no module;
 - `internal/infra/repository/<module>`: the stores, with sqlc's output;
@@ -44,7 +44,7 @@ Only a module's own layers and the wiring import below its facade; depguard hold
 
 - **It exports** `New(…) (*Module, error)`, which only builds: it takes the plain inputs it uses, in the order logger, panic recorder, observer and tracer where it has them (the world takes its observer, the one interface its maps, loot and saves report to, and the wiring builds it on the process's registry), then config section, game data, store and ports (`Ports` is a struct of the other modules it calls, as the interfaces it defines). No application package imports `internal/startup/process`, and depguard holds that (`jobs-are-the-managers`). It also exports the methods for what other modules and the transport ask of it, `Subscribe` for a stream, and a plain method for each job that runs on it (item's `ExpireDue`, social's `PruneMembers`, account's `PruneSessions`, world's `Run`, `Save`, `RunParties` and `RunItemCalls`, pvp's `Match` (one matcher step), `FollowParties`, `FollowResults` and `Record`). The timers, the follows and the worker limits are the jobs': pvp's matcher is `Match` each second, and each match result the world reports is stored with `Record` on its own goroutine, 16 at once.
 - **Its types are its contract.** A facade declares its own Go type for a request, result or event where the contract differs from the model, and aliases the model's type where they match (item's `Item`, `Result`, `Slot`, `Wallet`, `Look`, `Enhanced` and `GoldCause`; world's events), so a change to an aliased type is a change to the contract. Identifiers, errors and anything already shared stay in `internal/model/kernel`. Where the facade converts, the copy tests pin the conversion: a rule test requires a row for every map event and every pvp and social delivery, in the test of the push package that makes its message.
-- **The use cases sit in the module's root package, beside the facade:** account's, character's, item's, pvp's and social's are methods on its `Module`, which holds its store and what else it needs directly, with no layer between a call and its use case; item's sit one file for each part (`grants.go`, `shop.go`, `market.go`, `wardrobe.go`, `trade.go`, `enhance.go`, `handin.go`), and its result is the stored idempotent reply's own type (`Result` is `Changes`). A module's API is its `Module` and what its contract declares. The facade does not build its storage: each module's `New` takes its `Store`, built by the wiring on the process's database (item's also prunes its idempotency keys), because a repository implements the use cases' ports and imports the root. World's subpackages are its domains (`instance`, `mobs`, `loot` and the rest) and stay.
+- **The use cases sit in the module's root package, beside the facade:** account's, character's, economy's, item's, pvp's and social's are methods on its `Module`, which holds its store and what else it needs directly, with no layer between a call and its use case; item's sit one file for each part (`grants.go`, `shop.go`, `market.go`, `wardrobe.go`, `trade.go`, `enhance.go`, `handin.go`), and its result is the stored idempotent reply's own type (`Result` is `Changes`). A module's API is its `Module` and what its contract declares. The facade does not build its storage: each module's `New` takes its `Store`, built by the wiring on the process's database (item's also prunes its idempotency keys), because a repository implements the use cases' ports and imports the root. World's subpackages are its domains (`instance`, `mobs`, `loot` and the rest) and stay.
 - **A store has one way to a transaction:** `Store.InTx(ctx, func(tx Tx) error)`, which the use case calls where several writes must land together; a repository never opens one itself. `Tx` is one flat interface in the module's ports, holding the writes and locked reads that run inside it, named by what they do (`LockAccount`, `InsertSession`, `CountCharactersLocked`); there is no unit of work and no accessor per table. A write that runs alone is a method of the `Store`, and where the same methods run both ways the `Store` embeds `Tx` (account's), so a lock method then compiles outside a transaction and holds for one statement. Every row a `Tx` writes gets the transaction's time, and a `Store` write stamps its own.
 - **Errors are `kernel` values.** A model returns the kernel's rule as it is, with no table between them.
   - A `kernel.Rule` is a plain error in `internal/model/kernel/errors_<module>.go`: its text and nothing a transport knows. What a client reads of it is one row in its module's handler (`internal/handler/<module>/errors.go`): `transport.Declare(rule, code, name, message)` gives the six-digit code, the name and the message, and a reason, the name in snake case; `transport.Reuse(rule, reason, public)` is a rule the client never meets, or one that answers a code others share. The reason is unique across modules.
@@ -57,7 +57,8 @@ Only a module's own layers and the wiring import below its facade; depguard hold
   3. social;
   4. world, which calls character, item and social;
   5. pvp, which calls world, social, character and item;
-  6. the transport, over all of them.
+  6. economy, which calls world and item, and sits above them as pvp does: neither calls it;
+  7. the transport, over all of them.
 
   The players' connection flows (the join, the Welcome, the registry of live connections and the push routing) call every other module's facade through their adapters, and no module calls the players, so there is no cycle; the rule tests keep the graph acyclic.
 
@@ -73,7 +74,7 @@ The facade methods are plain methods; what a call to a module costs and how it e
 
 ### Adapters
 
-A consumer keeps its ports with its use cases and serves them with adapters over the other modules' facades, in `internal/adapter/<module>` (players, character, pvp and world have them; account, item and social are only called). An adapter reads a failure as the kernel's own: `transient.ErrUnavailable` is the kind a caller retries, a rule is final. The wiring builds each adapter and hands it to the module as the interface the module defines (`character.Ports.Starter`, `world.Ports`, pvp's `WorldFeed` and `SocialFeed`), so no application imports an adapter, and `dependencies` shows who adapts what to whom.
+A consumer keeps its ports with its use cases and serves them with adapters over the other modules' facades, in `internal/adapter/<module>` (players, character, economy, pvp and world have them; account, item and social are only called). An adapter reads a failure as the kernel's own: `transient.ErrUnavailable` is the kind a caller retries, a rule is final. The wiring builds each adapter and hands it to the module as the interface the module defines (`character.Ports.Starter`, `world.Ports`, pvp's `WorldFeed` and `SocialFeed`), so no application imports an adapter, and `dependencies` shows who adapts what to whom.
 
 ### The transport
 
@@ -89,7 +90,7 @@ Hello is the players': it joins the player and answers with the Welcome, which `
 
 What the server tells a player is an event the application raises, where the flow is: it names the event and who hears it. The flow is easy to trace from the raise to the audience, and no interface stands between.
 
-- **Each module raises plain values of its own:** the world's maps raise the model's events (`model/world`), pvp's, social's and item's pushes tell `pvp.Delivery`, `social.Delivery` and `item.Delivery` values (item's `InventoryChanged` after a move, a discard or an add to the wardrobe, and its `PiecesAdded`). No module imports the client protocol or the push package.
+- **Each module raises plain values of its own:** the world's maps raise the model's events (`model/world`), pvp's, social's and item's pushes tell `pvp.Delivery`, `social.Delivery` and `item.Delivery` values (item's `InventoryChanged` after a move, a discard, an add to the wardrobe, a shop or a market command, its `WalletChanged` after the last two, a seller's `MarketSold`, and its `PiecesAdded`). No module imports the client protocol or the push package.
 - **The raise site names the audience.** In a map, `i.only(p, ...)` is one player, `i.everyone(...)` the whole map, and `i.blow`, `i.atSource`, `i.atEnds` and `i.atSourceAndPoint` those who watch where a blow, an attack, a skill or a mob's attack happens (`raised` keeps the audience, and cells are resolved as the tick ends). Every module tells a player the same way: it calls its own `Push` port, `Push(to kernel.Address, event) bool`, with who hears it (a character, a connection, an account or a login session) and an event of its own types. The wiring fills each module's port from `internal/infra/push`'s router; the module never learns which connection, and the bool says whether anyone was there to hear: a map drops a player no one holds, and pvp marks a missed match told only when it was heard.
 - **An event that opens a join is `instance.Starting`, and one that changes the player's map is `instance.Entering`.** The world's sink turns them into the delivery's `Starts` and `MapID`, so the adapter reads no event's type.
 - **`internal/infra/push` turns an event into the client's message and writes it to the player's outbox:** the `Router` is an address book of the open connections, filled by the players' registry alone (`Open`, `Close`, `Play`, `Login`); its ports (`World()`, `Item()`, `Pvp()`, `Social()`, `Account()`) are what the wiring hands each module as its `Push`. A push to an address the book does not hold is refused, not queued. The connection is an `online.Endpoint`: the router asks it for its `Queue`, which the `Outbox` implements, and for the end of a session or a detach (the world holds the player on no map: the server joins it again) it calls `End` or `Detached`, never waiting for them. A close takes the connection out of the book only after its leave and offline have reached the modules, so a push in between is heard rather than refused (a refusal would take the player off a match). The senders `push.World`, `push.Social`, `push.Pvp` and `push.Item` make no goroutine: each asks `message` for the event's message (a world event's is made on the connection's writer) and hands it to the queue. `online.WelcomeParts` carries the whole Welcome's parts, as each module left them, to `message.Welcome`, and `message.Ending` and `message.Kick` make the close of a session's end. Push imports the modules' events and the players' ports, and `message` builds without importing push.
@@ -180,7 +181,7 @@ world: {...}
 social: {...}
 ```
 
-- The Go types are `config.Config` and its sections (`HTTP`, `WS`, `Account`, `Players`, `Item`, `World`, `Social`). Character and pvp have no section of their own; the WebSocket's per-message rate limits (`ws.limits`, with a row for pvp, inventory, chat and the rest) are under `ws`.
+- The Go types are `config.Config` and its sections (`HTTP`, `WS`, `Account`, `Players`, `Item`, `World`, `Social`). Character, economy and pvp have no section of their own; the WebSocket's per-message rate limits (`ws.limits`, with a row for pvp, inventory, chat and the rest) are under `ws`.
 - **Overrides** are `FINGA_<PATH>`, including the module, as in `FINGA_WORLD_<KEY>`.
 
 ## 6. Monitoring

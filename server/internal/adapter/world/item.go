@@ -475,9 +475,9 @@ func (e Equipment) Swap(ctx context.Context, c model.TradeCall) (model.Traded, e
 	if err != nil {
 		return model.Traded{}, ruleOr(err)
 	}
-	return model.Traded{Sides: [2]model.ShopResult{shopSideOf(res.A), shopSideOf(res.B)}}, nil
+	return model.Traded{Sides: [2]model.SideResult{sideOf(res.A), sideOf(res.B)}}, nil
 }
 
-func shopSideOf(res item.Result) model.ShopResult {
-	return model.ShopResult{Items: inventoryOf(res), Wallet: walletOf(res.Wallet)}
+func sideOf(res item.Result) model.SideResult {
+	return model.SideResult{Items: inventoryOf(res), Wallet: walletOf(res.Wallet)}
 }
