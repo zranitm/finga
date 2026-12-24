@@ -258,11 +258,8 @@ func (m *Module) PartyOf(ctx context.Context, id kernel.CharacterID) (*Party, er
 	return partyOf(&p), nil
 }
 
-// Memberships visits every party's ID and member IDs; nothing changes until it returns, and visit must not block.
-func (m *Module) Memberships(
-	ctx context.Context,
-	visit func(party model.PartyID, members []kernel.CharacterID),
-) error {
+// Memberships lists every party as it is now, members in join order, each list the caller's own. It is read between two changes, so a subscription opened before it hears every change after.
+func (m *Module) Memberships(ctx context.Context) ([]PartyChanged, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	var parties []model.Party
@@ -270,12 +267,13 @@ func (m *Module) Memberships(
 		parties = tx.Parties()
 		return nil
 	}); err != nil {
-		return err
+		return nil, err
 	}
+	out := make([]PartyChanged, 0, len(parties))
 	for _, p := range parties {
-		visit(p.ID, ids(p))
+		out = append(out, PartyChanged{Party: p.ID, Members: ids(p)})
 	}
-	return nil
+	return out, nil
 }
 
 // members lists the IDs of a character's party, nil without one.
@@ -383,13 +381,12 @@ func ids(p model.Party) []kernel.CharacterID {
 type notes []func(*Module)
 
 func (n *notes) changed(p model.Party) {
-	members := ids(p)
-	state := &model.Party{ID: p.ID, Leader: p.Leader, Members: slices.Clone(p.Members)}
-	*n = append(*n, func(m *Module) { m.tellParty(members, state) })
+	state := model.Party{ID: p.ID, Leader: p.Leader, Members: slices.Clone(p.Members)}
+	*n = append(*n, func(m *Module) { m.tellParty(state) })
 }
 
 func (n *notes) left(id kernel.CharacterID) {
-	*n = append(*n, func(m *Module) { m.tellParty([]kernel.CharacterID{id}, nil) })
+	*n = append(*n, func(m *Module) { m.tellLeft(id) })
 }
 
 func (n *notes) alone(id kernel.CharacterID) {

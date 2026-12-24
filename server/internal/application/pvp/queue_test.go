@@ -450,8 +450,13 @@ func (s *social) PartyOf(_ context.Context, id kernel.CharacterID) (model.Party,
 	return party, ok, fail
 }
 
-// FollowParties is the module's to run; a test calls PartyChanged and Resync itself.
-func (*social) FollowParties(context.Context, func(_, _ []kernel.CharacterID), func(context.Context)) {
+// FollowParties is the module's to run; a test calls PartyChanged, PartyLeft and Resync itself.
+func (*social) FollowParties(
+	context.Context,
+	func([]kernel.CharacterID),
+	func(kernel.CharacterID),
+	func(context.Context),
+) {
 }
 
 type fixture struct {

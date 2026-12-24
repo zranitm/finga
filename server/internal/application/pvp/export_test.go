@@ -22,10 +22,11 @@ func NewModuleSeeded(
 	return newModule(log, rec, data, store, ports, rng)
 }
 
-// PartyChanged and Resync are the two callbacks of the follow of social's parties, which a test calls itself.
-func (m *Module) PartyChanged(characters, members []kernel.CharacterID) {
-	m.partyChanged(characters, members)
-}
+// PartyChanged, PartyLeft and Resync are the three callbacks of the follow of social's parties, which a test calls itself.
+func (m *Module) PartyChanged(members []kernel.CharacterID) { m.partyChanged(members) }
+
+// PartyLeft is a character who is in no party.
+func (m *Module) PartyLeft(id kernel.CharacterID) { m.partyLeft(id) }
 
 // Resync looks again at what a break may have hidden.
 func (m *Module) Resync(ctx context.Context) { m.resync(ctx) }

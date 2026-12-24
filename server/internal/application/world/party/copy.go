@@ -108,16 +108,16 @@ func (p *Copy) apply(ctx context.Context, e model.PartyEvent) {
 	case model.PartiesLost:
 		p.reset()
 		p.log.WarnContext(ctx, "party stream broke; nobody has a party until it is back", "err", e.Err)
-	case model.Membership:
+	case model.PartyChanged:
 		p.mu.Lock()
 		defer p.mu.Unlock()
-		for _, id := range e.Characters {
-			if len(e.Party.Members) == 0 {
-				delete(p.table, id)
-				continue
-			}
+		for _, id := range e.Party.Members {
 			p.table[id] = e.Party
 		}
+	case model.PartyLeft:
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		delete(p.table, e.Character)
 	}
 }
 

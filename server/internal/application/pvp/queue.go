@@ -237,22 +237,33 @@ func (s *Module) Offline(who kernel.CharacterID) {
 	}
 }
 
-// partyChanged takes out of the queue each ticket in a mode that takes parties whose members are no longer a character's party, now members, none for out of one: a member left, or one joined, or a player queued alone joined one.
-func (s *Module) partyChanged(characters, members []kernel.CharacterID) {
+// partyChanged rechecks each member's ticket against the party as it is now.
+func (s *Module) partyChanged(members []kernel.CharacterID) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for _, id := range characters {
-		t, ok := s.tickets[id]
-		if !ok || t.mode.Party == 1 {
-			continue
-		}
-		now := members
-		if len(now) == 0 {
-			now = []kernel.CharacterID{id}
-		}
-		if !sameSet(now, t.ids()) {
-			s.out(t, UnqueuePartyChanged)
-		}
+	for _, id := range members {
+		s.recheck(id, members)
+	}
+}
+
+// partyLeft rechecks the ticket of a character who is in no party.
+func (s *Module) partyLeft(id kernel.CharacterID) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.recheck(id, nil)
+}
+
+// recheck takes the character's ticket out of the queue, in a mode that takes parties, when its members are no longer the character's party, now members, none for out of one: a member left, or one joined, or a player queued alone joined one. It runs under the lock.
+func (s *Module) recheck(id kernel.CharacterID, members []kernel.CharacterID) {
+	t, ok := s.tickets[id]
+	if !ok || t.mode.Party == 1 {
+		return
+	}
+	if len(members) == 0 {
+		members = []kernel.CharacterID{id}
+	}
+	if !sameSet(members, t.ids()) {
+		s.out(t, UnqueuePartyChanged)
 	}
 }
 
@@ -290,7 +301,9 @@ func (s *Module) resync(ctx context.Context) {
 				members = append(members, m.ID)
 			}
 		}
-		s.partyChanged([]kernel.CharacterID{id}, members)
+		s.mu.Lock()
+		s.recheck(id, members)
+		s.mu.Unlock()
 	}
 }
 

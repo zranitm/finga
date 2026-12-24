@@ -80,15 +80,17 @@ func TestTheModulesNotesAreHandedOn(t *testing.T) {
 			JoinSeq:    4,
 		},
 		{ID: bo, Name: "Bo", Class: "warrior", Level: 5, HP: 10, MaxHP: 120, MapID: "cave"},
+		{ID: cy, Name: "Cy", Class: "thief", Level: 2, HP: 50, MaxHP: 50, MapID: "town"},
 	}}
-	m.tellParty([]kernel.CharacterID{ann, bo, cy}, p)
+	m.tellParty(*p)
 	m.tellInvited(ann, model.Invite{ID: invite, From: bo, FromName: "Bo", To: ann})
-	m.tellParty([]kernel.CharacterID{bo}, nil)
+	m.tellLeft(bo)
 	m.tellAlone(bo)
 
 	state := &Party{Leader: ann, Members: []PartyMember{
 		{ID: ann, Name: "Ann", Class: "mage", Level: 3, HP: 90, MaxHP: 100, MapID: "forest", Online: true},
 		{ID: bo, Name: "Bo", Class: "warrior", Level: 5, HP: 10, MaxHP: 120, MapID: "cave"},
+		{ID: cy, Name: "Cy", Class: "thief", Level: 2, HP: 50, MaxHP: 50, MapID: "town"},
 	}}
 	wantPushed := []told{
 		{kernel.ToCharacter(ann), PartyState{To: ann, Party: state}},
@@ -102,8 +104,8 @@ func TestTheModulesNotesAreHandedOn(t *testing.T) {
 		t.Fatalf("pushed %+v, want %+v", got, wantPushed)
 	}
 	want := []MembershipEvent{
-		Membership{Characters: []kernel.CharacterID{ann, bo, cy}, Members: []kernel.CharacterID{ann, bo}, Party: party},
-		Membership{Characters: []kernel.CharacterID{bo}},
+		PartyChanged{Party: party, Members: []kernel.CharacterID{ann, bo, cy}},
+		PartyLeft{Character: bo},
 	}
 	for _, w := range worlds {
 		if got := drain(w); !reflect.DeepEqual(got, want) {

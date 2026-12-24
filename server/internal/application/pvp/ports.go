@@ -40,10 +40,11 @@ type Characters interface {
 type Social interface {
 	// PartyOf is the character's party, false without one.
 	PartyOf(ctx context.Context, id kernel.CharacterID) (model.Party, bool, error)
-	// FollowParties tells changed each party's change, its characters and its members after it, none for out of one, until ctx ends; after each subscription, resync looks again at what a break may have hidden.
+	// FollowParties tells changed each party as it is now, and left each character who is in none, until ctx ends; after each subscription, resync looks again at what a break may have hidden.
 	FollowParties(
 		ctx context.Context,
-		changed func(characters, members []kernel.CharacterID),
+		changed func(members []kernel.CharacterID),
+		left func(character kernel.CharacterID),
 		resync func(ctx context.Context),
 	)
 }

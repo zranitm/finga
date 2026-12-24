@@ -52,39 +52,42 @@ func (PartyState) delivery() {}
 func (Invited) delivery()    {}
 func (ChatLine) delivery()   {}
 
-// MembershipEvent is what a world hears: a Membership.
+// MembershipEvent is what a world hears: a PartyChanged or a PartyLeft.
 //
 //sumtype:decl
 type MembershipEvent interface{ membershipEvent() }
 
-// Membership sets each of Characters' party to Members under Party; no members and the zero Party for none. Each sets parties outright, so an overlap is harmless.
-type Membership struct {
-	Characters []kernel.CharacterID
-	Members    []kernel.CharacterID
-	Party      PartyID
+// PartyChanged is a party as it is now: its members, in join order, each in this party. Each event sets parties outright, so an overlap is harmless.
+type PartyChanged struct {
+	Party   PartyID
+	Members []kernel.CharacterID
 }
 
-func (Membership) membershipEvent() {}
+// PartyLeft is a character who is in no party now.
+type PartyLeft struct{ Character kernel.CharacterID }
+
+func (PartyChanged) membershipEvent() {}
+func (PartyLeft) membershipEvent()    {}
 
 // SubscribeMemberships opens a world's membership changes from now on, to follow a snapshot from Memberships taken after it.
 func (m *Module) SubscribeMemberships(world string) *hub.Sub[MembershipEvent] {
 	return m.memberships.Subscribe(world)
 }
 
-// tellParty tells each member the party's state, and every world its membership; it runs under the party lock.
-func (m *Module) tellParty(members []kernel.CharacterID, p *model.Party) {
-	party := partyOf(p)
+// tellParty tells each member the party's state, and every world the party as it is now; it runs under the party lock.
+func (m *Module) tellParty(p model.Party) {
+	state := partyOf(&p)
+	members := ids(p)
 	for _, id := range members {
-		m.send(id, PartyState{To: id, Party: party})
+		m.send(id, PartyState{To: id, Party: state})
 	}
-	change := Membership{Characters: members}
-	if p != nil {
-		for _, member := range p.Members {
-			change.Members = append(change.Members, member.ID)
-		}
-		change.Party = p.ID
-	}
-	m.memberships.Broadcast(change)
+	m.memberships.Broadcast(PartyChanged{Party: p.ID, Members: members})
+}
+
+// tellLeft tells the character they are in no party, and every world the same; it runs under the party lock.
+func (m *Module) tellLeft(id kernel.CharacterID) {
+	m.tellAlone(id)
+	m.memberships.Broadcast(PartyLeft{Character: id})
 }
 
 // tellAlone tells the member they are in no party; the worlds already hold them in none.
