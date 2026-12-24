@@ -47,6 +47,26 @@ func TestFollowHandsOverWhatSyncSendsThenEachEvent(t *testing.T) {
 	})
 }
 
+// An event sent while sync runs is not lost: the subscription is open before sync starts.
+func TestFollowHearsAnEventSentWhileSyncRuns(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := hub.New[string](4)
+		ctx, cancel := context.WithCancel(t.Context())
+		var got []string
+		go hub.Follow(ctx, func() *hub.Sub[string] { return h.Subscribe("w") }, func(context.Context) error {
+			h.Broadcast("during")
+			got = append(got, "synced")
+			return nil
+		}, func(s string) { got = append(got, s) }, hub.FollowOptions{})
+		synctest.Wait()
+		cancel()
+		synctest.Wait()
+		if !slices.Equal(got, []string{"synced", "during"}) {
+			t.Fatalf("handled %v", got)
+		}
+	})
+}
+
 func TestFollowSubscribesAgainAfterAClose(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		h := hub.New[string](1)
