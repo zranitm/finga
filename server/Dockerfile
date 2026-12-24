@@ -2,7 +2,7 @@
 # One Dockerfile, from server/, with a stage per image: finga (the game, the default), migrate and testers (docker build --target migrate .).
 # Each image holds its binary and its config file at its server/ path, and runs from /app as from server/.
 # The build stage runs on the builder's own platform and cross-compiles for the target (docker buildx build --platform linux/arm64), so an arm64 image needs no emulation.
-FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:5f45016684b61f62471a0fb44e9f5db16a4583df2cd2897c8e601123415c124d AS build
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 # No cache mount here: the modules stay in this layer, which the registry cache keeps (a cache mount it doesn't).
