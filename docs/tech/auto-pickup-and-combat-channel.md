@@ -46,7 +46,7 @@ From the code (the rules this design keeps):
   - **The turn carries over** from kill to kill.
   - **A member who leaves** doesn't reset it: the next member is found from the order seen before they left.
   - **A dead member is skipped**, and so is one on another map.
-- **The party ID:** the social module's party stream gains `party_id` in `Membership` (internal, additive), and the world's party copy keeps it, so the turn is keyed by party and not by a member list that changes.
+- **The party ID:** the social module's party stream carries the party's ID in `PartyChanged` (internal, additive), and the world's party copy keeps it, so the turn is keyed by party and not by a member list that changes.
 - **Turns are per map:** members on two maps take turns separately, which matches the rule that only members on the map are eligible.
 - **A world restart** loses the turns and starts each party again from its first member. Nothing else depends on them. A map also forgets a party's turn it hasn't used for 10 minutes.
 - **Saved with each drop at the kill:** the owner's account ID, which scopes the idempotency key, and the owner's delivery sink. A grant made after the owner has left the map still reaches their connection, through `tell` as today.

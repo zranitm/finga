@@ -103,7 +103,7 @@ func TestThePartyCopy(t *testing.T) {
 		p := runCopy(t, social, slog.New(slog.NewJSONHandler(&logs, nil)))
 		ann, bo, cy := kernel.NewCharacterID(), kernel.NewCharacterID(), kernel.NewCharacterID()
 		social.events <- model.PartiesSubscribed{}
-		social.events <- model.Membership{Characters: []kernel.CharacterID{ann, bo}, Party: model.Party{ID: "party-1", Members: []kernel.CharacterID{ann, bo}}}
+		social.events <- model.PartyChanged{Party: model.Party{ID: "party-1", Members: []kernel.CharacterID{ann, bo}}}
 		synctest.Wait() // applied
 		if p.Epoch() != 1 {
 			t.Fatalf("epoch %d after the first subscription", p.Epoch())
@@ -124,8 +124,8 @@ func TestThePartyCopy(t *testing.T) {
 			}
 		}
 		{ // a leaver has none, the others keep theirs
-			social.events <- model.Membership{Characters: []kernel.CharacterID{bo}}
-			social.events <- model.Membership{Characters: []kernel.CharacterID{ann}, Party: model.Party{ID: "party-2", Members: []kernel.CharacterID{ann}}}
+			social.events <- model.PartyLeft{Character: bo}
+			social.events <- model.PartyChanged{Party: model.Party{ID: "party-2", Members: []kernel.CharacterID{ann}}}
 			synctest.Wait()
 			if slices.Contains(p.Party(ann).Members, bo) || p.Party(bo).Members != nil ||
 				len(p.Party(ann).Members) != 1 {
@@ -133,7 +133,7 @@ func TestThePartyCopy(t *testing.T) {
 			}
 		}
 		{ // a lost stream clears the copy, and is logged; the next subscription rebuilds it
-			social.events <- model.Membership{Characters: []kernel.CharacterID{ann, cy}, Party: model.Party{ID: "party-3", Members: []kernel.CharacterID{ann, cy}}}
+			social.events <- model.PartyChanged{Party: model.Party{ID: "party-3", Members: []kernel.CharacterID{ann, cy}}}
 			social.events <- model.PartiesLost{Err: errUnavailable}
 			synctest.Wait()
 			if p.Party(ann).Members != nil || p.Party(cy).Members != nil {
@@ -142,9 +142,9 @@ func TestThePartyCopy(t *testing.T) {
 			if !strings.Contains(logs.String(), `"msg":"party stream broke; nobody has a party until it is back"`) {
 				t.Fatalf("log %q", logs.String())
 			}
-			social.events <- model.Membership{Characters: []kernel.CharacterID{ann}, Party: model.Party{ID: "party-4", Members: []kernel.CharacterID{ann, bo}}}
+			social.events <- model.PartyChanged{Party: model.Party{ID: "party-4", Members: []kernel.CharacterID{ann, bo}}}
 			social.events <- model.PartiesSubscribed{}
-			social.events <- model.Membership{Characters: []kernel.CharacterID{bo, cy}, Party: model.Party{ID: "party-5", Members: []kernel.CharacterID{bo, cy}}}
+			social.events <- model.PartyChanged{Party: model.Party{ID: "party-5", Members: []kernel.CharacterID{bo, cy}}}
 			synctest.Wait()
 			if !slices.Contains(p.Party(bo).Members, cy) || p.Party(ann).Members != nil {
 				t.Fatalf("after the new subscription: ann %v, bo %v", p.Party(ann).Members, p.Party(bo).Members)

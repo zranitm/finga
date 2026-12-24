@@ -55,18 +55,19 @@ func (f *socialFake) latest() *hub.Sub[social.MembershipEvent] {
 	return f.subs[len(f.subs)-1]
 }
 
-func (f *socialFake) Memberships(_ context.Context, visit func(social.PartyID, []kernel.CharacterID)) error {
+func (f *socialFake) Memberships(context.Context) ([]social.PartyChanged, error) {
 	f.mu.Lock()
 	f.calls++
 	fail, snapshot := f.calls <= f.failFor, f.snapshot
 	f.mu.Unlock()
 	if fail {
-		return errors.New("table unavailable")
+		return nil, errors.New("table unavailable")
 	}
+	out := make([]social.PartyChanged, 0, len(snapshot))
 	for _, e := range snapshot {
-		visit(e.party, e.members)
+		out = append(out, social.PartyChanged{Party: e.party, Members: e.members})
 	}
-	return nil
+	return out, nil
 }
 
 func (f *socialFake) UpdateMember(_ context.Context, u social.MemberUpdate) error {
@@ -85,23 +86,17 @@ func TestFollowPartiesTellsSubscribedThenTheTableThenEachChange(t *testing.T) {
 		go adapter.NewSocial(f, nil).FollowParties(ctx, "world-1", func(e model.PartyEvent) { got = append(got, e) })
 		synctest.Wait()
 		members := []kernel.CharacterID{bo, cy}
-		f.hub.Broadcast(social.Membership{Characters: []kernel.CharacterID{bo, cy, ann}, Members: members, Party: p1})
-		f.hub.Broadcast(social.Membership{Characters: []kernel.CharacterID{ann}})
+		f.hub.Broadcast(social.PartyChanged{Party: p1, Members: members})
+		f.hub.Broadcast(social.PartyLeft{Character: ann})
 		synctest.Wait()
 		cancel()
 		synctest.Wait()
 
 		want := []model.PartyEvent{
 			model.PartiesSubscribed{},
-			model.Membership{
-				Characters: []kernel.CharacterID{ann},
-				Party:      model.Party{Members: []kernel.CharacterID{ann}},
-			},
-			model.Membership{Characters: []kernel.CharacterID{bo, cy, ann}, Party: model.Party{Members: members}},
-			model.Membership{
-				Characters: []kernel.CharacterID{ann},
-				Party:      model.Party{Members: []kernel.CharacterID{}},
-			},
+			model.PartyChanged{Party: model.Party{ID: p1.String(), Members: []kernel.CharacterID{ann}}},
+			model.PartyChanged{Party: model.Party{ID: p1.String(), Members: members}},
+			model.PartyLeft{Character: ann},
 		}
 		if !reflect.DeepEqual(got, want) || !reflect.DeepEqual(f.worlds, []string{"world-1"}) {
 			t.Fatalf("got %#v\nwant %#v\nworlds %v", got, want, f.worlds)
@@ -121,22 +116,18 @@ func TestFollowPartiesGivesAPartyItsIDAndCopiesTheSlices(t *testing.T) {
 		var got []model.PartyEvent
 		go adapter.NewSocial(f, nil).FollowParties(ctx, "w", func(e model.PartyEvent) { got = append(got, e) })
 		synctest.Wait()
-		sent := social.Membership{
-			Characters: []kernel.CharacterID{ann, bo},
-			Members:    []kernel.CharacterID{ann, bo},
-			Party:      id,
-		}
+		sent := social.PartyChanged{Party: id, Members: []kernel.CharacterID{ann, bo}}
 		f.hub.Broadcast(sent)
 		synctest.Wait()
 		cancel()
 		synctest.Wait()
 
-		m, ok := got[1].(model.Membership)
+		m, ok := got[1].(model.PartyChanged)
 		if !ok || m.Party.ID != id.String() {
 			t.Fatalf("got %#v", got)
 		}
-		sent.Characters[0], sent.Members[0] = bo, bo
-		if m.Characters[0] != ann || m.Party.Members[0] != ann {
+		sent.Members[0] = bo
+		if m.Party.Members[0] != ann {
 			t.Fatal("the party copy shares a slice with the module's event")
 		}
 	})
@@ -167,7 +158,7 @@ func TestFollowPartiesSubscribesAgainAfterAClose(t *testing.T) {
 		if _, ok := got[3].(model.PartiesSubscribed); !ok {
 			t.Fatalf("after the loss: %#v", got[3])
 		}
-		if _, ok := got[4].(model.Membership); !ok || !reflect.DeepEqual(f.worlds, []string{"w", "w"}) {
+		if _, ok := got[4].(model.PartyChanged); !ok || !reflect.DeepEqual(f.worlds, []string{"w", "w"}) {
 			t.Fatalf("the table was not told again: %#v, worlds %v", got[4], f.worlds)
 		}
 	})
@@ -233,8 +224,8 @@ func TestEachSocialCallKeepsItsFields(t *testing.T) {
 	}
 }
 
-// A membership reaches the party copy with every field: the members and the party's ID under its party.
-func TestAMembershipKeepsItsFields(t *testing.T) {
+// A changed party reaches the party copy with every field: the members and the party's ID under its party.
+func TestAChangedPartyKeepsItsFields(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		f := newSocialFake()
 		ctx, cancel := context.WithCancel(t.Context())
@@ -242,7 +233,7 @@ func TestAMembershipKeepsItsFields(t *testing.T) {
 		go adapter.NewSocial(f, nil).FollowParties(ctx, "w", func(e model.PartyEvent) { got = append(got, e) })
 		synctest.Wait()
 		diff := (copytest.Match{Renames: map[string]string{"Members": "Party.Members", "Party": "Party.ID"}}).Diff(
-			func(m social.Membership) model.PartyEvent {
+			func(m social.PartyChanged) model.PartyEvent {
 				f.hub.Broadcast(m)
 				synctest.Wait()
 				return last(got)

@@ -689,35 +689,35 @@ func TestAnInviteFromAPlayerNotYetRegisteredIsRefused(t *testing.T) {
 	}
 }
 
-func TestMembershipsVisitsEveryPartyOnce(t *testing.T) {
+func TestMembershipsListsEveryPartyOnce(t *testing.T) {
 	f := newFixture(t, "ann", "bo", "cy", "di", "ed")
 	f.invite(t, "ann", "bo")
 	f.invite(t, "cy", "di")
-	var seen [][]kernel.CharacterID
+	listed, err := f.svc.Memberships(f.ctx)
+	must(t, err)
 	parties := map[model.PartyID]bool{}
-	must(t, f.svc.Memberships(f.ctx, func(party model.PartyID, members []kernel.CharacterID) {
-		seen = append(seen, members)
-		parties[party] = true
-	}))
-	if len(seen) != 2 || len(parties) != 2 || parties[model.PartyID{}] {
-		t.Fatalf("visited %d parties under IDs %v, want 2 under their own", len(seen), parties)
+	for _, p := range listed {
+		parties[p.Party] = true
+	}
+	if len(listed) != 2 || len(parties) != 2 || parties[model.PartyID{}] {
+		t.Fatalf("listed %d parties under IDs %v, want 2 under their own", len(listed), parties)
 	}
 	got := map[kernel.CharacterID]int{}
-	for _, members := range seen {
-		if len(members) != 2 {
-			t.Fatalf("members %v", members)
+	for _, p := range listed {
+		if len(p.Members) != 2 {
+			t.Fatalf("members %v", p.Members)
 		}
-		for _, id := range members {
+		for _, id := range p.Members {
 			got[id]++
 		}
 	}
 	for _, n := range []string{"ann", "bo", "cy", "di"} {
 		if got[f.id(n)] != 1 {
-			t.Fatalf("%s visited %d times", n, got[f.id(n)])
+			t.Fatalf("%s listed %d times", n, got[f.id(n)])
 		}
 	}
 	if got[f.id("ed")] != 0 {
-		t.Fatal("a character with no party was visited")
+		t.Fatal("a character with no party was listed")
 	}
 }
 
@@ -743,12 +743,13 @@ func TestAStoreFailureIsReturnedAndNobodyIsTold(t *testing.T) {
 	f.store.fail = broken
 	_, invErr := f.svc.Invite(f.ctx, f.id("Ayla"), f.id("Robin"))
 	_, _, ofErr := f.svc.Of(f.ctx, f.id("Ayla"))
+	_, listErr := f.svc.Memberships(f.ctx)
 	for name, err := range map[string]error{
 		"Online":      f.svc.Online(f.ctx, application.Presence{ID: f.id("Ayla"), Name: "Ayla"}),
 		"Invite":      invErr,
 		"Leave":       f.svc.LeaveParty(f.ctx, f.id("Ayla")),
 		"Of":          ofErr,
-		"Memberships": f.svc.Memberships(f.ctx, func(model.PartyID, []kernel.CharacterID) {}),
+		"Memberships": listErr,
 	} {
 		if !errors.Is(err, broken) {
 			t.Errorf("%s: %v, want the store's error", name, err)

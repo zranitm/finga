@@ -126,11 +126,11 @@ func TestAPartyChangeTakesItsTicketOut(t *testing.T) {
 		if err := f.svc.Queue(ctx, ps[0], "team"); err != nil {
 			t.Fatal(err)
 		}
-		f.svc.PartyChanged(idsOf(ps), idsOf(ps)) // an HP or map change: the same members
+		f.svc.PartyChanged(idsOf(ps)) // an HP or map change: the same members
 		if _, ok := f.notes.last[pvp.Unqueued](ps[0].ID); ok {
 			t.Fatal("a change keeping the members took the ticket out")
 		}
-		f.svc.PartyChanged([]kernel.CharacterID{ps[1].ID}, nil) // Bo left
+		f.svc.PartyLeft(ps[1].ID) // Bo left
 		left(t, f, ps, pvp.UnqueuePartyChanged)
 	})
 	t.Run("offered", func(t *testing.T) {
@@ -148,10 +148,7 @@ func TestAPartyChangeTakesItsTicketOut(t *testing.T) {
 			if bo, _ := f.notes.last[pvp.Offered](ps[1].ID); !ok || bo.Offer != offer.Offer || offer.Bots != 3 {
 				t.Fatalf("Cy heard %+v, Bo %+v; want one offer for the three with three bots", offer, bo)
 			}
-			f.svc.PartyChanged(
-				[]kernel.CharacterID{ps[0].ID, ps[1].ID, kernel.NewCharacterID()},
-				[]kernel.CharacterID{ps[0].ID, ps[1].ID, kernel.NewCharacterID()},
-			)
+			f.svc.PartyChanged([]kernel.CharacterID{ps[0].ID, ps[1].ID, kernel.NewCharacterID()})
 			left(t, f, ps, pvp.UnqueuePartyChanged)
 			if g, ok := f.notes.last[pvp.OfferGone](cy.ID); !ok || !g.Requeued {
 				t.Fatalf("Cy heard %+v; want back in the queue", f.notes.of(cy.ID))
@@ -176,7 +173,7 @@ func TestAPartyChangeTakesItsTicketOut(t *testing.T) {
 				t.Fatalf("opened %+v, want the match", f.world.opened)
 			}
 			heard := len(f.notes.of(ps[0].ID))
-			f.svc.PartyChanged([]kernel.CharacterID{ps[1].ID}, nil)
+			f.svc.PartyLeft(ps[1].ID)
 			if got := f.notes.of(ps[0].ID); len(got) != heard || f.queued(ps[0].ID) || f.queued(ps[1].ID) {
 				t.Fatalf("after the match opened, a party change told %+v; want nothing, nobody queued", got[heard:])
 			}
@@ -197,7 +194,7 @@ func TestAPartyChangeTakesItsTicketOut(t *testing.T) {
 		if err := f.svc.Queue(ctx, cy, "team"); err != nil {
 			t.Fatal(err)
 		}
-		f.svc.PartyChanged([]kernel.CharacterID{cy.ID}, []kernel.CharacterID{kernel.NewCharacterID(), cy.ID})
+		f.svc.PartyChanged([]kernel.CharacterID{kernel.NewCharacterID(), cy.ID})
 		left(t, f, []model.Player{cy}, pvp.UnqueuePartyChanged)
 	})
 	t.Run("a change hidden by a break", func(t *testing.T) {
@@ -234,15 +231,15 @@ func TestAPartyChangedWhileQueueingIsRefused(t *testing.T) {
 	ctx := context.Background()
 	for _, tt := range []struct {
 		name   string
-		change func(f fixture, ps []model.Player) []kernel.CharacterID // what the party is after it, and who it touched
+		change func(f fixture, ps []model.Player) // sets the party as it is after the change, and tells it
 	}{
-		{"a member leaves", func(f fixture, ps []model.Player) []kernel.CharacterID {
+		{"a member leaves", func(f fixture, ps []model.Player) {
 			f.social.parties[0].Members = ps[:2]
-			return []kernel.CharacterID{ps[2].ID}
+			f.svc.PartyLeft(ps[2].ID)
 		}},
-		{"one joins", func(f fixture, ps []model.Player) []kernel.CharacterID {
+		{"one joins", func(f fixture, ps []model.Player) {
 			f.social.parties[0].Members = append(slices.Clone(ps[:2]), player("Dee", "thief")) // Cy had left before; Dee joins
-			return idsOf(f.social.parties[0].Members)
+			f.svc.PartyChanged(idsOf(f.social.parties[0].Members))
 		}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -251,7 +248,7 @@ func TestAPartyChangedWhileQueueingIsRefused(t *testing.T) {
 			if tt.name == "one joins" {
 				f.social.parties[0].Members = ps[:2]
 			}
-			f.social.after = func() { f.svc.PartyChanged(tt.change(f, ps), idsOf(f.social.parties[0].Members)) }
+			f.social.after = func() { tt.change(f, ps) }
 			if err := f.svc.Queue(ctx, ps[0], "team"); !errors.Is(err, kernel.ErrPvpPartyChanged) {
 				t.Fatalf("queueing as the party changed: %v, want ErrPartyChanged", err)
 			}

@@ -87,7 +87,7 @@ func newModule(
 
 // FollowParties follows social's parties until ctx ends, keeping the queued parties as they change.
 func (s *Module) FollowParties(ctx context.Context) error {
-	s.social.FollowParties(ctx, s.partyChanged, s.resync)
+	s.social.FollowParties(ctx, s.partyChanged, s.partyLeft, s.resync)
 	return nil
 }
 

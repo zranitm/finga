@@ -13,7 +13,7 @@ import (
 // SocialModule is the social module as the world calls it.
 type SocialModule interface {
 	SubscribeMemberships(world string) *hub.Sub[social.MembershipEvent]
-	Memberships(ctx context.Context, visit func(party social.PartyID, members []kernel.CharacterID)) error
+	Memberships(ctx context.Context) ([]social.PartyChanged, error)
 	UpdateMember(ctx context.Context, u social.MemberUpdate) error
 }
 
@@ -33,26 +33,27 @@ func (s Social) FollowParties(ctx context.Context, world string, on func(model.P
 		func() *hub.Sub[social.MembershipEvent] { return s.s.SubscribeMemberships(world) },
 		func(ctx context.Context) error {
 			on(model.PartiesSubscribed{})
-			return s.s.Memberships(ctx, func(party social.PartyID, members []kernel.CharacterID) {
-				on(membershipOf(social.Membership{Characters: members, Members: members, Party: party}))
-			})
+			parties, err := s.s.Memberships(ctx)
+			for _, p := range parties {
+				on(partyChanged(p))
+			}
+			return err
 		},
 		func(e social.MembershipEvent) {
-			if m, ok := e.(social.Membership); ok {
-				on(membershipOf(m))
+			switch e := e.(type) {
+			case social.PartyChanged:
+				on(partyChanged(e))
+			case social.PartyLeft:
+				on(model.PartyLeft{Character: e.Character})
 			}
 		},
 		hub.FollowOptions{Panics: s.panics, OnBreak: func(err error) { on(model.PartiesLost{Err: err}) }},
 	)
 }
 
-// membershipOf is a membership as the party copy keeps it, in slices of its own: every world hears the same one.
-func membershipOf(m social.Membership) model.Membership {
-	party := model.Party{Members: ids(m.Members)}
-	if !m.Party.IsZero() {
-		party.ID = m.Party.String()
-	}
-	return model.Membership{Characters: ids(m.Characters), Party: party}
+// partyChanged is a party as the party copy keeps it, in a slice of its own: every world hears the same one.
+func partyChanged(p social.PartyChanged) model.PartyChanged {
+	return model.PartyChanged{Party: model.Party{ID: p.Party.String(), Members: ids(p.Members)}}
 }
 
 func ids(in []kernel.CharacterID) []kernel.CharacterID {

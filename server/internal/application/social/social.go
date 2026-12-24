@@ -19,7 +19,7 @@ type Module struct {
 	lineMax     int                // characters a chat line holds, after cleaning
 	limiter     *ratelimit.Buckets // chat lines by sender
 
-	// mu orders each party change with its notifications, so members never hear an older state last; Memberships holds it too, so a snapshot sits between two changes.
+	// mu orders each party change with its notifications, so members never hear an older state last; Memberships holds it too, so the list it reads sits between two changes.
 	mu sync.Mutex
 }
 

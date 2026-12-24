@@ -44,7 +44,8 @@ func (s Social) PartyOf(ctx context.Context, id kernel.CharacterID) (model.Party
 // FollowParties follows the memberships until ctx ends, subscribing again after a break; each subscription first resyncs, as changes in a break went unseen.
 func (s Social) FollowParties(
 	ctx context.Context,
-	changed func(characters, members []kernel.CharacterID),
+	changed func(members []kernel.CharacterID),
+	left func(character kernel.CharacterID),
 	resync func(ctx context.Context),
 ) {
 	hub.Follow(
@@ -55,8 +56,11 @@ func (s Social) FollowParties(
 			return nil
 		},
 		func(e social.MembershipEvent) {
-			if m, ok := e.(social.Membership); ok {
-				changed(m.Characters, m.Members)
+			switch e := e.(type) {
+			case social.PartyChanged:
+				changed(e.Members)
+			case social.PartyLeft:
+				left(e.Character)
 			}
 		},
 		hub.FollowOptions{Panics: s.panics},

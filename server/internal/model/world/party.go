@@ -7,17 +7,17 @@ import "finga/internal/model/kernel"
 //sumtype:decl
 type PartyEvent interface{ partyEvent() }
 
-// PartiesSubscribed starts a subscription: the memberships that follow are the whole table.
+// PartiesSubscribed starts a subscription: the parties that follow are the whole table.
 type PartiesSubscribed struct{}
 
 // PartiesLost is a subscription that broke; another follows.
 type PartiesLost struct{ Err error }
 
-// Membership gives each of Characters its party; none means they have no party.
-type Membership struct {
-	Characters []kernel.CharacterID
-	Party      Party
-}
+// PartyChanged is a party as it is now; each of its members is in it.
+type PartyChanged struct{ Party Party }
+
+// PartyLeft is a character who is in no party now.
+type PartyLeft struct{ Character kernel.CharacterID }
 
 // Party is a party as the world knows it: its members in join order, under an ID that stays as they come and go.
 type Party struct {
@@ -27,7 +27,8 @@ type Party struct {
 
 func (PartiesSubscribed) partyEvent() {}
 func (PartiesLost) partyEvent()       {}
-func (Membership) partyEvent()        {}
+func (PartyChanged) partyEvent()      {}
+func (PartyLeft) partyEvent()         {}
 
 // PartySpots is where the player's party members on the map stand that the player doesn't see, once a second to a player in a party on a map cut by cells, empty when none are out of sight.
 type PartySpots struct {
